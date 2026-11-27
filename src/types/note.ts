@@ -1,0 +1,14 @@
+import type { ComponentType } from 'react';
+
+export type NoteCategory = '全部' | '数据结构' | 'AI原理' | '计算机基础';
+
+export interface NoteMeta {
+  id: string;
+  chapter: string;
+  category: Exclude<NoteCategory, '全部'>;
+  title: string;
+  summary: string;
+  readTime: string;
+  updatedAt: string;
+  component: ComponentType;
+}

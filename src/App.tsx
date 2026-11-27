@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, Search, Sparkles, X } from 'lucide-react';
+import { CATEGORIES, NOTES } from './data/notes';
+import type { NoteCategory } from './types/note';
+
+function getNoteIdFromHash(): string | null {
+  const hash = window.location.hash;
+  if (hash.startsWith('#/note/')) {
+    return hash.slice('#/note/'.length) || null;
+  }
+  return null;
+}
+
+export function App() {
+  const [selectedCategory, setSelectedCategory] = useState<NoteCategory>('全部');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(() => getNoteIdFromHash());
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveNoteId(getNoteIdFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const openNote = (id: string) => {
+    window.location.hash = `#/note/${id}`;
+    setActiveNoteId(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const backToShelf = () => {
+    window.location.hash = '';
+    setActiveNoteId(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const activeNote = useMemo(
+    () => NOTES.find((n) => n.id === activeNoteId) ?? null,
+    [activeNoteId]
+  );
+
+  const filteredNotes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return NOTES.filter((note) => {
+      const matchCat = selectedCategory === '全部' || note.category === selectedCategory;
+      if (!matchCat) return false;
+      if (!q) return true;
+      return (
+        note.title.toLowerCase().includes(q) ||
+        note.summary.toLowerCase().includes(q) ||
+        note.chapter.toLowerCase().includes(q) ||
+        note.category.toLowerCase().includes(q)
+      );
+    });
+  }, [selectedCategory, searchQuery]);
+
+  // 笔记详情页
+  if (activeNote) {
+    const NoteComponent = activeNote.component;
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
+        {/* 顶部固定返回栏 */}
+        <header className="sticky top-0 z-30 border-b border-[#E8E2D9] bg-[#FAF8F5]/90 backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+            <button
+              type="button"
+              onClick={backToShelf}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-sm font-medium text-[#3F3A36] shadow-2xs transition hover:-translate-x-0.5 hover:border-[#C8BFB2] hover:bg-[#FDFBF7]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              返回书架
+            </button>
+
+            <div className="hidden items-center gap-2 text-xs text-[#78716C] sm:flex">
+              <span>{activeNote.chapter}</span>
+              <span>·</span>
+              <span className="font-medium text-[#2C2825]">{activeNote.title}</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+          <NoteComponent />
+        </main>
+      </div>
+    );
+  }
+
+  // 书架首页（仿 Oil Book 简约风格）
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
+      <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
+        {/* 顶部标题与简介 */}
+        <header className="mb-10 border-b border-[#E8E2D9] pb-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E6DFD3] bg-[#FDFBF7] px-3 py-1 text-xs font-medium text-[#78716C]">
+                <BookOpen className="h-3.5 w-3.5 text-amber-700" />
+                Personal Interactive Knowledge Base
+              </div>
+              <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
+                hao的交互知识库
+              </h1>
+              <p className="mt-2 text-sm text-[#78716C]">
+                把抽象的算法与底层原理，装订成可动手推演的纸质书页。
+              </p>
+            </div>
+
+            {/* 关键词实时搜索框 */}
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9C948B]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜索笔记、章节或关键词..."
+                className="w-full rounded-full border border-[#E2DBD0] bg-[#FDFBF7] py-2 pr-9 pl-10 text-sm text-[#2C2825] placeholder-[#A8A096] outline-none transition focus:border-amber-700/60 focus:bg-white focus:ring-4 focus:ring-amber-700/10"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="清空搜索"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-[#9C948B] hover:bg-[#EFEAE1] hover:text-[#2C2825]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 分类筛选标签 */}
+          <nav className="mt-7 flex flex-wrap items-center gap-2" aria-label="知识库分类筛选">
+            {CATEGORIES.map((category) => {
+              const isActive = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => setSelectedCategory(category)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-[#2C2825] text-[#FAF8F5] shadow-xs'
+                      : 'border border-[#E6DFD3] bg-[#FDFBF7] text-[#645D57] hover:border-[#D5CCC0] hover:bg-white hover:text-[#2C2825]'
+                  }`}
+                >
+                  {category}
+                </button>
+              );
+            })}
+          </nav>
+        </header>
+
+        {/* 书本/笔记卡片网格 */}
+        {filteredNotes.length > 0 ? (
+          <main className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredNotes.map((note) => (
+              <button
+                key={note.id}
+                type="button"
+                onClick={() => openNote(note.id)}
+                className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
+              >
+                <div>
+                  {/* 书脊装饰线 */}
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-medium text-[#8C837A]">
+                      {note.chapter}
+                    </span>
+                    <span className="rounded-full bg-[#F3EFE8] px-2.5 py-0.5 text-xs font-medium text-[#57534E]">
+                      {note.category}
+                    </span>
+                  </div>
+
+                  <h2 className="font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
+                    {note.title}
+                  </h2>
+
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#645D57]">
+                    {note.summary}
+                  </p>
+                </div>
+
+                <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-xs text-[#8C837A]">
+                  <span className="inline-flex items-center gap-1 font-medium text-amber-800/90">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    交互演示
+                  </span>
+                  <span className="transition-transform duration-200 group-hover:translate-x-0.5">
+                    翻开阅读 →
+                  </span>
+                </div>
+              </button>
+            ))}
+          </main>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD8CE] bg-[#FDFBF7]/70 px-6 py-16 text-center">
+            <BookOpen className="mb-3 h-8 w-8 text-[#B8AFA4]" />
+            <p className="font-serif-book text-lg font-medium text-[#4A443F]">
+              书架上暂时还没有匹配的笔记
+            </p>
+            <p className="mt-1 text-sm text-[#8C837A]">
+              可以切换其他分类，或清空关键词重新检索。
+            </p>
+            {(selectedCategory !== '全部' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('全部');
+                  setSearchQuery('');
+                }}
+                className="mt-4 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-xs font-medium text-[#3F3A36] transition hover:bg-[#F3EFE8]"
+              >
+                显示全部笔记
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default App;
