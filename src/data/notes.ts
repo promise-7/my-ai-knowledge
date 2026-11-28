@@ -5,6 +5,7 @@ import { BubbleSortNote } from '../notes/BubbleSortNote';
 import { DsAlgoMindMapNote } from '../notes/DsAlgoMindMapNote';
 import { FineTuneQuantNote } from '../notes/FineTuneQuantNote';
 import { InsertionSortNote } from '../notes/InsertionSortNote';
+import { LinkedListNote } from '../notes/LinkedListNote';
 import { LlmPrincipleNote } from '../notes/LlmPrincipleNote';
 import { MultimodalNote } from '../notes/MultimodalNote';
 import { PromptEngineeringNote } from '../notes/PromptEngineeringNote';
@@ -97,6 +98,16 @@ export const NOTES: NoteMeta[] = [
     readTime: '10 min',
     updatedAt: '2026-11-28',
     component: QuickSortNote,
+  },
+  {
+    id: 'linked-list',
+    chapter: 'CH.08 · 单链表',
+    category: '数据结构与算法',
+    title: '带头结点单链表的按位查找与指定位置插入实战',
+    summary: '单步追踪 p / j 的起点差异与两次改指针顺序：从 L.next 查找到 L 定位前驱，拆开 s.next 与 p.next 的断链重连动画。',
+    readTime: '10 min',
+    updatedAt: '2026-11-28',
+    component: LinkedListNote,
   },
   {
     id: 'llm-principle',

@@ -55,6 +55,15 @@ const linear = branch(
       '随机访问用顺序表，频繁插入可考虑链表。'
     ),
     leaf(
+      'singly-linked',
+      '单链表',
+      'structure',
+      '带头结点单链表用 L 统一首元与其他位置的边界；按位查找从 L.next、j = 1 出发，按位插入从 L、j = 0 找前驱。',
+      '按位查找与寻址前驱均为 O(n)；已知前驱后插入结点为 O(1)。',
+      '先 s.next = p.next 接住后继，再 p.next = s 完成插入；注意 while 的空指针保护。',
+      'linked-list'
+    ),
+    leaf(
       'stack',
       '栈（Stack）',
       'structure',
@@ -475,7 +484,7 @@ function findNode(node: Node, id: string): Node | null {
 
 export const DsAlgoMindMap: React.FC = () => {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(['sorts', 'searching', 'ideas', 'linear', 'trees', 'graphs', 'insertion', 'exchange', 'selection', 'merge', 'noncompare']));
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(['sorts', 'searching', 'ideas', 'trees', 'graphs', 'insertion', 'exchange', 'selection', 'merge', 'noncompare']));
   const [filter, setFilter] = useState<'all' | 'structure' | 'algorithm'>('all');
   const [selected, setSelected] = useState<string | null>(null);
 

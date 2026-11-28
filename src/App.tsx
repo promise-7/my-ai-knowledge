@@ -6,6 +6,13 @@ import { DsAlgoMindMap } from './notes/DsAlgoMindMapNote';
 import type { NoteCategory } from './types/note';
 
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
+const LINKED_LIST_NOTE_ID = 'linked-list';
+const LINKED_LIST_ENTRY = {
+  title: '带头结点单链表的按位查找与指定位置插入实战',
+  summary:
+    '单步追踪 p / j 的起点差异与两次改指针顺序：从 L.next 查找到 L 定位前驱，拆开 s.next 与 p.next 的断链重连动画。',
+};
+
 
 interface ShelfPageProps {
   selectedCategory: NoteCategory;
@@ -109,8 +116,34 @@ function ShelfPage({
           </nav>
         </header>
 
+        {!searchQuery.trim() &&
+          (selectedCategory === '全部' || selectedCategory === '数据结构与算法') && (
+            <button
+              type="button"
+              aria-label={`打开笔记：${LINKED_LIST_ENTRY.title}`}
+              onClick={() => navigate(`/note/${LINKED_LIST_NOTE_ID}`)}
+              className="group mb-6 flex w-full flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-gradient-to-r from-[#FDFBF7] to-white p-5 text-left transition hover:-translate-y-0.5 hover:border-[#D4CBBF] hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)] sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-800">
+                  NEW · 单链表实验室
+                </span>
+                <h2 className="mt-2 font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
+                  {LINKED_LIST_ENTRY.title}
+                </h2>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#645D57]">
+                  {LINKED_LIST_ENTRY.summary}
+                </p>
+              </div>
+              <span className="shrink-0 text-sm font-semibold text-amber-800 transition-transform group-hover:translate-x-0.5">
+                翻开阅读 →
+              </span>
+            </button>
+          )}
+
         {visibleNotes.length > 0 || showFeatured ? (
           <main className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
             {showFeatured && <DsAlgoMindMap />}
             {visibleNotes.map((note) => (
               <button
@@ -255,6 +288,7 @@ export function App() {
             />
           }
         />
+        <Route path="/note/linked-list" element={<NotePage />} />
         <Route path="/note/:noteId" element={<NotePage />} />
       </Routes>
     </HashRouter>
