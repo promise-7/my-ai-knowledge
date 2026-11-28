@@ -10,6 +10,7 @@ const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
 const OVERVIEW_NOTE_ID = 'ai-models-agents';
 const LLM_ECOSYSTEM = ['Claude', 'GPT / o 系列', 'Gemini', 'DeepSeek', 'Kimi', 'Qwen', 'GLM', 'Grok'];
 const AGENT_ECOSYSTEM = [
+  'Orca',
   'OpenCode',
   'Claude Code',
   'Codex',
@@ -326,7 +327,7 @@ function ShelfPage({
 
                             <div className="flex flex-col items-start justify-center gap-3 lg:items-end lg:text-right">
                               <p className="text-[15px] leading-relaxed text-[#645D57]">
-                                15 款实测对比 · 附选型公式
+                                16 款实测对比 · 附选型公式
                               </p>
                               <span className="inline-flex items-center gap-1 rounded-xl bg-[#6B8E78] px-4 py-2.5 text-[15px] font-bold text-white shadow-sm transition group-hover:bg-[#5B7D68]">
                                 翻阅全景图鉴 →

@@ -97,6 +97,18 @@ const GrokIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
   </svg>
 );
 
+const OrcaIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
+  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
+    <path
+      d="M2.5 12.5c3.5-3.2 9-4.2 14-2.4 2.3.8 4.3 2.2 6 4.2-2.6-.6-4.8-.4-6.6.6-3.3 1.9-7.2 2.5-11.3 1.6 0-1.5-.6-2.8-2.1-4Z"
+      fill="#1F2937"
+    />
+    <path d="M11 8.7c1.2-2.3 2.3-3.7 3.6-4.4-.2 1.9.1 3.5 1 4.9Z" fill="#1F2937" />
+    <path d="M9 14.5c2.6-1.2 5.2-1.3 7.7-.2-1.4 1.8-3.3 2.9-5.6 3.4-1.1.2-1.9.1-2.1-.3Z" fill="#FDFBF7" />
+    <circle cx="8" cy="14" r="1" fill="#FDFBF7" />
+  </svg>
+);
+
 const OpenCodeIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
   <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
     <rect x="2.5" y="4.5" width="23" height="19" rx="3" fill="#1F1D1A" />
@@ -407,6 +419,27 @@ const LLM_ENTRIES: Entry[] = [
 
 const AGENT_ENTRIES: Entry[] = [
   {
+    id: 'orca',
+    name: 'Orca',
+    badge: '多 Agent 编排工作台',
+    subtitle: '多工作区隔离 · 调度 OpenCode 等多终端 Agent 协同指挥中心',
+    sceneTags: ['并行工作区调度', '终端编码 Agent'],
+    scenes: ['并行工作区调度', '终端编码 Agent'],
+    review:
+      '把多个独立终端 Agent 装进同一个可视化工作台的指挥中枢。通过 Git Worktree 创建互不干扰的并行工作区（如同时开 feat-core 写算法核心、feat-ui 改前端界面），并在不同窗口里分别挂载 OpenCode 搭配不同模型（如 DeepSeek、Qwen）同时开工，大幅减少反复切窗口和代码冲突。',
+    scenarios: [
+      '多开 OpenCode 并行推进不同功能模块（核心算法与前端 UI 分线开发）',
+      '为不同子任务分配不同模型后端（规划用强推理模型、批量改代码用高性价比模型）',
+      '统一管理多个本地项目目录（如知识库与独立 Web 项目）的终端会话与 Git 分支状态',
+    ],
+    limits: [
+      '本身是 Agent 调度与工作区编排外壳，不自带模型算力。',
+      '需搭配 OpenCode 等 CLI Agent 与外部 API 密钥；同时开启多个并行分支时留意 Git 分支同步与合并冲突。',
+    ],
+    tech: ['Git Worktree 隔离', '多 Agent 并发编排', '多模型自由切换'],
+    icon: OrcaIcon,
+  },
+  {
     id: 'opencode',
     name: 'OpenCode',
     badge: '开源终端',
@@ -581,7 +614,7 @@ const FORMULAS = [
   {
     title: '日常写网页 / 做项目',
     lead: 'Kimi / Claude 做需求规划与审美把关',
-    body: '先把需求聊透、把视觉基调定下来，再让 DeepSeek / Qwen-Coder 接手高频代码落地与修 Bug。规划与执行分离，返工最少。',
+    body: '先把需求聊透、把视觉基调定下来，再让 DeepSeek / Qwen-Coder 接手高频代码落地与修 Bug。规划与执行分离，返工最少；多线并行时用 Orca 开多工作区并行指挥 + OpenCode 挂载模型执行落地。',
     accent: '#6B8E78',
   },
   {
