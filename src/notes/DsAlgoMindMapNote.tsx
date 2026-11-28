@@ -91,11 +91,11 @@ const trees = branch(
     ),
     leaf(
       'traversal',
-      '前 / 中 / 后序遍历',
+      '遍历与树高深度实战',
       'structure',
-      '分别按根左右、左根右、左右根访问。',
-      '时间 O(n)，额外空间 O(h)。',
-      '递归或显式栈遍历二叉树。',
+      '显式栈拆解先序 / 后序，FIFO 队列演练层序，逐层锁长求树高，栈存 (节点, 深度) 算深度。',
+      '遍历 O(n)，额外空间 O(h) 或 O(w)。',
+      '二叉树遍历序列、层级统计与深度标注。',
       'binary-tree-preorder'
     ),
     leaf(
@@ -654,7 +654,12 @@ export const DsAlgoMindMap: React.FC = () => {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-sm font-bold tracking-wider text-amber-800">知识点速查条</div>
-                <h3 className="mt-1 font-serif-book text-xl font-bold text-[#1F1D1A]">{selectedNode.label}</h3>
+                <h3 className="mt-1 font-serif-book text-xl font-bold text-[#1F1D1A]">
+                  {note?.title ?? selectedNode.label}
+                </h3>
+                {note && (
+                  <p className="mt-1 text-[15px] leading-relaxed text-[#57534E]">{note.summary}</p>
+                )}
               </div>
               <button
                 type="button"

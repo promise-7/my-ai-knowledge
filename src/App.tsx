@@ -116,6 +116,7 @@ function ShelfPage({
               <button
                 key={note.id}
                 type="button"
+                aria-label={`打开笔记：${note.title}`}
                 onClick={() => navigate(`/note/${note.id}`)}
                 className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
               >
@@ -133,7 +134,7 @@ function ShelfPage({
                     {note.title}
                   </h2>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#645D57]">{note.summary}</p>
+                  <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
                 </div>
 
                 <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-xs text-[#8C837A]">
