@@ -121,6 +121,28 @@ const POSTORDER_CODE: string[] = [
   '    return result',
 ];
 
+const INORDER_CODE: string[] = [
+  'def inorder(root):',
+  '    stack = []',
+  '    result = []',
+  '    p = root',
+  '',
+  '    while p is not None or stack:',
+  '        # ① 沿左侧一直入栈',
+  '        while p is not None:',
+  '            stack.append(p)',
+  '            p = p.left',
+  '',
+  '        # ② 弹出栈顶并访问',
+  '        p = stack.pop()',
+  '        result.append(p.val)',
+  '',
+  '        # ③ 转向右子树',
+  '        p = p.right',
+  '',
+  '    return result',
+];
+
 const LEVEL_ORDER_CODE: string[] = [
   'from collections import deque',
   '',
@@ -412,6 +434,125 @@ function generatePostorderSteps(tree: TreeMap, rootId: NodeId): Step[] {
     result: [...result],
     visited: [...result],
     lastVisited,
+    done: true,
+  }));
+
+  return steps;
+}
+
+function generateInorderSteps(tree: TreeMap, rootId: NodeId): Step[] {
+  const steps: Step[] = [];
+  const stack: NodeId[] = [];
+  const result: NodeId[] = [];
+  const visited: NodeId[] = [];
+  let p: NodeId | null = rootId;
+
+  steps.push(makeStep(1, '准备开始中序非递归遍历：访问顺序是左 → 根 → 右。', { p, stack: [...stack], result: [...result] }));
+  steps.push(makeStep(2, 'stack = []，初始化空栈。', { p, stack: [...stack], result: [...result] }));
+  steps.push(makeStep(3, 'result = []，初始化访问序列。', { p, stack: [...stack], result: [...result] }));
+  steps.push(makeStep(4, `p = root，当前指针指向 ${rootId}。`, { p, stack: [...stack], result: [...result] }));
+
+  while (p !== null || stack.length > 0) {
+    steps.push(makeStep(6, `while 条件成立：p = ${p ?? 'None'}，stack 有 ${stack.length} 个节点。`, {
+      p,
+      current: p,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+
+    if (p !== null) {
+      const cur: NodeId = p;
+      steps.push(makeStep(7, '① 沿左侧一直入栈：先把左链上的节点全部压栈。', {
+        p: cur,
+        current: cur,
+        stack: [...stack],
+        result: [...result],
+        visited: [...visited],
+      }));
+      steps.push(makeStep(8, `内层 while p is not None：当前 p = ${cur}，继续向左。`, {
+        p: cur,
+        current: cur,
+        stack: [...stack],
+        result: [...result],
+        visited: [...visited],
+      }));
+
+      stack.push(cur);
+      steps.push(makeStep(9, `stack.append(${cur})，stack = [${stack.join(', ')}]。`, {
+        p: cur,
+        current: cur,
+        stack: [...stack],
+        result: [...result],
+        visited: [...visited],
+      }));
+
+      p = tree[cur].left ?? null;
+      steps.push(makeStep(10, `p = ${cur}.left = ${p ?? 'None'}。`, {
+        p,
+        current: p,
+        stack: [...stack],
+        result: [...result],
+        visited: [...visited],
+      }));
+      continue;
+    }
+
+    steps.push(makeStep(8, '内层 while 条件不成立：p 为空，退出左链入栈。', {
+      p,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+    steps.push(makeStep(12, '② 弹出栈顶并访问：左子树已经处理完毕。', {
+      p,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+
+    const popped = stack.pop() as NodeId;
+    p = popped;
+    steps.push(makeStep(13, `p = stack.pop() = ${popped}，stack = [${stack.join(', ')}]。`, {
+      p,
+      current: popped,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+
+    result.push(popped);
+    visited.push(popped);
+    steps.push(makeStep(14, `访问 ${popped}，result = [${result.join(', ')}]。`, {
+      p,
+      current: popped,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+
+    steps.push(makeStep(16, '③ 转向右子树：根节点访问后立刻处理右子树。', {
+      p,
+      current: popped,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+
+    p = tree[popped].right ?? null;
+    steps.push(makeStep(17, `p = ${popped}.right = ${p ?? 'None'}。`, {
+      p,
+      current: p,
+      stack: [...stack],
+      result: [...result],
+      visited: [...visited],
+    }));
+  }
+
+  steps.push(makeStep(19, `栈空且 p 为空，中序序列：${result.join(' → ')}。`, {
+    stack: [...stack],
+    result: [...result],
+    visited: [...result],
     done: true,
   }));
 
@@ -734,6 +875,7 @@ function generateDepthSteps(tree: TreeMap, rootId: NodeId): Step[] {
 }
 
 const PREORDER_STEPS = generatePreorderSteps(NUMERIC_TREE, '50');
+const INORDER_STEPS = generateInorderSteps(LETTER_FULL_TREE, 'A');
 const POSTORDER_STEPS = generatePostorderSteps(LETTER_FULL_TREE, 'A');
 const BFS_NUMERIC_STEPS = generateLevelOrderSteps(NUMERIC_TREE, '50');
 const BFS_LETTER_STEPS = generateLevelOrderSteps(LETTER_BFS_TREE, 'A');
@@ -1185,6 +1327,38 @@ function PostorderPanel({ step }: { step: Step }) {
   );
 }
 
+function InorderPanel({ step }: { step: Step }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <StateBox title="当前指针 p" note="沿左链下降 / 出栈后转向右">
+        <Chip tone="purple">{step.p ?? 'None'}</Chip>
+      </StateBox>
+      <StateBox title="模拟栈 stack" note="右端是栈顶">
+        {step.stack.length === 0 ? (
+          <span className="text-[15px] text-[#8C837A]">空栈 []</span>
+        ) : (
+          step.stack.map((id, idx) => (
+            <Chip key={`${id}-${idx}`} tone={idx === step.stack.length - 1 ? 'blue' : 'plain'}>
+              {id}
+            </Chip>
+          ))
+        )}
+      </StateBox>
+      <StateBox title="访问序列 result" note="中序输出：D → B → E → A → F → C → G">
+        {step.result.length === 0 ? (
+          <span className="text-[15px] text-[#8C837A]">暂无输出 []</span>
+        ) : (
+          step.result.map((id, idx) => (
+            <Chip key={`${id}-${idx}`} tone="green">
+              {id}
+            </Chip>
+          ))
+        )}
+      </StateBox>
+    </div>
+  );
+}
+
 function QueuePanel({ step }: { step: Step }) {
   return (
     <div className="space-y-4">
@@ -1295,7 +1469,7 @@ const MEASURE_LEGEND: Array<{ tone: NodeTone; label: string }> = [
   { tone: 'visited', label: '已处理' },
 ];
 
-type DfsMode = 'preorder' | 'postorder';
+type DfsMode = 'preorder' | 'inorder' | 'postorder';
 type BfsPreset = 'numeric' | 'letter';
 type MeasureMode = 'height' | 'depth';
 
@@ -1317,10 +1491,10 @@ export const BinaryTreePreorderNote: React.FC = () => {
           <span className="text-[#8C837A]">交互式笔记 · 约 12 分钟阅读</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          二叉树的遍历与非递归实战（先序 / 后序 / 层序 / 树高与深度）
+          二叉树的遍历与非递归实战（先序 / 中序 / 后序 / 层序 / 树高与深度）
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[#645D57]">
-          从显式栈到 FIFO 队列，逐行拆解<strong className="text-[#2C2825]">先序 / 后序 / 层序遍历</strong>，再用“锁定层宽”与“栈存深度”两种非递归写法求树高和节点深度；所有演示都与 Python 代码行同步高亮。
+          从显式栈到 FIFO 队列，逐行拆解<strong className="text-[#2C2825]">先序 / 中序 / 后序 / 层序遍历</strong>，再用“锁定层宽”与“栈存深度”两种非递归写法求树高和节点深度；所有演示都与 Python 代码行同步高亮。
         </p>
       </header>
 
@@ -1329,7 +1503,7 @@ export const BinaryTreePreorderNote: React.FC = () => {
           <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">01 · 显式栈改写 DFS</div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              递归依靠系统调用栈回溯。手动创建 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">stack</code> 后，先序只需“弹出访问 → 先压右 → 再压左”；后序则要靠 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">last_visited</code> 判断右子树是否已经处理完成。
+              递归依靠系统调用栈回溯。手动创建 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">stack</code> 后，先序是“弹出即访问”，中序是“沿左链入栈、出栈才访问”，后序则要靠 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">last_visited</code> 判断右子树是否已经处理完成。
             </p>
           </div>
           <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
@@ -1348,15 +1522,16 @@ export const BinaryTreePreorderNote: React.FC = () => {
       </section>
 
       <section className="space-y-5">
-        <ModuleTitle number="01">非递归 DFS：先序遍历 vs 后序遍历</ModuleTitle>
+        <ModuleTitle number="01">非递归 DFS：先序 / 中序 / 后序遍历</ModuleTitle>
         <p className="text-[15px] leading-relaxed text-[#57534E]">
-          同一棵二叉树，先序要在“刚弹出”时访问，后序要等“右子树也处理完”才访问。切换子标签，观察栈、指针与访问序列如何联动。
+          同一棵二叉树，先序“刚弹出就访问”，中序“沿左链入栈、出栈时访问”，后序则等“右子树也处理完”才访问。切换三个子标签，观察栈、指针与访问序列如何联动。
         </p>
         <SubTabs<DfsMode>
           value={dfsMode}
           onChange={setDfsMode}
           options={[
             { value: 'preorder', label: '先序非递归' },
+            { value: 'inorder', label: '中序非递归' },
             { value: 'postorder', label: '后序非递归' },
           ]}
         />
@@ -1376,6 +1551,24 @@ export const BinaryTreePreorderNote: React.FC = () => {
               return 'idle';
             }}
             renderState={(step) => <StackResultPanel step={step} />}
+          />
+        ) : dfsMode === 'inorder' ? (
+          <AlgorithmLab
+            title="中序非递归演练 · 字母满二叉树 + 当前指针 p"
+            subtitle="A 的左子树 B(D, E)、右子树 C(F, G)；沿左链一路压栈，出栈时访问，随后把 p 移向右孩子。"
+            steps={INORDER_STEPS}
+            codeLines={INORDER_CODE}
+            tree={LETTER_FULL_TREE}
+            minWidth={420}
+            legend={DFS_LEGEND}
+            toneFor={(id, step) => {
+              if (step.current === id) return 'current';
+              if (step.p === id) return 'pointer';
+              if (step.stack.includes(id)) return 'stack';
+              if (step.visited.includes(id)) return 'visited';
+              return 'idle';
+            }}
+            renderState={(step) => <InorderPanel step={step} />}
           />
         ) : (
           <AlgorithmLab
@@ -1504,7 +1697,7 @@ export const BinaryTreePreorderNote: React.FC = () => {
 
       <section className="space-y-5">
         <ModuleTitle number="04">课堂易错点速记卡片</ModuleTitle>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">先序压栈为什么先右后左</div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
@@ -1521,6 +1714,12 @@ export const BinaryTreePreorderNote: React.FC = () => {
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">层序求树高为什么锁定 level_size</div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
               队列在 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">for</code> 循环里会不断追加下一层节点。必须在每轮 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">while</code> 开头用 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">level_size = len(queue)</code> 固定本层总数，处理完这些节点后才 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">height += 1</code>。
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">中序非递归为什么“出栈时才访问”</div>
+            <p className="text-[15px] leading-relaxed text-[#4A443F]">
+              沿左链一路压栈只是寻找最左下角起点。只有当左子树全部处理完、节点从栈顶弹出时才访问根；访问后立刻把指针 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">p</code> 移向 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-[15px]">p.right</code>，才能转到右子树继续中序遍历。
             </p>
           </div>
         </div>
