@@ -650,7 +650,7 @@ export const DsAlgoMindMap: React.FC = () => {
 
       <div className="p-4">
         <div className="relative">
-          <div className="absolute right-3 top-3 z-10 flex flex-wrap items-center justify-end gap-2">
+          <div className="absolute right-3 top-3 z-10">
             <div className="flex items-center gap-1 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7]/95 p-1 shadow-sm backdrop-blur">
               <button type="button" aria-label="缩小" onClick={() => { setZoomActive(true); setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2)))); }} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
                 <Minus className="h-4 w-4" />
