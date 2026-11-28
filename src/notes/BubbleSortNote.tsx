@@ -297,7 +297,7 @@ const BubbleSortLab: React.FC = () => {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="text-base font-bold text-[#2C2825]">双优化冒泡排序单步实验室</h3>
-            <p className="text-sm leading-relaxed text-[#78716C]">
+            <p className="text-[15px] leading-relaxed text-[#78716C]">
               完全对应课堂 Python 代码 · flag 提前终止 + endPoint 边界收窄
             </p>
           </div>
@@ -308,7 +308,7 @@ const BubbleSortLab: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => applyArray(item.arr, item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
                   presetId === item.id
                     ? 'bg-[#2C2825] text-[#FAF8F5]'
                     : 'border border-[#D8D0C5] bg-white text-[#57534E] hover:bg-[#F3EFE8]'
@@ -321,7 +321,7 @@ const BubbleSortLab: React.FC = () => {
             <button
               type="button"
               onClick={randomArray}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
                 presetId === 'random'
                   ? 'bg-[#2C2825] text-[#FAF8F5]'
                   : 'border border-[#D8D0C5] bg-white text-[#57534E] hover:bg-[#F3EFE8]'
@@ -336,7 +336,7 @@ const BubbleSortLab: React.FC = () => {
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F8F7F4] px-3 py-2">
           <span className="text-sm font-semibold text-[#57534E]">当前数组</span>
           <code className="font-mono text-sm text-[#2C2825]">[{s.arr.join(', ')}]</code>
-          <span className="ml-auto rounded-md bg-white px-2 py-0.5 font-mono text-xs text-[#8C837A]">
+          <span className="ml-auto rounded-md bg-white px-2 py-0.5 font-mono text-sm text-[#8C837A]">
             length = {s.arr.length}
           </span>
         </div>
@@ -347,19 +347,19 @@ const BubbleSortLab: React.FC = () => {
         <div className="flex flex-col gap-4 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEAE1] pb-3">
             <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-semibold text-blue-800">
+              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-sm font-semibold text-blue-800">
                 i = {s.i === null ? '—' : s.i}
               </span>
-              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold text-amber-800">
+              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-sm font-semibold text-amber-800">
                 j = {s.j === null ? '—' : s.j}
               </span>
-              <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800">
+              <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-sm font-semibold text-emerald-800">
                 endPoint = {s.endPoint}
               </span>
-              <span className={`rounded-md px-2.5 py-1 font-mono text-xs font-semibold ${flagClass}`}>
+              <span className={`rounded-md px-2.5 py-1 font-mono text-sm font-semibold ${flagClass}`}>
                 flag = {flagLabel}
               </span>
-              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
+              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
                 步骤 {currentStep} / {steps.length - 1}
               </span>
             </div>
@@ -369,7 +369,7 @@ const BubbleSortLab: React.FC = () => {
                 type="button"
                 onClick={prevStep}
                 disabled={currentStep === 0}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 上一步
@@ -377,7 +377,7 @@ const BubbleSortLab: React.FC = () => {
               <button
                 type="button"
                 onClick={togglePlay}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
                 {isPlaying ? (
                   <>
@@ -395,7 +395,7 @@ const BubbleSortLab: React.FC = () => {
                 type="button"
                 onClick={nextStep}
                 disabled={currentStep === steps.length - 1}
-                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 下一步
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -403,12 +403,35 @@ const BubbleSortLab: React.FC = () => {
               <button
                 type="button"
                 onClick={resetStep}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
                 title="重置到第 0 步"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 重置
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-blue-100 px-2 py-0.5 font-mono text-sm font-bold text-blue-800">i</span>
+                  <span className="text-[15px] font-bold text-blue-900">外层趟数计数器</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-blue-900/90">
+                  记录已完成的冒泡轮数，标记数组末尾已沉底归位的有序区长度。
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 font-mono text-sm font-bold text-amber-800">j</span>
+                  <span className="text-[15px] font-bold text-amber-900">内层相邻比较游标</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-amber-900/90">
+                  从头部向右扫描至 <code className="rounded bg-white/70 px-1 font-mono">endPoint</code>，两两比较{' '}
+                  <code className="rounded bg-white/70 px-1 font-mono">arr[j-1]</code> 与{' '}
+                  <code className="rounded bg-white/70 px-1 font-mono">arr[j]</code>，把较大值推向右侧。
+                </p>
+              </div>
             </div>
           </div>
 
@@ -444,12 +467,12 @@ const BubbleSortLab: React.FC = () => {
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="flex min-h-[22px] items-center gap-1">
                       {idx === s.compareA && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800">
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
                           j-1
                         </span>
                       )}
                       {idx === s.compareB && (
-                        <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-700">
+                        <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
                           j
                         </span>
                       )}
@@ -464,14 +487,14 @@ const BubbleSortLab: React.FC = () => {
                       {val}
                     </div>
 
-                    <div className="font-mono text-xs text-slate-500">[{idx}]</div>
+                    <div className="font-mono text-sm text-slate-500">[{idx}]</div>
                   </div>
                 </React.Fragment>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-sm text-[#57534E]">
+          <div className="flex flex-wrap items-center gap-4 text-[15px] text-[#57534E]">
             <span className="inline-flex items-center gap-1.5">
               <i className="inline-block h-3 w-3 rounded-[3px] bg-blue-200" />
               未排序
@@ -498,11 +521,11 @@ const BubbleSortLab: React.FC = () => {
         {/* 右：Python 代码实时高亮 */}
         <div className="flex flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+            <div className="flex items-center gap-2 text-[15px] font-bold text-[#2C2825]">
               <Code2 className="h-4 w-4 text-amber-700" />
               课堂 Python 代码实时高亮追踪
             </div>
-            <span className="rounded bg-[#F3EFE8] px-2 py-0.5 font-mono text-xs text-[#57534E]">
+            <span className="rounded bg-[#F3EFE8] px-2 py-0.5 font-mono text-sm text-[#57534E]">
               O(n²) / O(n)
             </span>
           </div>
@@ -525,7 +548,7 @@ const BubbleSortLab: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-xl bg-[#F8F7F4] p-3 text-sm leading-relaxed text-[#57534E]">
+          <div className="rounded-xl bg-[#F8F7F4] p-3 text-[15px] leading-relaxed text-[#57534E]">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-[#2C2825]">
               <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
               观察要点
@@ -534,7 +557,7 @@ const BubbleSortLab: React.FC = () => {
             True，直接 break。切换逆序数组，可以看到 endPoint 每轮只向左移动一格的传统行为。
           </div>
 
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-sm leading-relaxed text-emerald-900">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-[15px] leading-relaxed text-emerald-900">
             <div className="mb-1 flex items-center gap-1.5 font-semibold">
               <CheckCircle2 className="h-3.5 w-3.5" />
               双优化效果
@@ -552,7 +575,7 @@ export const BubbleSortNote: React.FC = () => {
   return (
     <article className="space-y-10">
       <header className="border-b border-[#E8E2D9] pb-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
             CH.05 · 排序算法
           </span>
@@ -592,10 +615,10 @@ export const BubbleSortNote: React.FC = () => {
               02 · 优化一：flag 提前终止标志
             </div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              每轮开始设 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">flag = True</code>，
-              只要发生交换就置为 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">False</code>；
+              每轮开始设 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">flag = True</code>，
+              只要发生交换就置为 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">False</code>；
               若整轮遍历完 <strong>flag 仍为 True</strong>，说明序列<strong>已经完全有序</strong>，直接{' '}
-              <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">break</code> 提前结束，
+              <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">break</code> 提前结束，
               使最好时间复杂度达到 <strong>O(n)</strong>。
             </p>
           </div>
@@ -606,9 +629,9 @@ export const BubbleSortNote: React.FC = () => {
               03 · 优化二：endPoint 边界快速收窄
             </div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              用 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">endPoint = j</code>{' '}
+              用 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">endPoint = j</code>{' '}
               记录本轮<strong>最后一次发生交换的位置</strong>，下一轮只需扫描到{' '}
-              <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">endPoint</code> 即可。
+              <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">endPoint</code> 即可。
               因为 <strong>endPoint 之后的元素本轮未发生任何交换</strong>，说明已经彻底排好序，
               比传统每轮只减 1 更高效。
             </p>
@@ -622,19 +645,19 @@ export const BubbleSortNote: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl bg-[#F8F7F4] px-3 py-2.5">
-              <div className="text-xs font-semibold text-[#8C837A]">平均 / 最坏</div>
+              <div className="text-sm font-semibold text-[#8C837A]">平均 / 最坏</div>
               <div className="mt-0.5 font-mono text-lg font-bold text-[#2C2825]">O(n²)</div>
             </div>
             <div className="rounded-xl bg-emerald-50 px-3 py-2.5">
-              <div className="text-xs font-semibold text-emerald-700">最好</div>
+              <div className="text-sm font-semibold text-emerald-700">最好</div>
               <div className="mt-0.5 font-mono text-lg font-bold text-emerald-900">O(n)</div>
             </div>
             <div className="rounded-xl bg-[#F8F7F4] px-3 py-2.5">
-              <div className="text-xs font-semibold text-[#8C837A]">空间</div>
+              <div className="text-sm font-semibold text-[#8C837A]">空间</div>
               <div className="mt-0.5 font-mono text-lg font-bold text-[#2C2825]">O(1)</div>
             </div>
             <div className="rounded-xl bg-blue-50 px-3 py-2.5">
-              <div className="text-xs font-semibold text-blue-700">稳定性</div>
+              <div className="text-sm font-semibold text-blue-700">稳定性</div>
               <div className="mt-0.5 text-lg font-bold text-blue-900">稳定排序</div>
             </div>
           </div>
@@ -649,7 +672,7 @@ export const BubbleSortNote: React.FC = () => {
         <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#2C2825]">双优化冒泡排序原理插画</h2>
-            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs text-[#645D57]">
+            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm text-[#645D57]">
               相邻比较 → 逆序交换 → endPoint 收缩
             </span>
           </div>
@@ -820,6 +843,21 @@ export const BubbleSortNote: React.FC = () => {
           </h2>
         </div>
         <BubbleSortLab />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Lightbulb className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">为什么需要这两个指针？</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">双指针协同口诀</div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">
+            <strong>i 管“轮次与边界”</strong>：它记录已经冒泡沉底的轮数，告诉我们右侧有序区扩到哪里；
+            <strong>j 管“相邻比较”</strong>：它在本轮未排序区里一路向右，两两比对、逆序就换。
+            一句话：<strong>i 决定扫多远，j 负责把大泡泡一步步推到右边</strong>。
+          </p>
+        </div>
       </section>
     </article>
   );

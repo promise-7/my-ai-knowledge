@@ -486,6 +486,31 @@ export const ShellSortSimulator: React.FC = () => {
                 重置
               </button>
             </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-blue-100 px-2 py-0.5 font-mono text-sm font-bold text-blue-800">i</span>
+                  <span className="text-[15px] font-bold text-blue-900">外层侦察兵 · 只进不退</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-blue-900/90">
+                  从 <code className="rounded bg-white/70 px-1 font-mono">gap</code> 向右推进，锁定待插入新元素{' '}
+                  <code className="rounded bg-white/70 px-1 font-mono">temp = slist[i]</code>。
+                </p>
+              </div>
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-rose-100 px-2 py-0.5 font-mono text-sm font-bold text-rose-800">j</span>
+                  <span className="text-[15px] font-bold text-rose-900">内层搬运工 · 跨步回溯</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-rose-900/90">
+                  从 <code className="rounded bg-white/70 px-1 font-mono">i</code> 起步按{' '}
+                  <code className="rounded bg-white/70 px-1 font-mono">gap</code> 向左跳（
+                  <code className="rounded bg-white/70 px-1 font-mono">j -= gap</code>），标记空位并将比{' '}
+                  <code className="rounded bg-white/70 px-1 font-mono">temp</code> 大的同组前驱右移。
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] p-3">
@@ -592,7 +617,7 @@ export const ShellSortSimulator: React.FC = () => {
 
                     return (
                       <div key={idx} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5">
-                        <div className="flex min-h-[22px] items-center gap-1">
+                        <div className="flex min-h-[22px] flex-wrap items-center justify-center gap-1">
                           {s.i === idx && (
                             <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-sm font-bold text-blue-800">
                               i
@@ -600,12 +625,12 @@ export const ShellSortSimulator: React.FC = () => {
                           )}
                           {s.j === idx && (
                             <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-800">
-                              空位 j
+                              j(空位)
                             </span>
                           )}
                           {s.compareIdx === idx && (
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-900">
-                              比较
+                              j-gap
                             </span>
                           )}
                         </div>
@@ -616,7 +641,7 @@ export const ShellSortSimulator: React.FC = () => {
                             isHole
                               ? 'border-2 border-dashed border-rose-500 text-sm font-semibold text-slate-400 shadow-none'
                               : 'text-xl font-bold text-white shadow-md'
-                          } ${isCompare ? '-translate-y-2 scale-105 ring-3 ring-amber-400 shadow-amber-500/35' : ''} ${
+                          } ${isCompare ? '-translate-y-2 scale-105 border-2 border-dashed border-amber-500 ring-3 ring-amber-400 shadow-amber-500/35' : ''} ${
                             isMoved ? 'scale-105 ring-3 ring-emerald-500' : ''
                           }`}
                         >
@@ -664,6 +689,15 @@ export const ShellSortSimulator: React.FC = () => {
                   <span className="font-mono text-[15px] font-bold text-[#2C2825]">
                     [{group.values.join(', ')}]
                   </span>
+                  {s.i !== null && group.indices.includes(s.i) && (
+                    <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-sm font-bold text-blue-800">i</span>
+                  )}
+                  {s.j !== null && group.indices.includes(s.j) && (
+                    <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-800">j</span>
+                  )}
+                  {s.compareIdx >= 0 && group.indices.includes(s.compareIdx) && (
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-900">j-gap</span>
+                  )}
                   {activeGroupIndex === group.index && (
                     <span className="text-[15px] font-semibold text-amber-800">正在此组插入</span>
                   )}
@@ -915,6 +949,21 @@ export const ShellSortNote: React.FC = () => {
               <p className="text-[15px] leading-relaxed text-[#4A443F]">{item.body}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Lightbulb className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">为什么需要这两个指针？</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">双指针协同口诀</div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">
+            <strong>i 是“记路的外层侦察兵”</strong>：它必须留在原地记录外层遍历进度，不能跟着往左跑；
+            所以必须派出分身 <strong>j</strong> 代替它，按 <strong>gap</strong> 跨步向左回溯、比较同组前驱、腾出空位。
+            一句话：<strong>i 管前进、j 管回退填坑，temp 管暂存待插入值</strong>。
+          </p>
         </div>
       </section>
     </article>

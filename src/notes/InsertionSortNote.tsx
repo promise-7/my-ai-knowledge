@@ -497,7 +497,7 @@ export const InsertionSortSimulator: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyCustomArray()}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0C5] bg-white px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8]"
               >
                 <Check className="h-3.5 w-3.5" />
                 应用数组
@@ -505,23 +505,23 @@ export const InsertionSortSimulator: React.FC = () => {
               <button
                 type="button"
                 onClick={randomArray}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0C5] bg-white px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8]"
               >
                 <Shuffle className="h-3.5 w-3.5" />
                 随机生成
               </button>
             </div>
-            {inputError && <span className="text-xs text-rose-600">{inputError}</span>}
+            {inputError && <span className="text-sm text-rose-600">{inputError}</span>}
           </div>
         </div>
 
         {/* 算法模式切换 Tabs */}
         <div className="flex flex-wrap items-center gap-2 border-t border-[#EFEAE1] pt-3">
-          <span className="text-xs font-semibold text-[#78716C]">实现方式：</span>
+          <span className="text-[15px] font-semibold text-[#78716C]">实现方式：</span>
           <button
             type="button"
             onClick={() => handleModeChange('shift')}
-            className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+            className={`rounded-full px-3.5 py-1 text-sm font-semibold transition ${
               mode === 'shift'
                 ? 'bg-[#2C2825] text-[#FAF8F5] shadow-2xs'
                 : 'border border-[#D8D0C5] bg-white text-[#57534E] hover:bg-[#F3EFE8]'
@@ -532,7 +532,7 @@ export const InsertionSortSimulator: React.FC = () => {
           <button
             type="button"
             onClick={() => handleModeChange('insert')}
-            className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+            className={`rounded-full px-3.5 py-1 text-sm font-semibold transition ${
               mode === 'insert'
                 ? 'bg-[#2C2825] text-[#FAF8F5] shadow-2xs'
                 : 'border border-[#D8D0C5] bg-white text-[#57534E] hover:bg-[#F3EFE8]'
@@ -550,16 +550,16 @@ export const InsertionSortSimulator: React.FC = () => {
           {/* 状态栏与播放控制 */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEAE1] pb-3">
             <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800">
+              <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-sm font-semibold text-emerald-800">
                 已排序: [0..{s.sortedEnd}]
               </span>
-              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold text-amber-800">
+              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-sm font-semibold text-amber-800">
                 i = {s.i === null ? '-' : s.i}
               </span>
-              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-semibold text-blue-800">
+              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-sm font-semibold text-blue-800">
                 j = {s.j === null ? '-' : s.j}
               </span>
-              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
+              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
                 步骤: {currentStep} / {steps.length - 1}
               </span>
             </div>
@@ -569,7 +569,7 @@ export const InsertionSortSimulator: React.FC = () => {
                 type="button"
                 onClick={prevStep}
                 disabled={currentStep === 0}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 上一步
@@ -577,7 +577,7 @@ export const InsertionSortSimulator: React.FC = () => {
               <button
                 type="button"
                 onClick={togglePlay}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
                 {isPlaying ? (
                   <>
@@ -595,7 +595,7 @@ export const InsertionSortSimulator: React.FC = () => {
                 type="button"
                 onClick={nextStep}
                 disabled={currentStep === steps.length - 1}
-                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 下一步
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -603,7 +603,7 @@ export const InsertionSortSimulator: React.FC = () => {
               <button
                 type="button"
                 onClick={resetStep}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
                 title="重置到第 0 步"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -613,7 +613,7 @@ export const InsertionSortSimulator: React.FC = () => {
           </div>
 
           {/* 步骤解释框 */}
-          <div className="flex min-h-[54px] items-center rounded-lg border-l-4 border-emerald-600 bg-[#F8F7F4] px-3.5 py-2.5 text-sm text-[#2C2825]">
+          <div className="flex min-h-[54px] items-center rounded-lg border-l-4 border-emerald-600 bg-[#F8F7F4] px-3.5 py-2.5 text-[15px] leading-relaxed text-[#2C2825]">
             {s.desc}
           </div>
 
@@ -621,10 +621,10 @@ export const InsertionSortSimulator: React.FC = () => {
           {mode === 'shift' && (
             <div className="flex items-center justify-between gap-4 rounded-xl border border-dashed border-amber-400 bg-amber-50/75 px-4 py-3">
               <div>
-                <div className="text-sm font-bold text-amber-800">
+                <div className="text-[15px] font-bold text-amber-800">
                   key 暂存槽（当前待插入元素）
                 </div>
-                <div className="mt-0.5 text-sm text-amber-700/90">
+                <div className="mt-0.5 text-[15px] leading-relaxed text-amber-700/90">
                   执行 key = slist[i] 时元素暂存此处，原位置腾出空位，等待左侧较大元素右移
                 </div>
               </div>
@@ -632,7 +632,7 @@ export const InsertionSortSimulator: React.FC = () => {
                 className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl font-mono transition-all ${
                   s.keyVal !== null
                     ? 'border-2 border-amber-500 bg-amber-500 text-xl font-bold text-white shadow-sm'
-                    : 'border-2 border-dashed border-[#CBD5E1] bg-white text-xs font-medium text-[#94A3B8]'
+                    : 'border-2 border-dashed border-[#CBD5E1] bg-white text-sm font-medium text-[#94A3B8]'
                 }`}
               >
                 {s.keyVal !== null ? s.keyVal : '空'}
@@ -661,18 +661,18 @@ export const InsertionSortSimulator: React.FC = () => {
                 <div key={idx} className="flex flex-col items-center gap-1.5">
                   <div className="flex min-h-[22px] items-center gap-1">
                     {s.i === idx && (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-bold text-blue-700">
+                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-sm font-bold text-blue-700">
                         i
                       </span>
                     )}
                     {s.j === idx && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800">
-                        指针 j
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
+                        j
                       </span>
                     )}
                     {isHole && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-700">
-                        空位 j+1
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
+                        j+1 空位
                       </span>
                     )}
                   </div>
@@ -683,7 +683,7 @@ export const InsertionSortSimulator: React.FC = () => {
                     }}
                     className={`flex h-14 w-14 items-center justify-center rounded-xl font-mono transition-all duration-200 sm:h-[60px] sm:w-[60px] ${
                       isHole
-                        ? 'border-2 border-dashed border-rose-500 text-xs font-semibold text-slate-400 shadow-none'
+                        ? 'border-2 border-dashed border-rose-500 text-sm font-semibold text-slate-400 shadow-none'
                         : 'text-xl font-bold text-white shadow-md'
                     } ${
                       isCompare
@@ -694,8 +694,8 @@ export const InsertionSortSimulator: React.FC = () => {
                     {isHole ? '空位' : val}
                   </div>
 
-                  <div className="font-mono text-xs text-slate-500">[{idx}]</div>
-                  <div className="text-xs text-slate-500">
+                  <div className="font-mono text-sm text-slate-500">[{idx}]</div>
+                  <div className="text-sm text-slate-500">
                     {isSorted ? '已排序' : isTarget ? '待插入' : '未排序'}
                   </div>
                 </div>
@@ -704,7 +704,7 @@ export const InsertionSortSimulator: React.FC = () => {
           </div>
 
           {/* 图例说明 */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-[#57534E]">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-[#57534E]">
             <span className="inline-flex items-center gap-1.5">
               <i className="inline-block h-3 w-3 rounded-[3px] bg-emerald-600" />
               已排序区
@@ -728,7 +728,7 @@ export const InsertionSortSimulator: React.FC = () => {
 
         {/* 右侧 Python 代码实时高亮追踪 */}
         <div className="flex flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-5">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+          <div className="flex items-center gap-2 text-[15px] font-bold text-[#2C2825]">
             <Code2 className="h-4 w-4 text-amber-700" />
             {mode === 'shift' ? '法二：经典移位法 Python 实时追踪' : '法一：insert/pop 插入法 Python 实时追踪'}
           </div>
@@ -755,7 +755,7 @@ export const InsertionSortSimulator: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-xl bg-[#F8F7F4] p-3 text-sm leading-relaxed text-[#57534E]">
+          <div className="rounded-xl bg-[#F8F7F4] p-3 text-[15px] leading-relaxed text-[#57534E]">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-[#2C2825]">
               <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
               观察要点
@@ -780,7 +780,7 @@ export const InsertionSortNote: React.FC = () => {
     <article className="space-y-10">
       {/* 笔记头部信息 */}
       <header className="border-b border-[#E8E2D9] pb-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
             CH.02 · 排序算法
           </span>
@@ -816,7 +816,7 @@ export const InsertionSortNote: React.FC = () => {
               02 · 法一 vs 法二对比
             </div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              法一利用 Python 列表自带的 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">pop/insert</code> 从左扫描插入，代码简短；法二通过 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">key</code> 暂存与从右向左逐个后移，在部分有序时能提前终止比较。
+              法一利用 Python 列表自带的 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">pop/insert</code> 从左扫描插入，代码简短；法二通过 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">key</code> 暂存与从右向左逐个后移，在部分有序时能提前终止比较。
             </p>
           </div>
 
@@ -825,7 +825,7 @@ export const InsertionSortNote: React.FC = () => {
               03 · 稳定性与复杂度
             </div>
             <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              平均与最坏时间复杂度为 O(n²)，但在数组<strong>基本有序</strong>时接近 O(n)。因为严格满足 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-xs">slist[j] &gt; key</code> 才右移，相等元素相对位置不变，属于<strong>稳定排序</strong>。
+              平均与最坏时间复杂度为 O(n²)，但在数组<strong>基本有序</strong>时接近 O(n)。因为严格满足 <code className="rounded bg-[#EFEAE1] px-1 font-mono text-sm">slist[j] &gt; key</code> 才右移，相等元素相对位置不变，属于<strong>稳定排序</strong>。
             </p>
           </div>
         </div>
@@ -837,7 +837,7 @@ export const InsertionSortNote: React.FC = () => {
               <Code2 className="h-5 w-5 text-amber-700" />
               作业 Python 双实现与逐行注释
             </h2>
-            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs text-[#645D57]">
+            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm text-[#645D57]">
               稳定排序 · 原地 O(1) 空间
             </span>
           </div>
@@ -856,6 +856,21 @@ export const InsertionSortNote: React.FC = () => {
           </h2>
         </div>
         <InsertionSortSimulator />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Lightbulb className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">为什么需要这两个指针？</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">双指针协同口诀</div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">
+            <strong>i 是“摸新牌的边界手”</strong>：它稳稳站在未排序区前沿，记住本轮要插入谁；
+            <strong>j 是“腾空位的扫描手”</strong>：它代替 i 向左回退，把比 key 大的元素右挪。
+            一句话：<strong>i 负责向右推进进度，j 负责向左回溯找坑，key 暂存等待落位</strong>。
+          </p>
+        </div>
       </section>
     </article>
   );

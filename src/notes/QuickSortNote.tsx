@@ -662,16 +662,16 @@ const QuickSortLab: React.FC = () => {
         <div className="flex flex-col gap-4 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEAE1] pb-3">
             <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-semibold text-blue-800">
+              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-sm font-semibold text-blue-800">
                 [start, end] = [{s.start}, {s.end}]
               </span>
-              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold text-amber-800">
+              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-sm font-semibold text-amber-800">
                 pivot = {s.pivot === null ? '-' : s.pivot}
               </span>
-              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
+              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
                 比较 {s.comparisons} · 深度 {s.depth}
               </span>
-              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
+              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
                 {currentStep} / {steps.length - 1}
               </span>
             </div>
@@ -681,7 +681,7 @@ const QuickSortLab: React.FC = () => {
                 type="button"
                 onClick={prevStep}
                 disabled={currentStep === 0}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 上一步
@@ -689,7 +689,7 @@ const QuickSortLab: React.FC = () => {
               <button
                 type="button"
                 onClick={togglePlay}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
                 {isPlaying ? (
                   <>
@@ -707,7 +707,7 @@ const QuickSortLab: React.FC = () => {
                 type="button"
                 onClick={nextStep}
                 disabled={currentStep === steps.length - 1}
-                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 下一步
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -715,11 +715,32 @@ const QuickSortLab: React.FC = () => {
               <button
                 type="button"
                 onClick={resetStep}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 重置
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-blue-100 px-2 py-0.5 font-mono text-sm font-bold text-blue-800">left / i</span>
+                  <span className="text-[15px] font-bold text-blue-900">左哨兵 · 找大数</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-blue-900/90">
+                  从左向右扫描，专门揪出<strong>大于等于</strong>基准值（Pivot）的元素，准备填到右侧坑位。
+                </p>
+              </div>
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-rose-100 px-2 py-0.5 font-mono text-sm font-bold text-rose-800">right / j</span>
+                  <span className="text-[15px] font-bold text-rose-900">右哨兵 · 找小数</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-rose-900/90">
+                  从右向左扫描，专门揪出<strong>小于</strong>基准值（Pivot）的元素，与左哨兵协同挖坑填数，直到相遇确定 Pivot 归位点。
+                </p>
+              </div>
             </div>
           </div>
 
@@ -729,15 +750,15 @@ const QuickSortLab: React.FC = () => {
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-dashed border-amber-400 bg-amber-50/70 px-4 py-3">
             <div>
-              <div className="text-sm font-bold text-amber-800">本轮 pivot 暂存槽（琥珀色）</div>
-              <div className="mt-0.5 text-sm text-amber-700/90">
+              <div className="text-[15px] font-bold text-amber-800">本轮 pivot 暂存槽（琥珀色）</div>
+              <div className="mt-0.5 text-[15px] leading-relaxed text-amber-700/90">
                 pivot = qlist[start] 先取出，原位置成为待填的坑，归位后转为绿色锁定
               </div>
             </div>
             <div
               className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl font-mono text-xl font-bold transition-all ${
                 s.pivot === null
-                  ? 'border-2 border-dashed border-[#CBD5E1] bg-white text-xs font-medium text-[#94A3B8]'
+                  ? 'border-2 border-dashed border-[#CBD5E1] bg-white text-sm font-medium text-[#94A3B8]'
                   : 'border-2 border-amber-500 bg-amber-100 text-amber-900 shadow-sm'
               }`}
             >
@@ -765,7 +786,7 @@ const QuickSortLab: React.FC = () => {
                     ? '#FEF3C7'
                     : '#FFFFFF';
               const cellBorder = isHole
-                ? 'border-2 border-dashed border-rose-500 text-xs font-semibold text-slate-400 shadow-none'
+                ? 'border-2 border-dashed border-rose-500 text-sm font-semibold text-slate-400 shadow-none'
                 : isLocked
                   ? 'text-xl font-bold text-white shadow-md'
                   : isPivotCell
@@ -779,22 +800,22 @@ const QuickSortLab: React.FC = () => {
                 >
                   <div className="flex min-h-[22px] items-center gap-1">
                     {isLeftPtr && (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-bold text-blue-700">
+                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-sm font-bold text-blue-700">
                         left
                       </span>
                     )}
                     {isRightPtr && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-700">
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
                         right
                       </span>
                     )}
                     {isHole && (
-                      <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-700">
+                      <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
                         坑
                       </span>
                     )}
                     {isPivotCell && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800">
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
                         pivot
                       </span>
                     )}
@@ -809,19 +830,19 @@ const QuickSortLab: React.FC = () => {
                     {isHole ? '空位' : value}
                   </div>
 
-                  <div className="font-mono text-xs text-slate-500">[{idx}]</div>
+                  <div className="font-mono text-sm text-slate-500">[{idx}]</div>
 
                   <div className="flex min-h-[56px] flex-col items-center gap-0.5">
                     {isLeftPtr && (
                       <>
                         <ArrowUp className="h-4 w-4 text-blue-600" />
-                        <span className="text-xs font-bold text-blue-700">left</span>
+                        <span className="text-sm font-bold text-blue-700">left</span>
                       </>
                     )}
                     {isRightPtr && (
                       <>
                         <ArrowUp className="h-4 w-4 text-rose-600" />
-                        <span className="text-xs font-bold text-rose-700">right</span>
+                        <span className="text-sm font-bold text-rose-700">right</span>
                       </>
                     )}
                   </div>
@@ -869,7 +890,7 @@ const QuickSortLab: React.FC = () => {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-3 text-sm text-[#57534E]">
+          <div className="flex flex-wrap gap-4 text-[15px] text-[#57534E]">
             <span className="inline-flex items-center gap-1.5">
               <i className="inline-block h-3 w-3 rounded-[3px] border border-amber-500 bg-amber-100" />
               当前 pivot 暂存
@@ -892,7 +913,7 @@ const QuickSortLab: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-5">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+          <div className="flex items-center gap-2 text-[15px] font-bold text-[#2C2825]">
             <Code2 className="h-4 w-4 text-amber-700" />
             {mode === 'hole' ? '教材原地挖坑法' : 'Python 列表推导式分治法'} · 代码实时高亮
           </div>
@@ -915,7 +936,7 @@ const QuickSortLab: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-xl bg-[#F8F7F4] p-3 text-sm leading-relaxed text-[#57534E]">
+          <div className="rounded-xl bg-[#F8F7F4] p-3 text-[15px] leading-relaxed text-[#57534E]">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-[#2C2825]">
               <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
               当前调用
@@ -984,7 +1005,7 @@ export const QuickSortNote: React.FC = () => {
   return (
     <article className="space-y-10">
       <header className="border-b border-[#E8E2D9] pb-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
             CH.07 · 排序算法
           </span>
@@ -1078,19 +1099,19 @@ export const QuickSortNote: React.FC = () => {
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-lg bg-emerald-50 px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-emerald-700">平均时间</div>
+                <div className="text-sm font-semibold text-emerald-700">平均时间</div>
                 <div className="font-mono text-base font-bold text-emerald-900">O(n log n)</div>
               </div>
               <div className="rounded-lg bg-rose-50 px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-rose-700">最坏时间</div>
+                <div className="text-sm font-semibold text-rose-700">最坏时间</div>
                 <div className="font-mono text-base font-bold text-rose-900">O(n²)</div>
               </div>
               <div className="rounded-lg bg-blue-50 px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-blue-700">平均空间</div>
+                <div className="text-sm font-semibold text-blue-700">平均空间</div>
                 <div className="font-mono text-base font-bold text-blue-900">O(log n)</div>
               </div>
               <div className="rounded-lg bg-amber-50 px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-amber-700">稳定性</div>
+                <div className="text-sm font-semibold text-amber-700">稳定性</div>
                 <div className="font-mono text-base font-bold text-amber-900">不稳定</div>
               </div>
             </div>
@@ -1100,7 +1121,7 @@ export const QuickSortNote: React.FC = () => {
         <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#2C2825]">一趟 Partition 扁平矢量原理图</h2>
-            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs text-[#645D57]">
+            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm text-[#645D57]">
               pivot 暂存 → right 左移 → left 右移 → 归位分区
             </span>
           </div>
@@ -1243,6 +1264,20 @@ export const QuickSortNote: React.FC = () => {
           </h2>
         </div>
         <QuickSortLab />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Lightbulb className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">为什么需要这两个指针？</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">双指针协同口诀</div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">
+            <strong>left/i 是“左哨兵”</strong>：从左往右抓大于等于 Pivot 的元素；<strong>right/j 是“右哨兵”</strong>：从右往左抓小于 Pivot 的元素。
+            两人轮流挖坑填数、向中间逼近，相遇处就是 Pivot 的最终归位点。一句话：<strong>左右夹击分疆界，相遇一刻定基准</strong>。
+          </p>
+        </div>
       </section>
     </article>
   );

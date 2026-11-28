@@ -298,7 +298,7 @@ const SelectSortLab: React.FC = () => {
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
                   presetId === preset.id
                     ? 'bg-[#2C2825] text-[#FAF8F5]'
                     : 'border border-[#D8D0C5] bg-white text-[#57534E] hover:bg-[#F3EFE8]'
@@ -316,7 +316,7 @@ const SelectSortLab: React.FC = () => {
           <code className="font-mono text-sm text-[#2C2825]">
             [{s.items.map((item) => item.label).join(', ')}]
           </code>
-          <span className="ml-auto rounded-md bg-white px-2 py-0.5 font-mono text-xs text-[#8C837A]">
+          <span className="ml-auto rounded-md bg-white px-2 py-0.5 font-mono text-sm text-[#8C837A]">
             length = {s.items.length}
           </span>
         </div>
@@ -326,22 +326,22 @@ const SelectSortLab: React.FC = () => {
         <div className="flex flex-col gap-4 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEAE1] pb-3">
             <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800">
+              <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-sm font-semibold text-emerald-800">
                 已排序 {sortedRangeLabel}
               </span>
-              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold text-amber-800">
+              <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-sm font-semibold text-amber-800">
                 i = {s.i === null ? '—' : s.i}
               </span>
-              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-semibold text-blue-800">
+              <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-sm font-semibold text-blue-800">
                 j = {s.j === null ? '—' : s.j}
               </span>
-              <span className="rounded-md bg-rose-50 px-2.5 py-1 font-mono text-xs font-semibold text-rose-700">
+              <span className="rounded-md bg-rose-50 px-2.5 py-1 font-mono text-sm font-semibold text-rose-700">
                 minPoint = {s.minPoint === null ? '—' : s.minPoint}
               </span>
-              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
+              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
                 比较 {s.comparisons} · 交换 {s.swaps}
               </span>
-              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
+              <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
                 步骤 {currentStep} / {steps.length - 1}
               </span>
             </div>
@@ -351,7 +351,7 @@ const SelectSortLab: React.FC = () => {
                 type="button"
                 onClick={prevStep}
                 disabled={currentStep === 0}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 上一步
@@ -359,7 +359,7 @@ const SelectSortLab: React.FC = () => {
               <button
                 type="button"
                 onClick={togglePlay}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
                 {isPlaying ? (
                   <>
@@ -377,7 +377,7 @@ const SelectSortLab: React.FC = () => {
                 type="button"
                 onClick={nextStep}
                 disabled={currentStep === steps.length - 1}
-                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 下一步
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -385,12 +385,36 @@ const SelectSortLab: React.FC = () => {
               <button
                 type="button"
                 onClick={resetStep}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-xs font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-2.5 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5]"
                 title="重置到第 0 步"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 重置
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 font-mono text-sm font-bold text-amber-800">i</span>
+                  <span className="text-[15px] font-bold text-amber-900">待确定位置</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-amber-900/90">标记本轮要放最小值的坑位，也是待排序区左边界。</p>
+              </div>
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-blue-100 px-2 py-0.5 font-mono text-sm font-bold text-blue-800">j</span>
+                  <span className="text-[15px] font-bold text-blue-900">向后扫描游标</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-blue-900/90">从 i 扫到末尾，逐个比对，寻找更小的候选值。</p>
+              </div>
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-rose-100 px-2 py-0.5 font-mono text-sm font-bold text-rose-800">minPoint</span>
+                  <span className="text-[15px] font-bold text-rose-900">最小值记录指针</span>
+                </div>
+                <p className="mt-1 text-[15px] leading-relaxed text-rose-900/90">始终指向本轮扫描到的最小元素，扫描结束才触发一次交换。</p>
+              </div>
             </div>
           </div>
 
@@ -433,17 +457,17 @@ const SelectSortLab: React.FC = () => {
                 <div key={item.id} className="flex flex-col items-center gap-1.5">
                   <div className="flex min-h-[24px] flex-wrap items-center justify-center gap-1">
                     {isI && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800">
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
                         i
                       </span>
                     )}
                     {isJ && (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-bold text-blue-800">
+                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-sm font-bold text-blue-800">
                         j
                       </span>
                     )}
                     {isMin && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-700">
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
                         min
                       </span>
                     )}
@@ -457,13 +481,13 @@ const SelectSortLab: React.FC = () => {
                     {item.label}
                   </div>
 
-                  <div className="font-mono text-xs text-slate-500">[{idx}]</div>
+                  <div className="font-mono text-sm text-slate-500">[{idx}]</div>
                 </div>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-sm text-[#57534E]">
+          <div className="flex flex-wrap items-center gap-4 text-[15px] text-[#57534E]">
             <span className="inline-flex items-center gap-1.5">
               <i className="inline-block h-3 w-3 rounded-[3px] bg-emerald-400" />
               已排序区 0 ~ i-1
@@ -485,11 +509,11 @@ const SelectSortLab: React.FC = () => {
 
         <div className="flex flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-5 shadow-sm lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+            <div className="flex items-center gap-2 text-[15px] font-bold text-[#2C2825]">
               <Code2 className="h-4 w-4 text-amber-700" />
               课堂 Python 代码实时高亮追踪
             </div>
-            <span className="rounded bg-[#F3EFE8] px-2 py-0.5 font-mono text-xs text-[#57534E]">
+            <span className="rounded bg-[#F3EFE8] px-2 py-0.5 font-mono text-sm text-[#57534E]">
               O(n²) · 不稳定
             </span>
           </div>
@@ -512,7 +536,7 @@ const SelectSortLab: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-xl bg-[#F8F7F4] p-3 text-sm leading-relaxed text-[#57534E]">
+          <div className="rounded-xl bg-[#F8F7F4] p-3 text-[15px] leading-relaxed text-[#57534E]">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-[#2C2825]">
               <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
               观察要点
@@ -525,7 +549,7 @@ const SelectSortLab: React.FC = () => {
 
           {presetId === 'stability' && stability && (
             <div
-              className={`rounded-xl border p-3 text-sm leading-relaxed ${
+              className={`rounded-xl border p-3 text-[15px] leading-relaxed ${
                 stability.broken
                   ? 'border-rose-200 bg-rose-50/70 text-rose-900'
                   : 'border-emerald-200 bg-emerald-50/60 text-emerald-900'
@@ -548,7 +572,7 @@ const SelectSortLab: React.FC = () => {
             </div>
           )}
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm leading-relaxed text-amber-900">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-[15px] leading-relaxed text-amber-900">
             <div className="mb-1 flex items-center gap-1.5 font-semibold">
               <Gauge className="h-3.5 w-3.5" />
               交换代价优势
@@ -565,7 +589,7 @@ export const SelectSortNote: React.FC = () => {
   return (
     <article className="space-y-10">
       <header className="border-b border-[#E8E2D9] pb-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
             CH.06 · 排序算法
           </span>
@@ -661,15 +685,15 @@ export const SelectSortNote: React.FC = () => {
             </p>
             <div className="mt-3 grid grid-cols-3 gap-2">
               <div className="rounded-lg bg-[#F8F7F4] px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-[#8C837A]">比较</div>
+                <div className="text-sm font-semibold text-[#8C837A]">比较</div>
                 <div className="font-mono text-base font-bold text-[#2C2825]">n(n−1)/2</div>
               </div>
               <div className="rounded-lg bg-rose-50 px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-rose-700">时间</div>
+                <div className="text-sm font-semibold text-rose-700">时间</div>
                 <div className="font-mono text-base font-bold text-rose-900">O(n²)</div>
               </div>
               <div className="rounded-lg bg-blue-50 px-2.5 py-2 text-center">
-                <div className="text-xs font-semibold text-blue-700">空间</div>
+                <div className="text-sm font-semibold text-blue-700">空间</div>
                 <div className="font-mono text-base font-bold text-blue-900">O(1)</div>
               </div>
             </div>
@@ -686,7 +710,7 @@ export const SelectSortNote: React.FC = () => {
         <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#2C2825]">简单选择排序原理插画</h2>
-            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs text-[#645D57]">
+            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm text-[#645D57]">
               i 立擂 → j 扫描 → minPoint 锁定 → 跨位置交换
             </span>
           </div>
@@ -869,6 +893,20 @@ export const SelectSortNote: React.FC = () => {
           </h2>
         </div>
         <SelectSortLab />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Lightbulb className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">为什么需要这几个指针？</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">双指针协同口诀</div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">
+            <strong>i 是“占坑位的队长”</strong>：站在本轮该归位的位置不动；<strong>j 是“打擂台的侦察兵”</strong>：一路向后扫描找更小值；
+            <strong>minPoint 是“记分牌”</strong>：随时记下当前最小值下标。一句话：<strong>i 守坑、j 找人、minPoint 记名，扫完再换一次</strong>。
+          </p>
+        </div>
       </section>
     </article>
   );
