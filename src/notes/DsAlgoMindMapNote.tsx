@@ -31,7 +31,8 @@ const branch = (
   label: string,
   b: Branch,
   children: Node[],
-  idea: string
+  idea: string,
+  noteId?: string
 ): Node => ({
   id,
   label,
@@ -39,6 +40,7 @@ const branch = (
   idea,
   complexity: '复杂度依具体实现与输入规模而定。',
   use: '按问题的数据关系与约束选择。',
+  noteId,
   children,
 });
 
@@ -93,15 +95,16 @@ const trees = branch(
   [
     leaf(
       'binary',
-      '二叉树基础',
+      '二叉树结构',
       'structure',
       '每个节点最多有两个有序子节点。',
       '遍历 O(n)，递归栈 O(h)。',
-      '层次组织、表达式与搜索。'
+      '层次组织、表达式与搜索。',
+      'binary-tree-preorder'
     ),
     leaf(
       'traversal',
-      '先中后序与树高深度',
+      '二叉树遍历与非递归实战',
       'structure',
       '显式栈拆解先序 / 中序 / 后序，FIFO 队列演练层序，逐层锁长求树高，栈存 (节点, 深度) 算深度。',
       '遍历 O(n)，额外空间 O(h) 或 O(w)。',
@@ -110,11 +113,12 @@ const trees = branch(
     ),
     leaf(
       'huffman',
-      '哈夫曼树与并查集',
+      '哈夫曼树与哈夫曼编码',
       'structure',
       '哈夫曼树最小化带权路径长度；并查集维护不相交集合。',
       '哈夫曼构造 O(n log n)；并查集摊还近 O(1)。',
-      '压缩编码、连通性判定与集合合并。'
+      '压缩编码、连通性判定与集合合并。',
+      'binary-tree-preorder'
     ),
   ],
   '节点形成父子层次关系。'
@@ -190,7 +194,8 @@ const sorts = branch(
           'shell-sort'
         ),
       ],
-      '插入已有序区，逐步扩大有序范围。'
+      '插入已有序区，逐步扩大有序范围。',
+      'insertion-sort'
     ),
     branch(
       'exchange',
@@ -409,6 +414,7 @@ const colors = {
 };
 
 const NODE_HEIGHT = 40;
+const DRAG_THRESHOLD = 5;
 const LAYER_GAP = 230;
 const LEAF_GAP = 40;
 const VIEW_PADDING = 48;
@@ -496,12 +502,20 @@ export const DsAlgoMindMap: React.FC = () => {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [zoomActive, setZoomActive] = useState(false);
-  const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const draggingRef = useRef(false);
+  const suppressClickRef = useRef(false);
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const map = useMemo(() => layout(TREE, collapsed, filter), [collapsed, filter]);
   const selectedNode = useMemo(() => (selected ? findNode(TREE, selected) : null), [selected]);
   const note = selectedNode?.noteId ? NOTES.find((item) => item.id === selectedNode.noteId) : undefined;
+
+  const goToNote = (noteId?: string) => {
+    if (!noteId || !NOTES.some((item) => item.id === noteId)) return;
+    setSelected(null);
+    navigate(`/note/${noteId}`);
+  };
 
   const canvasHeight = useMemo(() => {
     const target = map.contentHeight * 0.82 + 40;
@@ -567,23 +581,29 @@ export const DsAlgoMindMap: React.FC = () => {
   const onPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
     setZoomActive(true);
     if ((e.target as HTMLElement).closest('button')) return;
-    setDragging(true);
-    dragRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+    dragStartRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
   };
   const onPointerMove: React.PointerEventHandler<HTMLDivElement> = (e) => {
-    if (!dragging || !dragRef.current) return;
-    setPan({
-      x: dragRef.current.px + (e.clientX - dragRef.current.x),
-      y: dragRef.current.py + (e.clientY - dragRef.current.y),
-    });
+    const start = dragStartRef.current;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!draggingRef.current && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!draggingRef.current) {
+      draggingRef.current = true;
+      suppressClickRef.current = true;
+      setDragging(true);
+      (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+    }
+    setPan({ x: start.px + dx, y: start.py + dy });
   };
   const endDrag: React.PointerEventHandler<HTMLDivElement> = (e) => {
-    setDragging(false);
-    dragRef.current = null;
     if ((e.currentTarget as HTMLDivElement).hasPointerCapture(e.pointerId)) {
       (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
     }
+    draggingRef.current = false;
+    dragStartRef.current = null;
+    setDragging(false);
   };
 
   const controls: { id: string; label: string }[] = [
@@ -599,7 +619,7 @@ export const DsAlgoMindMap: React.FC = () => {
         <div>
           <h2 className="font-serif-book text-2xl font-bold text-[#1F1D1A]">数据结构与算法全景导图</h2>
           <p className="mt-1 text-[15px] leading-relaxed text-[#645D57]">
-            点击节点查看速查条；空白处收起。点击画布激活后可滚轮缩放、按住拖拽平移，Esc 或点击画布外恢复页面滚动。
+            单击节点查看速查，双击或点橙色圆点直达笔记；点击画布后可滚轮缩放、拖拽平移。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -631,15 +651,6 @@ export const DsAlgoMindMap: React.FC = () => {
       <div className="p-4">
         <div className="relative">
           <div className="absolute right-3 top-3 z-10 flex flex-wrap items-center justify-end gap-2">
-            <div
-              className={`rounded-lg border px-3 py-1.5 text-[15px] font-medium shadow-sm backdrop-blur transition ${
-                zoomActive
-                  ? 'border-[#7FA38D]/50 bg-[#EFF5F1]/95 text-[#3F5F4A]'
-                  : 'border-[#E6DFD3] bg-[#FDFBF7]/95 text-[#78716C]'
-              }`}
-            >
-              {zoomActive ? '滚轮缩放已开启 · 点击画布外恢复页面滚动' : '点击画布后可用滚轮缩放'}
-            </div>
             <div className="flex items-center gap-1 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7]/95 p-1 shadow-sm backdrop-blur">
               <button type="button" aria-label="缩小" onClick={() => { setZoomActive(true); setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2)))); }} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
                 <Minus className="h-4 w-4" />
@@ -672,14 +683,22 @@ export const DsAlgoMindMap: React.FC = () => {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
+            onPointerCancel={endDrag}
             onPointerLeave={endDrag}
+            onClick={(event) => {
+              if (suppressClickRef.current) {
+                suppressClickRef.current = false;
+                event.stopPropagation();
+                return;
+              }
+              setSelected(null);
+            }}
           >
             <svg
               viewBox={map.viewBox}
               preserveAspectRatio="xMidYMid meet"
               className="h-full w-full select-none"
               style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center' }}
-              onClick={() => setSelected(null)}
               role="img"
               aria-label="数据结构与算法思维导图"
             >
@@ -715,7 +734,15 @@ export const DsAlgoMindMap: React.FC = () => {
                     key={placed.node.id}
                     onClick={(event) => {
                       event.stopPropagation();
+                      if (suppressClickRef.current) {
+                        suppressClickRef.current = false;
+                        return;
+                      }
                       setSelected(placed.node.id);
+                    }}
+                    onDoubleClick={(event) => {
+                      event.stopPropagation();
+                      goToNote(placed.node.noteId);
                     }}
                     className="cursor-pointer"
                     role="button"
@@ -741,13 +768,32 @@ export const DsAlgoMindMap: React.FC = () => {
                     >
                       {placed.node.label}
                     </text>
-                    {hasNote && <circle cx={placed.x + placed.width - 11} cy={placed.y - 10} r="5" fill="#C4925A" />}
+                    {hasNote && (
+                      <g
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (suppressClickRef.current) {
+                            suppressClickRef.current = false;
+                            return;
+                          }
+                          goToNote(placed.node.noteId);
+                        }}
+                        onDoubleClick={(event) => event.stopPropagation()}
+                        className="cursor-pointer"
+                        role="button"
+                        aria-label={`直接进入 ${placed.node.label} 的互动笔记`}
+                      >
+                        <circle cx={placed.x + placed.width - 11} cy={placed.y - 10} r="5" fill="#C4925A" />
+                        <circle cx={placed.x + placed.width - 11} cy={placed.y - 10} r="10" fill="transparent" />
+                      </g>
+                    )}
                     {placed.node.children?.length ? (
                       <g
                         onClick={(event) => {
                           event.stopPropagation();
                           toggle(placed.node.id);
                         }}
+                        onDoubleClick={(event) => event.stopPropagation()}
                       >
                         <circle
                           cx={placed.x + placed.width + 12}
@@ -788,11 +834,11 @@ export const DsAlgoMindMap: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => note && navigate(`/note/${note.id}`)}
+                onClick={() => note && goToNote(note.id)}
                 disabled={!note}
-                className="rounded-xl bg-amber-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-800 disabled:cursor-not-allowed disabled:bg-[#D8D0C5] disabled:text-[#78716C]"
+                className="rounded-xl bg-[#7FA38D] px-4 py-2.5 text-[15px] font-bold text-white transition hover:bg-[#6F947D] disabled:cursor-not-allowed disabled:bg-[#D8D0C5] disabled:text-[#78716C]"
               >
-                {note ? '打开交互实验室' : '暂无交互实验室'}
+                {note ? '进入互动实验室 →' : '暂无互动实验室'}
               </button>
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">

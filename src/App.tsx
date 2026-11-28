@@ -3,10 +3,48 @@ import { HashRouter, Route, Routes, useNavigate, useParams } from 'react-router-
 import { ArrowLeft, BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { CATEGORIES, NOTES } from './data/notes';
 import { DsAlgoMindMap } from './notes/DsAlgoMindMapNote';
-import type { NoteCategory } from './types/note';
+import type { NoteCategory, NoteMeta } from './types/note';
 
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
 const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
+
+type Subtopic = { id: string; label: string; noteIds: string[] };
+
+const SUBTOPICS: Subtopic[] = [
+  {
+    id: 'sort',
+    label: '排序算法',
+    noteIds: ['insertion-sort', 'shell-sort', 'bubble-sort', 'select-sort', 'quick-sort'],
+  },
+  {
+    id: 'linear',
+    label: '线性表',
+    noteIds: ['linked-list', 'stack-queue'],
+  },
+  {
+    id: 'tree-graph',
+    label: '树与图',
+    noteIds: ['binary-tree-preorder'],
+  },
+  {
+    id: 'ai-principle',
+    label: 'AI原理',
+    noteIds: [
+      'llm-principle',
+      'api-principle',
+      'ai-agent',
+      'prompt-engineering',
+      'rag-principle',
+      'finetune-quant',
+      'multimodal',
+    ],
+  },
+  {
+    id: 'cs-basic',
+    label: '计算机基础',
+    noteIds: [],
+  },
+];
 
 function getLatestNote() {
   return [...NOTES].sort((a, b) => {
@@ -14,6 +52,27 @@ function getLatestNote() {
     if (byDate !== 0) return byDate;
     return NOTES.indexOf(b) - NOTES.indexOf(a);
   })[0] ?? null;
+}
+
+function groupNotes(notes: NoteMeta[]) {
+  const noteMap = new Map(notes.map((n) => [n.id, n]));
+  const used = new Set<string>();
+  const groups: { id: string; label: string; notes: NoteMeta[] }[] = [];
+
+  for (const topic of SUBTOPICS) {
+    const items = topic.noteIds.map((id) => noteMap.get(id)).filter((n): n is NoteMeta => !!n);
+    if (items.length > 0) {
+      items.forEach((n) => used.add(n.id));
+      groups.push({ id: topic.id, label: topic.label, notes: items });
+    }
+  }
+
+  const rest = notes.filter((n) => !used.has(n.id));
+  if (rest.length > 0) {
+    groups.push({ id: 'other', label: '其他笔记', notes: rest });
+  }
+
+  return groups;
 }
 
 interface ShelfPageProps {
@@ -62,6 +121,8 @@ function ShelfPage({
     [filteredNotes, showFeatured]
   );
 
+  const groupedNotes = useMemo(() => groupNotes(visibleNotes), [visibleNotes]);
+
   const showNewNoteBanner =
     !!latestNote &&
     dismissedNewNoteId !== latestNote.id &&
@@ -74,14 +135,14 @@ function ShelfPage({
         <header className="mb-10 border-b border-[#E8E2D9] pb-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E6DFD3] bg-[#FDFBF7] px-3 py-1 text-xs font-medium text-[#78716C]">
-                <BookOpen className="h-3.5 w-3.5 text-amber-700" />
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E6DFD3] bg-[#FDFBF7] px-3 py-1 text-sm font-medium text-[#78716C]">
+                <BookOpen className="h-4 w-4 text-amber-700" />
                 Personal Interactive Knowledge Base
               </div>
               <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
                 hao的交互知识库
               </h1>
-              <p className="mt-2 text-sm text-[#78716C]">
+              <p className="mt-2 text-[15px] leading-relaxed text-[#78716C]">
                 把抽象的算法与底层原理，装订成可动手推演的纸质书页。
               </p>
             </div>
@@ -133,14 +194,14 @@ function ShelfPage({
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] px-4 py-3.5 sm:items-center sm:px-5">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold tracking-wide text-amber-800">
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-sm font-bold tracking-wide text-amber-800">
                   NEW
                 </span>
                 <p className="min-w-0 truncate text-sm font-medium text-[#3F3A36] sm:text-[15px]">
                   {latestNote.title}
                 </p>
               </div>
-              <p className="mt-1 text-sm leading-relaxed text-[#78716C]">
+              <p className="mt-1 text-[15px] leading-relaxed text-[#78716C]">
                 {latestNote.summary}
               </p>
             </div>
@@ -168,44 +229,58 @@ function ShelfPage({
         )}
 
         {visibleNotes.length > 0 || showFeatured ? (
-          <main className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-
+          <main className="space-y-10">
             {showFeatured && <DsAlgoMindMap />}
-            {visibleNotes.map((note) => (
-              <button
-                key={note.id}
-                type="button"
-                aria-label={`打开笔记：${note.title}`}
-                onClick={() => navigate(`/note/${note.id}`)}
-                className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
-              >
-                <div>
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-medium text-[#8C837A]">
-                      {note.chapter}
-                    </span>
-                    <span className="rounded-full bg-[#F3EFE8] px-2.5 py-0.5 text-xs font-medium text-[#57534E]">
-                      {note.category}
-                    </span>
-                  </div>
 
-                  <h2 className="font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
-                    {note.title}
-                  </h2>
-
-                  <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
+            {groupedNotes.map((group) => (
+              <section key={group.id} className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#7FA38D]" aria-hidden="true" />
+                  <span className="shrink-0 text-[15px] font-semibold tracking-wide text-[#5F6F65]">
+                    {group.label} · {group.notes.length} 篇
+                  </span>
+                  <span className="h-px flex-1 border-t border-dashed border-[#DCD4C8]" aria-hidden="true" />
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-xs text-[#8C837A]">
-                  <span className="inline-flex items-center gap-1 font-medium text-amber-800/90">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    交互演示
-                  </span>
-                  <span className="transition-transform duration-200 group-hover:translate-x-0.5">
-                    翻开阅读 →
-                  </span>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.notes.map((note) => (
+                    <button
+                      key={note.id}
+                      type="button"
+                      aria-label={`打开笔记：${note.title}`}
+                      onClick={() => navigate(`/note/${note.id}`)}
+                      className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
+                    >
+                      <div>
+                        <div className="mb-4 flex items-center justify-between gap-2">
+                          <span className="font-mono text-sm font-medium text-[#8C837A]">
+                            {note.chapter}
+                          </span>
+                          <span className="rounded-full bg-[#F3EFE8] px-2.5 py-0.5 text-sm font-medium text-[#57534E]">
+                            {note.category}
+                          </span>
+                        </div>
+
+                        <h2 className="font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
+                          {note.title}
+                        </h2>
+
+                        <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
+                      </div>
+
+                      <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-sm text-[#8C837A]">
+                        <span className="inline-flex items-center gap-1 font-medium text-amber-800/90">
+                          <Sparkles className="h-4 w-4" />
+                          交互演示
+                        </span>
+                        <span className="transition-transform duration-200 group-hover:translate-x-0.5">
+                          翻开阅读 →
+                        </span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-              </button>
+              </section>
             ))}
           </main>
         ) : (
@@ -214,7 +289,7 @@ function ShelfPage({
             <p className="font-serif-book text-lg font-medium text-[#4A443F]">
               书架上暂时还没有匹配的笔记
             </p>
-            <p className="mt-1 text-sm text-[#8C837A]">
+            <p className="mt-1 text-[15px] leading-relaxed text-[#8C837A]">
               可以切换其他分类，或清空关键词重新检索。
             </p>
             {(selectedCategory !== '全部' || searchQuery) && (
@@ -224,7 +299,7 @@ function ShelfPage({
                   setSelectedCategory('全部');
                   setSearchQuery('');
                 }}
-                className="mt-4 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-xs font-medium text-[#3F3A36] transition hover:bg-[#F3EFE8]"
+                className="mt-4 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-sm font-medium text-[#3F3A36] transition hover:bg-[#F3EFE8]"
               >
                 显示全部笔记
               </button>
@@ -258,7 +333,7 @@ function NotePage({ onOpenNote }: { onOpenNote: (noteId: string) => void }) {
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F5] px-6 text-center text-[#2C2825]">
         <BookOpen className="mb-4 h-10 w-10 text-[#B8AFA4]" />
         <h1 className="font-serif-book text-2xl font-bold">这篇笔记还没有收录</h1>
-        <p className="mt-2 text-sm text-[#78716C]">请返回书架选择其他章节。</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#78716C]">请返回书架选择其他章节。</p>
         <button
           type="button"
           onClick={() => navigate('/')}
@@ -285,7 +360,7 @@ function NotePage({ onOpenNote }: { onOpenNote: (noteId: string) => void }) {
             返回书架
           </button>
 
-          <div className="hidden items-center gap-2 text-xs text-[#78716C] sm:flex">
+          <div className="hidden items-center gap-2 text-sm text-[#78716C] sm:flex">
             <span>{activeNote.chapter}</span>
             <span>·</span>
             <span className="font-medium text-[#2C2825]">{activeNote.title}</span>
