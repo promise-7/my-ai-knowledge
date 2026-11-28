@@ -37,6 +37,7 @@ const SUBTOPICS: Subtopic[] = [
       'rag-principle',
       'finetune-quant',
       'multimodal',
+      'ai-models-agents',
     ],
   },
   {

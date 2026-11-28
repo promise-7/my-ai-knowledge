@@ -1,4 +1,5 @@
 import { AiAgentNote } from '../notes/AiAgentNote';
+import { AiModelsAndAgentsNote } from '../notes/AiModelsAndAgentsNote';
 import { ApiPrincipleNote } from '../notes/ApiPrincipleNote';
 import { BinaryTreePreorderNote } from '../notes/BinaryTreePreorderNote';
 import { BubbleSortNote } from '../notes/BubbleSortNote';
@@ -178,5 +179,15 @@ export const NOTES: NoteMeta[] = [
     readTime: '9 min',
     updatedAt: '2026-11-27',
     component: MultimodalNote,
+  },
+  {
+    id: 'ai-models-agents',
+    chapter: 'AI.08 · 模型与生态图鉴',
+    category: 'AI原理',
+    title: '主流大模型（LLM）与 AI Agent 全景图鉴与实战指南',
+    summary: '以第一人称实测视角梳理 Claude、GPT、Gemini、DeepSeek 等模型与 OpenCode、Claude Code、MCP 等 Agent 的定位、场景和局限，附选型搭配公式。',
+    readTime: '14 min',
+    updatedAt: '2026-11-27',
+    component: AiModelsAndAgentsNote,
   },
 ];
