@@ -70,7 +70,7 @@ function ShelfPage({
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
-      <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
+      <div className="mx-auto w-[94vw] max-w-[1440px] px-5 py-12 sm:px-8 sm:py-16">
         <header className="mb-10 border-b border-[#E8E2D9] pb-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -275,7 +275,7 @@ function NotePage({ onOpenNote }: { onOpenNote: (noteId: string) => void }) {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
       <header className="sticky top-0 z-30 border-b border-[#E8E2D9] bg-[#FAF8F5]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex w-[94vw] max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigate('/')}
@@ -293,7 +293,7 @@ function NotePage({ onOpenNote }: { onOpenNote: (noteId: string) => void }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-[94vw] max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12">
         <NoteComponent />
       </main>
     </div>

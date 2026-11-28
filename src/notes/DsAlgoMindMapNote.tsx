@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { NOTES } from '../data/notes';
 
 type Branch = 'root' | 'structure' | 'algorithm';
@@ -51,7 +52,7 @@ const linear = branch(
       '顺序表与链表',
       'structure',
       '顺序表连续存储，链表以指针连接节点。',
-      '顺序表访问 O(1)、插删 O(n)；链表访问 O(n)、已知位置插入 O(1)。',
+      '顺序表访问 O(1)、插入 O(n)；链表访问 O(n)、已知位置插入 O(1)。',
       '随机访问用顺序表，频繁插入可考虑链表。'
     ),
     leaf(
@@ -407,10 +408,11 @@ const colors = {
   algorithm: { fill: '#FAF1E6', stroke: '#E3C6A4', text: '#4A3219', line: '#C4925A' },
 };
 
-const NODE_HEIGHT = 36;
-const LAYER_GAP = 170;
-const LEAF_GAP = 42;
-const VIEW_PADDING = 40;
+const NODE_HEIGHT = 40;
+const LAYER_GAP = 230;
+const LEAF_GAP = 40;
+const VIEW_PADDING = 48;
+const COLLAPSED_DEFAULT = new Set(['sorts', 'searching', 'ideas', 'trees', 'graphs', 'insertion', 'exchange', 'selection', 'merge', 'noncompare']);
 
 interface Placed {
   node: Node;
@@ -425,11 +427,14 @@ interface LayoutResult {
   nodes: Placed[];
   links: { from: Placed; to: Placed }[];
   viewBox: string;
+  contentWidth: number;
+  contentHeight: number;
 }
 
 function nodeWidth(label: string, depth: number): number {
-  const base = depth === 0 ? 140 : depth === 1 ? 126 : 116;
-  return Math.max(base, label.length * 11.5 + 20);
+  const base = depth === 0 ? 170 : depth === 1 ? 150 : depth === 2 ? 138 : 132;
+  const charW = depth === 0 ? 17 : 15.5;
+  return Math.max(base, label.length * charW + 28);
 }
 
 function layout(root: Node, collapsed: Set<string>, filter: 'all' | 'structure' | 'algorithm'): LayoutResult {
@@ -446,7 +451,7 @@ function layout(root: Node, collapsed: Set<string>, filter: 'all' | 'structure' 
           .filter((item): item is Placed => item !== null);
     const y = kids.length
       ? (kids[0].y + kids[kids.length - 1].y) / 2
-      : 20 + leafCursor++ * LEAF_GAP;
+      : 24 + leafCursor++ * LEAF_GAP;
     const placed: Placed = {
       node: n,
       x: depth * LAYER_GAP,
@@ -463,14 +468,14 @@ function layout(root: Node, collapsed: Set<string>, filter: 'all' | 'structure' 
   walk(root, 0);
 
   const minX = Math.min(...nodes.map((n) => n.x));
-  const maxX = Math.max(...nodes.map((n) => n.x + n.width + (n.node.children?.length ? 22 : 0)));
+  const maxX = Math.max(...nodes.map((n) => n.x + n.width + (n.node.children?.length ? 24 : 0)));
   const minY = Math.min(...nodes.map((n) => n.y - NODE_HEIGHT / 2));
   const maxY = Math.max(...nodes.map((n) => n.y + NODE_HEIGHT / 2));
-  const width = maxX - minX + VIEW_PADDING * 2;
-  const height = maxY - minY + VIEW_PADDING * 2;
-  const viewBox = `${minX - VIEW_PADDING} ${minY - VIEW_PADDING} ${width} ${height}`;
+  const contentWidth = maxX - minX + VIEW_PADDING * 2;
+  const contentHeight = maxY - minY + VIEW_PADDING * 2;
+  const viewBox = `${minX - VIEW_PADDING} ${minY - VIEW_PADDING} ${contentWidth} ${contentHeight}`;
 
-  return { nodes, links, viewBox };
+  return { nodes, links, viewBox, contentWidth, contentHeight };
 }
 
 function findNode(node: Node, id: string): Node | null {
@@ -484,13 +489,22 @@ function findNode(node: Node, id: string): Node | null {
 
 export const DsAlgoMindMap: React.FC = () => {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(['sorts', 'searching', 'ideas', 'trees', 'graphs', 'insertion', 'exchange', 'selection', 'merge', 'noncompare']));
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(COLLAPSED_DEFAULT));
   const [filter, setFilter] = useState<'all' | 'structure' | 'algorithm'>('all');
   const [selected, setSelected] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
   const map = useMemo(() => layout(TREE, collapsed, filter), [collapsed, filter]);
   const selectedNode = useMemo(() => (selected ? findNode(TREE, selected) : null), [selected]);
   const note = selectedNode?.noteId ? NOTES.find((item) => item.id === selectedNode.noteId) : undefined;
+
+  const canvasHeight = useMemo(() => {
+    const target = map.contentHeight * 0.82 + 40;
+    return Math.max(460, Math.min(920, Math.round(target)));
+  }, [map.contentHeight]);
 
   const setDepth = (depth: number) => {
     const ids = new Set<string>();
@@ -503,6 +517,11 @@ export const DsAlgoMindMap: React.FC = () => {
     setSelected(null);
   };
 
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
   const toggle = (id: string) => {
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -512,9 +531,36 @@ export const DsAlgoMindMap: React.FC = () => {
     });
   };
 
+  const onWheel: React.WheelEventHandler<HTMLDivElement> = (e) => {
+    e.preventDefault();
+    const delta = -e.deltaY * 0.0012;
+    setZoom((z) => Math.max(0.5, Math.min(2.5, Number((z + delta * z).toFixed(3)))));
+  };
+
+  const onPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    setDragging(true);
+    dragRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+  };
+  const onPointerMove: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    if (!dragging || !dragRef.current) return;
+    setPan({
+      x: dragRef.current.px + (e.clientX - dragRef.current.x),
+      y: dragRef.current.py + (e.clientY - dragRef.current.y),
+    });
+  };
+  const endDrag: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    setDragging(false);
+    dragRef.current = null;
+    if ((e.currentTarget as HTMLDivElement).hasPointerCapture(e.pointerId)) {
+      (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
+    }
+  };
+
   const controls: { id: string; label: string }[] = [
     { id: 'expand', label: '全部展开' },
-    { id: 'depth', label: '折叠至二级分类' },
+    { id: 'depth', label: '折叠至二级分支' },
     { id: 'structure', label: '仅看数据结构' },
     { id: 'algorithm', label: '仅看算法' },
   ];
@@ -525,7 +571,7 @@ export const DsAlgoMindMap: React.FC = () => {
         <div>
           <h2 className="font-serif-book text-2xl font-bold text-[#1F1D1A]">数据结构与算法全景导图</h2>
           <p className="mt-1 text-[15px] leading-relaxed text-[#645D57]">
-            点击节点查看精简速查条；点击空白处收起。点击 + / − 折叠分支。
+            点击节点查看速查条；空白处收起。支持滚轮缩放、按住拖拽平移，右上角可一键复位。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -535,6 +581,7 @@ export const DsAlgoMindMap: React.FC = () => {
               type="button"
               onClick={() => {
                 setSelected(null);
+                resetView();
                 if (control.id === 'expand') {
                   setCollapsed(new Set());
                   setFilter('all');
@@ -554,108 +601,133 @@ export const DsAlgoMindMap: React.FC = () => {
       </div>
 
       <div className="p-4">
-        <div
-          className="h-[560px] w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#FAF8F5]"
-          style={{
-            backgroundImage: 'radial-gradient(#DDD6CB 0.65px, transparent 0.65px)',
-            backgroundSize: '14px 14px',
-          }}
-        >
-          <svg
-            viewBox={map.viewBox}
-            preserveAspectRatio="xMidYMid meet"
-            className="h-full w-full"
-            onClick={() => setSelected(null)}
-            role="img"
-            aria-label="数据结构与算法思维导图"
+        <div className="relative">
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7]/95 p-1 shadow-sm backdrop-blur">
+            <button type="button" aria-label="缩小" onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
+              <Minus className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="复位" onClick={resetView} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-semibold text-[#57534E] hover:bg-[#EFEAE1]">
+              <RotateCcw className="h-4 w-4" />
+              {Math.round(zoom * 100)}%
+            </button>
+            <button type="button" aria-label="放大" onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))))} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div
+            className="w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#FAF8F5]"
+            style={{
+              height: canvasHeight,
+              backgroundImage: 'radial-gradient(#DDD6CB 0.65px, transparent 0.65px)',
+              backgroundSize: '14px 14px',
+              cursor: dragging ? 'grabbing' : 'grab',
+              touchAction: 'none',
+            }}
+            onWheel={onWheel}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerLeave={endDrag}
           >
-            <defs>
-              <filter id="paperShadow" x="-20%" y="-20%" width="140%" height="150%">
-                <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#594B3D" floodOpacity=".12" />
-              </filter>
-            </defs>
+            <svg
+              viewBox={map.viewBox}
+              preserveAspectRatio="xMidYMid meet"
+              className="h-full w-full select-none"
+              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center' }}
+              onClick={() => setSelected(null)}
+              role="img"
+              aria-label="数据结构与算法思维导图"
+            >
+              <defs>
+                <filter id="paperShadow" x="-20%" y="-20%" width="140%" height="150%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#594B3D" floodOpacity=".12" />
+                </filter>
+              </defs>
 
-            {map.links.map((link) => {
-              const startX = link.from.x + link.from.width + 20;
-              const endX = link.to.x;
-              const midX = (startX + endX) / 2;
-              const color = colors[link.to.node.branch];
-              return (
-                <path
-                  key={`${link.from.node.id}-${link.to.node.id}`}
-                  d={`M ${startX} ${link.from.y} C ${midX} ${link.from.y}, ${midX} ${link.to.y}, ${endX} ${link.to.y}`}
-                  fill="none"
-                  stroke={color.line}
-                  strokeWidth="2"
-                />
-              );
-            })}
-
-            {map.nodes.map((placed) => {
-              const color = colors[placed.node.branch];
-              const isSelected = selected === placed.node.id;
-              const hasNote = Boolean(placed.node.noteId && NOTES.some((item) => item.id === placed.node.noteId));
-              return (
-                <g
-                  key={placed.node.id}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setSelected(placed.node.id);
-                  }}
-                  className="cursor-pointer"
-                  role="button"
-                  aria-label={`查看 ${placed.node.label}`}
-                >
-                  <rect
-                    x={placed.x}
-                    y={placed.y - NODE_HEIGHT / 2}
-                    width={placed.width}
-                    height={NODE_HEIGHT}
-                    rx="10"
-                    fill={color.fill}
-                    stroke={isSelected ? '#B77932' : color.stroke}
-                    strokeWidth={isSelected ? 2.5 : 1.5}
-                    filter="url(#paperShadow)"
+              {map.links.map((link) => {
+                const startX = link.from.x + link.from.width + 22;
+                const endX = link.to.x;
+                const midX = (startX + endX) / 2;
+                const color = colors[link.to.node.branch];
+                return (
+                  <path
+                    key={`${link.from.node.id}-${link.to.node.id}`}
+                    d={`M ${startX} ${link.from.y} C ${midX} ${link.from.y}, ${midX} ${link.to.y}, ${endX} ${link.to.y}`}
+                    fill="none"
+                    stroke={color.line}
+                    strokeWidth="2.2"
                   />
-                  <text
-                    x={placed.x + 8}
-                    y={placed.y + 5}
-                    fontSize={placed.depth === 0 ? 14 : 12}
-                    fontWeight="600"
-                    fill={color.text}
+                );
+              })}
+
+              {map.nodes.map((placed) => {
+                const color = colors[placed.node.branch];
+                const isSelected = selected === placed.node.id;
+                const hasNote = Boolean(placed.node.noteId && NOTES.some((item) => item.id === placed.node.noteId));
+                const fontSize = placed.depth === 0 ? 17 : placed.depth <= 2 ? 15.5 : 15;
+                return (
+                  <g
+                    key={placed.node.id}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelected(placed.node.id);
+                    }}
+                    className="cursor-pointer"
+                    role="button"
+                    aria-label={`查看 ${placed.node.label}`}
                   >
-                    {placed.node.label}
-                  </text>
-                  {hasNote && <circle cx={placed.x + placed.width - 10} cy={placed.y - 9} r="4.5" fill="#C4925A" />}
-                  {placed.node.children?.length ? (
-                    <g
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggle(placed.node.id);
-                      }}
+                    <rect
+                      x={placed.x}
+                      y={placed.y - NODE_HEIGHT / 2}
+                      width={placed.width}
+                      height={NODE_HEIGHT}
+                      rx="10"
+                      fill={color.fill}
+                      stroke={isSelected ? '#B77932' : color.stroke}
+                      strokeWidth={isSelected ? 2.6 : 1.5}
+                      filter="url(#paperShadow)"
+                    />
+                    <text
+                      x={placed.x + 12}
+                      y={placed.y + 5.5}
+                      fontSize={fontSize}
+                      fontWeight="600"
+                      fill={color.text}
                     >
-                      <circle
-                        cx={placed.x + placed.width + 11}
-                        cy={placed.y}
-                        r="9"
-                        fill="#FDFBF7"
-                        stroke={color.stroke}
-                      />
-                      <text
-                        x={placed.x + placed.width + 11}
-                        y={placed.y + 4}
-                        textAnchor="middle"
-                        fontSize="13"
-                        fill={color.text}
+                      {placed.node.label}
+                    </text>
+                    {hasNote && <circle cx={placed.x + placed.width - 11} cy={placed.y - 10} r="5" fill="#C4925A" />}
+                    {placed.node.children?.length ? (
+                      <g
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggle(placed.node.id);
+                        }}
                       >
-                        {placed.collapsed ? '+' : '−'}
-                      </text>
-                    </g>
-                  ) : null}
-                </g>
-              );
-            })}
-          </svg>
+                        <circle
+                          cx={placed.x + placed.width + 12}
+                          cy={placed.y}
+                          r="10"
+                          fill="#FDFBF7"
+                          stroke={color.stroke}
+                        />
+                        <text
+                          x={placed.x + placed.width + 12}
+                          y={placed.y + 4.5}
+                          textAnchor="middle"
+                          fontSize="14"
+                          fill={color.text}
+                        >
+                          {placed.collapsed ? '+' : '−'}
+                        </text>
+                      </g>
+                    ) : null}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
         </div>
 
         {selectedNode && (
@@ -676,7 +748,7 @@ export const DsAlgoMindMap: React.FC = () => {
                 disabled={!note}
                 className="rounded-xl bg-amber-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-800 disabled:cursor-not-allowed disabled:bg-[#D8D0C5] disabled:text-[#78716C]"
               >
-                {note ? '打开交互实验室 →' : '暂无交互实验室'}
+                {note ? '打开交互实验室' : '暂无交互实验室'}
               </button>
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -701,7 +773,7 @@ export const DsAlgoMindMap: React.FC = () => {
 };
 
 export const DsAlgoMindMapNote: React.FC = () => (
-  <article className="space-y-6">
+  <article className="mx-auto w-[94vw] max-w-[1440px] space-y-6">
     <header>
       <p className="text-sm text-amber-800">CH.00 · 全景导图</p>
       <h1 className="mt-2 font-serif-book text-3xl font-bold sm:text-4xl">数据结构与算法知识体系</h1>
