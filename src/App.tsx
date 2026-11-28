@@ -6,19 +6,23 @@ import { DsAlgoMindMap } from './notes/DsAlgoMindMapNote';
 import type { NoteCategory } from './types/note';
 
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
-const LINKED_LIST_NOTE_ID = 'linked-list';
-const LINKED_LIST_ENTRY = {
-  title: '带头结点单链表的按位查找与指定位置插入实战',
-  summary:
-    '单步追踪 p / j 的起点差异与两次改指针顺序：从 L.next 查找到 L 定位前驱，拆开 s.next 与 p.next 的断链重连动画。',
-};
+const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
 
+function getLatestNote() {
+  return [...NOTES].sort((a, b) => {
+    const byDate = b.updatedAt.localeCompare(a.updatedAt);
+    if (byDate !== 0) return byDate;
+    return NOTES.indexOf(b) - NOTES.indexOf(a);
+  })[0] ?? null;
+}
 
 interface ShelfPageProps {
   selectedCategory: NoteCategory;
   setSelectedCategory: (category: NoteCategory) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  dismissedNewNoteId: string | null;
+  onDismissNewNote: (noteId: string) => void;
 }
 
 function ShelfPage({
@@ -26,8 +30,11 @@ function ShelfPage({
   setSelectedCategory,
   searchQuery,
   setSearchQuery,
+  dismissedNewNoteId,
+  onDismissNewNote,
 }: ShelfPageProps) {
   const navigate = useNavigate();
+  const latestNote = useMemo(() => getLatestNote(), []);
 
   const filteredNotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -54,6 +61,12 @@ function ShelfPage({
         : filteredNotes,
     [filteredNotes, showFeatured]
   );
+
+  const showNewNoteBanner =
+    !!latestNote &&
+    dismissedNewNoteId !== latestNote.id &&
+    !searchQuery.trim() &&
+    (selectedCategory === '全部' || selectedCategory === latestNote.category);
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
@@ -116,30 +129,43 @@ function ShelfPage({
           </nav>
         </header>
 
-        {!searchQuery.trim() &&
-          (selectedCategory === '全部' || selectedCategory === '数据结构与算法') && (
-            <button
-              type="button"
-              aria-label={`打开笔记：${LINKED_LIST_ENTRY.title}`}
-              onClick={() => navigate(`/note/${LINKED_LIST_NOTE_ID}`)}
-              className="group mb-6 flex w-full flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-gradient-to-r from-[#FDFBF7] to-white p-5 text-left transition hover:-translate-y-0.5 hover:border-[#D4CBBF] hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)] sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-800">
-                  NEW · 单链表实验室
+        {showNewNoteBanner && latestNote && (
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] px-4 py-3.5 sm:items-center sm:px-5">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold tracking-wide text-amber-800">
+                  NEW
                 </span>
-                <h2 className="mt-2 font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
-                  {LINKED_LIST_ENTRY.title}
-                </h2>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-[#645D57]">
-                  {LINKED_LIST_ENTRY.summary}
+                <p className="min-w-0 truncate text-sm font-medium text-[#3F3A36] sm:text-[15px]">
+                  {latestNote.title}
                 </p>
               </div>
-              <span className="shrink-0 text-sm font-semibold text-amber-800 transition-transform group-hover:translate-x-0.5">
+              <p className="mt-1 text-sm leading-relaxed text-[#78716C]">
+                {latestNote.summary}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onDismissNewNote(latestNote.id);
+                  navigate(`/note/${latestNote.id}`);
+                }}
+                className="rounded-full border border-[#E6DFD3] bg-white px-3 py-1.5 text-sm font-medium text-amber-800 transition hover:border-[#D4CBBF] hover:bg-amber-50"
+              >
                 翻开阅读 →
-              </span>
-            </button>
-          )}
+              </button>
+              <button
+                type="button"
+                aria-label="关闭新笔记提示"
+                onClick={() => onDismissNewNote(latestNote.id)}
+                className="rounded-full p-1.5 text-[#9C948B] transition hover:bg-[#EFEAE1] hover:text-[#2C2825]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {visibleNotes.length > 0 || showFeatured ? (
           <main className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -210,7 +236,7 @@ function ShelfPage({
   );
 }
 
-function NotePage() {
+function NotePage({ onOpenNote }: { onOpenNote: (noteId: string) => void }) {
   const { noteId } = useParams<{ noteId: string }>();
   const navigate = useNavigate();
 
@@ -222,6 +248,10 @@ function NotePage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [noteId]);
+
+  useEffect(() => {
+    if (noteId) onOpenNote(noteId);
+  }, [noteId, onOpenNote]);
 
   if (!activeNote) {
     return (
@@ -273,6 +303,29 @@ function NotePage() {
 export function App() {
   const [selectedCategory, setSelectedCategory] = useState<NoteCategory>('全部');
   const [searchQuery, setSearchQuery] = useState('');
+  const [dismissedNewNoteId, setDismissedNewNoteId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(DISMISSED_NEW_NOTE_KEY);
+    } catch {
+      return null;
+    }
+  });
+
+  const dismissNewNote = (noteId: string) => {
+    setDismissedNewNoteId(noteId);
+    try {
+      localStorage.setItem(DISMISSED_NEW_NOTE_KEY, noteId);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleOpenNote = (noteId: string) => {
+    const latestNote = getLatestNote();
+    if (latestNote && noteId === latestNote.id) {
+      dismissNewNote(noteId);
+    }
+  };
 
   return (
     <HashRouter>
@@ -285,16 +338,15 @@ export function App() {
               setSelectedCategory={setSelectedCategory}
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}
+              dismissedNewNoteId={dismissedNewNoteId}
+              onDismissNewNote={dismissNewNote}
             />
           }
         />
-        <Route path="/note/linked-list" element={<NotePage />} />
-        <Route path="/note/:noteId" element={<NotePage />} />
+        <Route path="/note/:noteId" element={<NotePage onOpenNote={handleOpenNote} />} />
       </Routes>
     </HashRouter>
   );
 }
 
 export default App;
-
-
