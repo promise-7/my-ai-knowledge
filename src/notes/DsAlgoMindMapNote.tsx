@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { NOTES } from '../data/notes';
@@ -495,7 +495,9 @@ export const DsAlgoMindMap: React.FC = () => {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
+  const [zoomActive, setZoomActive] = useState(false);
   const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
 
   const map = useMemo(() => layout(TREE, collapsed, filter), [collapsed, filter]);
   const selectedNode = useMemo(() => (selected ? findNode(TREE, selected) : null), [selected]);
@@ -505,6 +507,37 @@ export const DsAlgoMindMap: React.FC = () => {
     const target = map.contentHeight * 0.82 + 40;
     return Math.max(460, Math.min(920, Math.round(target)));
   }, [map.contentHeight]);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (!zoomActive) return;
+      e.preventDefault();
+      const delta = -e.deltaY * 0.0012;
+      setZoom((z) => Math.max(0.5, Math.min(2.5, Number((z + delta * z).toFixed(3)))));
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, [zoomActive]);
+
+  useEffect(() => {
+    if (!zoomActive) return;
+    const onDown = (e: MouseEvent) => {
+      if (canvasRef.current && !canvasRef.current.contains(e.target as globalThis.Node)) {
+        setZoomActive(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoomActive(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [zoomActive]);
 
   const setDepth = (depth: number) => {
     const ids = new Set<string>();
@@ -531,13 +564,8 @@ export const DsAlgoMindMap: React.FC = () => {
     });
   };
 
-  const onWheel: React.WheelEventHandler<HTMLDivElement> = (e) => {
-    e.preventDefault();
-    const delta = -e.deltaY * 0.0012;
-    setZoom((z) => Math.max(0.5, Math.min(2.5, Number((z + delta * z).toFixed(3)))));
-  };
-
   const onPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    setZoomActive(true);
     if ((e.target as HTMLElement).closest('button')) return;
     setDragging(true);
     dragRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
@@ -571,7 +599,7 @@ export const DsAlgoMindMap: React.FC = () => {
         <div>
           <h2 className="font-serif-book text-2xl font-bold text-[#1F1D1A]">数据结构与算法全景导图</h2>
           <p className="mt-1 text-[15px] leading-relaxed text-[#645D57]">
-            点击节点查看速查条；空白处收起。支持滚轮缩放、按住拖拽平移，右上角可一键复位。
+            点击节点查看速查条；空白处收起。点击画布激活后可滚轮缩放、按住拖拽平移，Esc 或点击画布外恢复页面滚动。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -602,21 +630,38 @@ export const DsAlgoMindMap: React.FC = () => {
 
       <div className="p-4">
         <div className="relative">
-          <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7]/95 p-1 shadow-sm backdrop-blur">
-            <button type="button" aria-label="缩小" onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
-              <Minus className="h-4 w-4" />
-            </button>
-            <button type="button" aria-label="复位" onClick={resetView} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-semibold text-[#57534E] hover:bg-[#EFEAE1]">
-              <RotateCcw className="h-4 w-4" />
-              {Math.round(zoom * 100)}%
-            </button>
-            <button type="button" aria-label="放大" onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))))} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
-              <Plus className="h-4 w-4" />
-            </button>
+          <div className="absolute right-3 top-3 z-10 flex flex-wrap items-center justify-end gap-2">
+            <div
+              className={`rounded-lg border px-3 py-1.5 text-[15px] font-medium shadow-sm backdrop-blur transition ${
+                zoomActive
+                  ? 'border-[#7FA38D]/50 bg-[#EFF5F1]/95 text-[#3F5F4A]'
+                  : 'border-[#E6DFD3] bg-[#FDFBF7]/95 text-[#78716C]'
+              }`}
+            >
+              {zoomActive ? '滚轮缩放已开启 · 点击画布外恢复页面滚动' : '点击画布后可用滚轮缩放'}
+            </div>
+            <div className="flex items-center gap-1 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7]/95 p-1 shadow-sm backdrop-blur">
+              <button type="button" aria-label="缩小" onClick={() => { setZoomActive(true); setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2)))); }} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
+                <Minus className="h-4 w-4" />
+              </button>
+              <button type="button" aria-label="复位" onClick={() => { setZoomActive(true); resetView(); }} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-semibold text-[#57534E] hover:bg-[#EFEAE1]">
+                <RotateCcw className="h-4 w-4" />
+                {Math.round(zoom * 100)}%
+              </button>
+              <button type="button" aria-label="放大" onClick={() => { setZoomActive(true); setZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2)))); }} className="rounded-lg p-2 text-[#57534E] hover:bg-[#EFEAE1]">
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <div
-            className="w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#FAF8F5]"
+            ref={canvasRef}
+            tabIndex={0}
+            className={`w-full overflow-hidden rounded-2xl border bg-[#FAF8F5] outline-none transition ${
+              zoomActive
+                ? 'border-[#7FA38D] ring-2 ring-[#7FA38D]/25'
+                : 'border-[#E6E0D6]'
+            }`}
             style={{
               height: canvasHeight,
               backgroundImage: 'radial-gradient(#DDD6CB 0.65px, transparent 0.65px)',
@@ -624,7 +669,6 @@ export const DsAlgoMindMap: React.FC = () => {
               cursor: dragging ? 'grabbing' : 'grab',
               touchAction: 'none',
             }}
-            onWheel={onWheel}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
