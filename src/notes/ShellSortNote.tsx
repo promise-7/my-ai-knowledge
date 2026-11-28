@@ -373,7 +373,7 @@ export const ShellSortSimulator: React.FC = () => {
       <div className="flex flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-base font-bold text-[#2C2825]">希尔排序交互式动画演示</h3>
-          <p className="text-xs text-[#78716C]">
+          <p className="text-sm text-[#78716C]">
             完全对应课堂 Python 代码 · 相同颜色代表当前步长 gap 下的同一分组
           </p>
         </div>
@@ -489,10 +489,10 @@ export const ShellSortSimulator: React.FC = () => {
           {/* temp 暂存槽 */}
           <div className="flex items-center justify-between gap-4 rounded-xl border border-dashed border-amber-400 bg-amber-50/70 px-4 py-3">
             <div>
-              <div className="text-xs font-bold text-amber-800">
+              <div className="text-sm font-bold text-amber-800">
                 temp 暂存槽（提出来的待插入元素）
               </div>
-              <div className="mt-0.5 text-xs text-amber-700/90">
+              <div className="mt-0.5 text-sm text-amber-700/90">
                 执行 temp = slist[i] 时元素暂存此处，原位置腾出空位 j
               </div>
             </div>
@@ -522,17 +522,17 @@ export const ShellSortSimulator: React.FC = () => {
                 <div key={idx} className="flex flex-col items-center gap-1.5">
                   <div className="flex min-h-[22px] items-center gap-1">
                     {s.i === idx && (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-blue-700">
+                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-xs font-bold text-blue-700">
                         i
                       </span>
                     )}
                     {s.j === idx && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-rose-700">
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-700">
                         空位 j
                       </span>
                     )}
                     {s.compareIdx === idx && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-800">
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800">
                         比较 j-gap
                       </span>
                     )}
@@ -556,7 +556,7 @@ export const ShellSortSimulator: React.FC = () => {
                   </div>
 
                   <div className="font-mono text-xs text-slate-500">[{idx}]</div>
-                  <div className="text-[11px] text-slate-500">{groupText}</div>
+                  <div className="text-xs text-slate-500">{groupText}</div>
                 </div>
               );
             })}
@@ -619,7 +619,7 @@ export const ShellSortSimulator: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-xl bg-[#F8F7F4] p-3 text-xs leading-relaxed text-[#57534E]">
+          <div className="rounded-xl bg-[#F8F7F4] p-3 text-sm leading-relaxed text-[#57534E]">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-[#2C2825]">
               <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
               操作提示
@@ -646,7 +646,7 @@ export const ShellSortNote: React.FC = () => {
             Ch.01 · 排序算法
           </span>
           <span className="rounded-full border border-[#E6DFD3] bg-white px-3 py-1 font-medium text-amber-800">
-            数据结构
+            数据结构与算法
           </span>
           <span className="text-[#8C837A]">交互式笔记 · 约 8 分钟阅读</span>
         </div>
@@ -664,28 +664,28 @@ export const ShellSortNote: React.FC = () => {
       <section className="space-y-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-xs font-bold tracking-wider text-amber-800 uppercase">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               01 · 为什么需要希尔排序
             </div>
-            <p className="text-sm leading-relaxed text-[#4A443F]">
+            <p className="text-[15px] leading-relaxed text-[#4A443F]">
               普通插入排序每次只能把元素向前移动 1 步。如果最小的元素在数组最末尾，它需要挪动 n-1 次才能到达开头，最坏时间复杂度为 O(n²)。
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-xs font-bold tracking-wider text-amber-800 uppercase">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               02 · 步长分组与大跨步
             </div>
-            <p className="text-sm leading-relaxed text-[#4A443F]">
+            <p className="text-[15px] leading-relaxed text-[#4A443F]">
               希尔排序按步长 gap（初始取 n/2）把下标相距 gap 的元素划为同一组。组内做插入排序时，元素一次可以向前跨越 gap 步，迅速消除“远距离逆序”。
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-xs font-bold tracking-wider text-amber-800 uppercase">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               03 · 最后一轮 gap = 1
             </div>
-            <p className="text-sm leading-relaxed text-[#4A443F]">
+            <p className="text-[15px] leading-relaxed text-[#4A443F]">
               当 gap 缩小到 1 时，整个数组已经“基本有序”。此时执行一次标准插入排序，绝大多数元素几乎无需移动即可落位，整体效率大幅提升。
             </p>
           </div>

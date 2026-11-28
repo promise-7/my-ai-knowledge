@@ -4,5 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   base: '/my-ai-knowledge/',
+  server: { host: true, port: 5173 },
   plugins: [react(), tailwindcss()],
 })

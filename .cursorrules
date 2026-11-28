@@ -1,0 +1,22 @@
+# 互动知识库项目规则
+
+技术栈：React 19 + TypeScript + Vite 6 + Tailwind CSS v4。笔记在 `src/notes/`，注册在 `src/data/notes.ts`。
+
+构建命令（Windows PowerShell）：`cmd /c "npm run build"`。修改后必须构建通过。
+
+## 排版铁律
+
+- 正文段落与原理说明：不得小于 15px，使用 `text-[15px]` 或 `text-base`，并搭配 `leading-relaxed`。
+- 次级说明与子项标题：不得小于 14px，使用 `text-sm`。
+- 严禁使用 12px（`text-xs`）书写正文或卡片说明。
+- `text-xs` 仅允许用于顶部标签徽章、图例角标、代码块行号、紧凑按钮/控件、Token 徽章。
+- SVG 架构插画节点标注 `fontSize` 不得小于 11，正文型标签建议 12 以上，保证 1080P 下清晰。
+- 卡片小标题：`text-sm font-bold tracking-wider uppercase`。
+- 卡片正文：`text-[15px] leading-relaxed`。
+
+## 视觉与结构
+
+- 暖白纸质风格：底色 `#FAF8F5`，卡片 `#FDFBF7`/白色，边框 `#E6DFD3`/`#E8E2D9`，正文 `#4A443F`/`#57534E`，强调色 amber。
+- 结构：header（徽章 + h1 + 导语）→ 概念卡片 → SVG 插画 → `border-t pt-8` 交互实验室。
+- 主标题 `font-serif-book text-3xl sm:text-4xl font-bold`；实验室标题 `font-serif-book text-2xl font-bold`。
+- 交互实验室支持单步、上一步、自动演示、重置；自动播放使用 `runRef` 防止竞态。

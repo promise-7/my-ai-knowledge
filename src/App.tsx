@@ -1,45 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
+import { HashRouter, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { CATEGORIES, NOTES } from './data/notes';
+import { DsAlgoMindMap } from './notes/DsAlgoMindMapNote';
 import type { NoteCategory } from './types/note';
 
-function getNoteIdFromHash(): string | null {
-  const hash = window.location.hash;
-  if (hash.startsWith('#/note/')) {
-    return hash.slice('#/note/'.length) || null;
-  }
-  return null;
+const FEATURED_NOTE_ID = 'ds-algo-mindmap';
+
+interface ShelfPageProps {
+  selectedCategory: NoteCategory;
+  setSelectedCategory: (category: NoteCategory) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
 }
 
-export function App() {
-  const [selectedCategory, setSelectedCategory] = useState<NoteCategory>('全部');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(() => getNoteIdFromHash());
-
-  useEffect(() => {
-    const onHashChange = () => {
-      setActiveNoteId(getNoteIdFromHash());
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  const openNote = (id: string) => {
-    window.location.hash = `#/note/${id}`;
-    setActiveNoteId(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const backToShelf = () => {
-    window.location.hash = '';
-    setActiveNoteId(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const activeNote = useMemo(
-    () => NOTES.find((n) => n.id === activeNoteId) ?? null,
-    [activeNoteId]
-  );
+function ShelfPage({
+  selectedCategory,
+  setSelectedCategory,
+  searchQuery,
+  setSearchQuery,
+}: ShelfPageProps) {
+  const navigate = useNavigate();
 
   const filteredNotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -56,43 +37,20 @@ export function App() {
     });
   }, [selectedCategory, searchQuery]);
 
-  // 笔记详情页
-  if (activeNote) {
-    const NoteComponent = activeNote.component;
-    return (
-      <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
-        {/* 顶部固定返回栏 */}
-        <header className="sticky top-0 z-30 border-b border-[#E8E2D9] bg-[#FAF8F5]/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-            <button
-              type="button"
-              onClick={backToShelf}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-sm font-medium text-[#3F3A36] shadow-2xs transition hover:-translate-x-0.5 hover:border-[#C8BFB2] hover:bg-[#FDFBF7]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              返回书架
-            </button>
+  const showFeatured =
+    !searchQuery.trim() && selectedCategory === '数据结构与算法';
 
-            <div className="hidden items-center gap-2 text-xs text-[#78716C] sm:flex">
-              <span>{activeNote.chapter}</span>
-              <span>·</span>
-              <span className="font-medium text-[#2C2825]">{activeNote.title}</span>
-            </div>
-          </div>
-        </header>
+  const visibleNotes = useMemo(
+    () =>
+      showFeatured
+        ? filteredNotes.filter((note) => note.id !== FEATURED_NOTE_ID)
+        : filteredNotes,
+    [filteredNotes, showFeatured]
+  );
 
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          <NoteComponent />
-        </main>
-      </div>
-    );
-  }
-
-  // 书架首页（仿 Oil Book 简约风格）
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
       <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
-        {/* 顶部标题与简介 */}
         <header className="mb-10 border-b border-[#E8E2D9] pb-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -108,7 +66,6 @@ export function App() {
               </p>
             </div>
 
-            {/* 关键词实时搜索框 */}
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9C948B]" />
               <input
@@ -125,13 +82,12 @@ export function App() {
                   aria-label="清空搜索"
                   className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-[#9C948B] hover:bg-[#EFEAE1] hover:text-[#2C2825]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* 分类筛选标签 */}
           <nav className="mt-7 flex flex-wrap items-center gap-2" aria-label="知识库分类筛选">
             {CATEGORIES.map((category) => {
               const isActive = selectedCategory === category;
@@ -153,18 +109,17 @@ export function App() {
           </nav>
         </header>
 
-        {/* 书本/笔记卡片网格 */}
-        {filteredNotes.length > 0 ? (
+        {visibleNotes.length > 0 || showFeatured ? (
           <main className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredNotes.map((note) => (
+            {showFeatured && <DsAlgoMindMap />}
+            {visibleNotes.map((note) => (
               <button
                 key={note.id}
                 type="button"
-                onClick={() => openNote(note.id)}
+                onClick={() => navigate(`/note/${note.id}`)}
                 className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
               >
                 <div>
-                  {/* 书脊装饰线 */}
                   <div className="mb-4 flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-medium text-[#8C837A]">
                       {note.chapter}
@@ -178,9 +133,7 @@ export function App() {
                     {note.title}
                   </h2>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#645D57]">
-                    {note.summary}
-                  </p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#645D57]">{note.summary}</p>
                 </div>
 
                 <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-xs text-[#8C837A]">
@@ -223,4 +176,90 @@ export function App() {
   );
 }
 
+function NotePage() {
+  const { noteId } = useParams<{ noteId: string }>();
+  const navigate = useNavigate();
+
+  const activeNote = useMemo(
+    () => NOTES.find((note) => note.id === noteId) ?? null,
+    [noteId]
+  );
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [noteId]);
+
+  if (!activeNote) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F5] px-6 text-center text-[#2C2825]">
+        <BookOpen className="mb-4 h-10 w-10 text-[#B8AFA4]" />
+        <h1 className="font-serif-book text-2xl font-bold">这篇笔记还没有收录</h1>
+        <p className="mt-2 text-sm text-[#78716C]">请返回书架选择其他章节。</p>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="mt-5 rounded-full border border-[#E6DFD3] bg-white px-4 py-2 text-sm font-medium text-[#3F3A36] transition hover:bg-[#FDFBF7]"
+        >
+          返回书架
+        </button>
+      </div>
+    );
+  }
+
+  const NoteComponent = activeNote.component;
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] text-[#2C2825]">
+      <header className="sticky top-0 z-30 border-b border-[#E8E2D9] bg-[#FAF8F5]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-sm font-medium text-[#3F3A36] shadow-2xs transition hover:-translate-x-0.5 hover:border-[#C8BFB2] hover:bg-[#FDFBF7]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            返回书架
+          </button>
+
+          <div className="hidden items-center gap-2 text-xs text-[#78716C] sm:flex">
+            <span>{activeNote.chapter}</span>
+            <span>·</span>
+            <span className="font-medium text-[#2C2825]">{activeNote.title}</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+        <NoteComponent />
+      </main>
+    </div>
+  );
+}
+
+export function App() {
+  const [selectedCategory, setSelectedCategory] = useState<NoteCategory>('全部');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  return (
+    <HashRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <ShelfPage
+              selectedCategory={selectedCategory}
+              setSelectedCategory={setSelectedCategory}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+            />
+          }
+        />
+        <Route path="/note/:noteId" element={<NotePage />} />
+      </Routes>
+    </HashRouter>
+  );
+}
+
 export default App;
+
+
