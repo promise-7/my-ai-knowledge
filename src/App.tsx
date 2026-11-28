@@ -7,6 +7,9 @@ import type { NoteCategory, NoteMeta } from './types/note';
 
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
 const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
+const OVERVIEW_NOTE_ID = 'ai-models-agents';
+const LLM_ECOSYSTEM = ['Claude', 'GPT', 'Gemini', 'DeepSeek', 'Kimi', 'Qwen'];
+const AGENT_ECOSYSTEM = ['OpenCode', 'Claude Code', 'Codex', 'MCP'];
 
 type Subtopic = { id: string; label: string; noteIds: string[] };
 
@@ -30,6 +33,7 @@ const SUBTOPICS: Subtopic[] = [
     id: 'ai-principle',
     label: 'AI原理',
     noteIds: [
+      'ai-models-agents',
       'llm-principle',
       'api-principle',
       'ai-agent',
@@ -37,7 +41,6 @@ const SUBTOPICS: Subtopic[] = [
       'rag-principle',
       'finetune-quant',
       'multimodal',
-      'ai-models-agents',
     ],
   },
   {
@@ -244,42 +247,117 @@ function ShelfPage({
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.notes.map((note) => (
-                    <button
-                      key={note.id}
-                      type="button"
-                      aria-label={`打开笔记：${note.title}`}
-                      onClick={() => navigate(`/note/${note.id}`)}
-                      className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
-                    >
-                      <div>
-                        <div className="mb-4 flex items-center justify-between gap-2">
-                          <span className="font-mono text-sm font-medium text-[#8C837A]">
-                            {note.chapter}
-                          </span>
-                          <span className="rounded-full bg-[#F3EFE8] px-2.5 py-0.5 text-sm font-medium text-[#57534E]">
-                            {note.category}
-                          </span>
+                  {group.notes.map((note) => {
+                    if (note.id === OVERVIEW_NOTE_ID && group.id === 'ai-principle') {
+                      return (
+                        <button
+                          key={note.id}
+                          type="button"
+                          aria-label={`打开笔记：${note.title}`}
+                          onClick={() => navigate(`/note/${note.id}`)}
+                          className="group relative flex flex-col justify-between rounded-2xl border border-[#D8E4DB] bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#AFC9B6] hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)] md:col-span-2 lg:col-span-2"
+                        >
+                          <div className="grid gap-5 md:grid-cols-2">
+                            <div>
+                              <div className="mb-4 flex flex-wrap items-center gap-2">
+                                <span className="rounded-full border border-[#B8D0C1] bg-[#EFF5F1] px-2.5 py-0.5 text-[15px] font-bold text-[#5F7F6A]">
+                                  AI.00 · 全景图鉴
+                                </span>
+                                <span className="rounded-full bg-[#F3EFE8] px-2.5 py-0.5 text-[15px] font-medium text-[#57534E]">
+                                  {note.category}
+                                </span>
+                              </div>
+
+                              <h2 className="font-serif-book text-2xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
+                                {note.title}
+                              </h2>
+
+                              <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
+                            </div>
+
+                            <div className="rounded-xl border border-[#EAE3D7] bg-[#FAF8F5] p-3.5">
+                              <div className="text-[15px] font-bold tracking-wide text-[#5F6F65]">LLM 基座</div>
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {LLM_ECOSYSTEM.map((brand, index) => (
+                                  <span
+                                    key={brand}
+                                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-2.5 py-1 text-[15px] font-medium text-[#4A443F]"
+                                  >
+                                    <span
+                                      className="h-1.5 w-1.5 rounded-full"
+                                      style={{ backgroundColor: index % 2 === 0 ? '#7FA38D' : '#C4925A' }}
+                                      aria-hidden="true"
+                                    />
+                                    {brand}
+                                  </span>
+                                ))}
+                              </div>
+
+                              <div className="mt-3 border-t border-dashed border-[#DFD8CE] pt-3">
+                                <div className="text-[15px] font-bold tracking-wide text-[#7A633F]">Agent 生态</div>
+                                <div className="mt-2 flex flex-wrap gap-1.5">
+                                  {AGENT_ECOSYSTEM.map((brand, index) => (
+                                    <span
+                                      key={brand}
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-2.5 py-1 text-[15px] font-medium text-[#4A443F]"
+                                    >
+                                      <span
+                                        className="h-1.5 w-1.5 rounded-full"
+                                        style={{ backgroundColor: index % 2 === 0 ? '#6B8E78' : '#9B6BF2' }}
+                                        aria-hidden="true"
+                                      />
+                                      {brand}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="mt-3 border-t border-[#EAE3D7] pt-3 text-[15px] font-bold text-amber-800 transition-transform duration-200 group-hover:translate-x-0.5">
+                                浏览 15 款模型与 Agent 实测对比 →
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={note.id}
+                        type="button"
+                        aria-label={`打开笔记：${note.title}`}
+                        onClick={() => navigate(`/note/${note.id}`)}
+                        className="group relative flex flex-col justify-between rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CBBF] hover:bg-white hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)]"
+                      >
+                        <div>
+                          <div className="mb-4 flex items-center justify-between gap-2">
+                            <span className="font-mono text-sm font-medium text-[#8C837A]">
+                              {note.chapter}
+                            </span>
+                            <span className="rounded-full bg-[#F3EFE8] px-2.5 py-0.5 text-sm font-medium text-[#57534E]">
+                              {note.category}
+                            </span>
+                          </div>
+
+                          <h2 className="font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
+                            {note.title}
+                          </h2>
+
+                          <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
                         </div>
 
-                        <h2 className="font-serif-book text-xl font-bold text-[#2C2825] transition-colors group-hover:text-amber-800">
-                          {note.title}
-                        </h2>
-
-                        <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
-                      </div>
-
-                      <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-sm text-[#8C837A]">
-                        <span className="inline-flex items-center gap-1 font-medium text-amber-800/90">
-                          <Sparkles className="h-4 w-4" />
-                          交互演示
-                        </span>
-                        <span className="transition-transform duration-200 group-hover:translate-x-0.5">
-                          翻开阅读 →
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+                        <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE1] pt-4 text-sm text-[#8C837A]">
+                          <span className="inline-flex items-center gap-1 font-medium text-amber-800/90">
+                            <Sparkles className="h-4 w-4" />
+                            交互演示
+                          </span>
+                          <span className="transition-transform duration-200 group-hover:translate-x-0.5">
+                            翻开阅读 →
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             ))}
