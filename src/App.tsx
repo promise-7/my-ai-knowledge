@@ -8,8 +8,16 @@ import type { NoteCategory, NoteMeta } from './types/note';
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
 const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
 const OVERVIEW_NOTE_ID = 'ai-models-agents';
-const LLM_ECOSYSTEM = ['Claude', 'GPT', 'Gemini', 'DeepSeek', 'Kimi', 'Qwen'];
-const AGENT_ECOSYSTEM = ['OpenCode', 'Claude Code', 'Codex', 'MCP'];
+const LLM_ECOSYSTEM = ['Claude', 'GPT / o 系列', 'Gemini', 'DeepSeek', 'Kimi', 'Qwen', 'GLM', 'Grok'];
+const AGENT_ECOSYSTEM = [
+  'OpenCode',
+  'Claude Code',
+  'Codex',
+  'Antigravity',
+  'Copilot',
+  'Cherry Studio',
+  'MCP',
+];
 
 type Subtopic = { id: string; label: string; noteIds: string[] };
 
@@ -255,9 +263,9 @@ function ShelfPage({
                           type="button"
                           aria-label={`打开笔记：${note.title}`}
                           onClick={() => navigate(`/note/${note.id}`)}
-                          className="group relative flex flex-col justify-between rounded-2xl border border-[#D8E4DB] bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#AFC9B6] hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)] md:col-span-2 lg:col-span-2"
+                          className="group relative col-span-full rounded-2xl border border-[#D8E4DB] bg-white px-7 py-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#AFC9B6] hover:shadow-[0_14px_30px_-10px_rgba(44,40,37,0.12)] lg:-mx-4 lg:px-7 lg:py-6"
                         >
-                          <div className="grid gap-5 md:grid-cols-2">
+                          <div className="grid gap-5 lg:grid-cols-[42fr_38fr_20fr] lg:gap-6">
                             <div>
                               <div className="mb-4 flex flex-wrap items-center gap-2">
                                 <span className="rounded-full border border-[#B8D0C1] bg-[#EFF5F1] px-2.5 py-0.5 text-[15px] font-bold text-[#5F7F6A]">
@@ -273,10 +281,13 @@ function ShelfPage({
                               </h2>
 
                               <p className="mt-2.5 text-[15px] leading-relaxed text-[#645D57]">{note.summary}</p>
+                              <p className="mt-1.5 text-[15px] leading-relaxed text-[#645D57]">
+                                以第一人称实测视角逐项对比各大基座与智能体的定位、强项和局限，帮你把“谁来想、谁来做”的分工理清。
+                              </p>
                             </div>
 
-                            <div className="rounded-xl border border-[#EAE3D7] bg-[#FAF8F5] p-3.5">
-                              <div className="text-[15px] font-bold tracking-wide text-[#5F6F65]">LLM 基座</div>
+                            <div className="rounded-xl border border-[#EAE3D7] bg-[#FAF8F5] p-4">
+                              <div className="text-[15px] font-bold tracking-wide text-[#5F6F65]">01 大模型基座</div>
                               <div className="mt-2 flex flex-wrap gap-1.5">
                                 {LLM_ECOSYSTEM.map((brand, index) => (
                                   <span
@@ -294,7 +305,7 @@ function ShelfPage({
                               </div>
 
                               <div className="mt-3 border-t border-dashed border-[#DFD8CE] pt-3">
-                                <div className="text-[15px] font-bold tracking-wide text-[#7A633F]">Agent 生态</div>
+                                <div className="text-[15px] font-bold tracking-wide text-[#7A633F]">02 AI Agent</div>
                                 <div className="mt-2 flex flex-wrap gap-1.5">
                                   {AGENT_ECOSYSTEM.map((brand, index) => (
                                     <span
@@ -311,10 +322,15 @@ function ShelfPage({
                                   ))}
                                 </div>
                               </div>
+                            </div>
 
-                              <div className="mt-3 border-t border-[#EAE3D7] pt-3 text-[15px] font-bold text-amber-800 transition-transform duration-200 group-hover:translate-x-0.5">
-                                浏览 15 款模型与 Agent 实测对比 →
-                              </div>
+                            <div className="flex flex-col items-start justify-center gap-3 lg:items-end lg:text-right">
+                              <p className="text-[15px] leading-relaxed text-[#645D57]">
+                                15 款实测对比 · 附选型公式
+                              </p>
+                              <span className="inline-flex items-center gap-1 rounded-xl bg-[#6B8E78] px-4 py-2.5 text-[15px] font-bold text-white shadow-sm transition group-hover:bg-[#5B7D68]">
+                                翻阅全景图鉴 →
+                              </span>
                             </div>
                           </div>
                         </button>
