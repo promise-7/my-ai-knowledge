@@ -170,7 +170,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
           swapped: true,
           endPoint,
           sortedFrom: passStart,
-          desc: `endPoint = j = ${j}：把最后一次交换的位置记下来。为什么要记：${j} 之后本轮没再交换，说明那一段已经排好，下一轮扫描到 ${j} 就可以收住，少做无用比较。`,
+          desc: `记录本轮最后一次交换位置 endPoint = j = ${j}（注意：Python 的 range(1, endPoint) 在进入本轮循环时已锁定范围，此处更新的 endPoint 将作为下一轮外层循环的新边界）。${j} 之后本轮没再交换，说明那一段已经排好，下一轮扫描到 ${j} 就可以收住。`,
         });
 
         flag = false;
@@ -378,7 +378,10 @@ const BubbleSortLab: React.FC = () => {
                 j = {s.j === null ? '—' : s.j}
               </span>
               <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-sm font-semibold text-emerald-800">
-                endPoint = {s.endPoint}
+                下一轮终点：endPoint = {s.endPoint}
+              </span>
+              <span className="text-[15px] font-medium text-[#78716C]">
+                （本轮 range 已锁定，更新仅下一轮生效）
               </span>
               <span className={`rounded-md px-2.5 py-1 font-mono text-sm font-semibold ${flagClass}`}>
                 flag = {flagLabel}
