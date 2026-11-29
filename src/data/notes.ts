@@ -1,5 +1,6 @@
 import { AiAgentNote } from '../notes/AiAgentNote';
 import { AiModelsAndAgentsNote } from '../notes/AiModelsAndAgentsNote';
+import { AlgorithmIntroNote } from '../notes/AlgorithmIntroNote';
 import { ApiPrincipleNote } from '../notes/ApiPrincipleNote';
 import { BinaryTreePreorderNote } from '../notes/BinaryTreePreorderNote';
 import { BubbleSortNote } from '../notes/BubbleSortNote';
@@ -20,6 +21,16 @@ import type { NoteCategory, NoteMeta } from '../types/note';
 export const CATEGORIES: NoteCategory[] = ['全部', '数据结构与算法', 'AI原理', '计算机基础'];
 
 export const NOTES: NoteMeta[] = [
+  {
+    id: 'algorithm-intro',
+    chapter: 'CH.00 · 入门与复杂度基础',
+    category: '数据结构与算法',
+    title: '算法导论：什么是好算法？（时间与空间复杂度交互实验室）',
+    summary: '从食谱类比与五大特征出发，丢掉秒表学会数 T(n)，拖动 n 亲眼看 O(1)、O(log n)、O(n)、O(n²) 的爆炸差距，并掌握空间与最坏情况分析。',
+    readTime: '15 min',
+    updatedAt: '2026-11-27',
+    component: AlgorithmIntroNote,
+  },
   {
     id: 'ds-algo-mindmap',
     chapter: 'CH.00 · 全景导图',

@@ -527,6 +527,21 @@ const TREE: Node = {
   traits: '学习边界：先看数据关系（线性/层次/网状），再看操作需求（查找、插入、排序、路径），最后权衡最坏情况、稳定性、空间和实现成本。没有绝对最优，只有场景最优。',
   code: `# 选型思路\ndef choose(problem):\n    ds = model_data(problem)\n    algo = match_goal(problem)\n    return evaluate(ds, algo)`,
   children: [
+    leaf(
+      'complexity',
+      '复杂度分析',
+      'algorithm',
+      {
+        idea: '用大 O 描述输入规模 n 增长时，基本操作次数与额外空间如何增长。',
+        complexity: '分析工具本身不对应单一复杂度；常见 O(1)、O(log n)、O(n)、O(n²)。',
+        use: '比较算法效率、估算可承受的数据规模，并在时间与空间之间做权衡。',
+        mechanism: '复杂度分析不拿秒表测单次数值，而是数基本操作 T(n) 随 n 的增长趋势；大 O 去掉常数、低次项与系数，只保留最高次项。空间复杂度 S(n) 统计算法运行时额外借用的临时内存。',
+        complexityDetail: '时间侧常见 O(1)、O(log n)、O(n)、O(n log n)、O(n²) 与 O(2ⁿ)；空间侧常见 O(1)、O(n) 与递归栈 O(log n)/O(n)。分析时区分最好、平均与最坏，工程与考研默认看最坏情况。',
+        traits: '核心边界：输入规模 n 是否足够大、是否关注最坏情况、有无额外内存预算。增长率口诀 O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)。',
+        code: `# 复杂度分析\ndef count_ops(n):\n    return 3*n*n + 5*n + 10  # O(n²)`,
+        noteId: 'algorithm-intro',
+      }
+    ),
     branchNode(
       'structure',
       '数据结构',

@@ -24,6 +24,11 @@ type Subtopic = { id: string; label: string; noteIds: string[] };
 
 const SUBTOPICS: Subtopic[] = [
   {
+    id: 'intro',
+    label: '入门与复杂度基础',
+    noteIds: ['algorithm-intro'],
+  },
+  {
     id: 'sort',
     label: '排序算法',
     noteIds: ['insertion-sort', 'shell-sort', 'bubble-sort', 'select-sort', 'quick-sort'],
