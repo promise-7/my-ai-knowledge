@@ -467,59 +467,62 @@ const BubbleSortLab: React.FC = () => {
           </div>
 
           {/* 柱状图舞台 */}
-          <div className="flex min-h-[240px] items-end justify-center gap-2 overflow-x-auto rounded-xl bg-[#F8F7F4] px-3 py-6">
-            {s.arr.map((val, idx) => {
-              const isConfirmed = idx >= s.sortedFrom;
-              const isCandidate = !isConfirmed && idx >= s.endPoint;
-              const isCompare = idx === s.compareA || idx === s.compareB;
-              const isSwapped = s.swapped && isCompare;
-              const barHeight = 40 + (val / maxVal) * 110;
+          <div className="overflow-x-auto rounded-xl bg-[#F8F7F4] px-3 py-6">
+            <div className="relative mx-auto flex min-h-[240px] w-max items-end justify-center gap-2">
+              <div
+                className="pointer-events-none absolute bottom-[1.625rem] h-[168px] w-0 border-l-2 border-dashed border-emerald-600 transition-all duration-300 ease-out"
+                style={{
+                  left: `calc(${Math.min(s.endPoint, s.arr.length)} * (3.5rem + 0.5rem) - 0.25rem)`,
+                  opacity: s.endPoint > 0 && s.endPoint < s.arr.length ? 1 : 0,
+                }}
+                aria-hidden
+              />
+              {s.arr.map((val, idx) => {
+                const isConfirmed = idx >= s.sortedFrom;
+                const isCandidate = !isConfirmed && idx >= s.endPoint;
+                const isCompare = idx === s.compareA || idx === s.compareB;
+                const isSwapped = s.swapped && isCompare;
+                const barHeight = 40 + (val / maxVal) * 110;
 
-              const barClass = isSwapped
-                ? 'border-rose-500 bg-rose-400 text-white'
-                : isCompare
-                  ? 'border-amber-500 bg-amber-400 text-amber-950'
-                  : isConfirmed
-                    ? 'border-emerald-500 bg-emerald-400 text-white'
-                    : isCandidate
-                      ? 'border-dashed border-emerald-300 bg-emerald-100 text-emerald-800'
-                      : 'border-blue-300 bg-blue-200 text-blue-900';
+                const barClass = isSwapped
+                  ? 'border-rose-500 bg-rose-400 text-white'
+                  : isCompare
+                    ? 'border-amber-500 bg-amber-400 text-amber-950'
+                    : isConfirmed
+                      ? 'border-emerald-500 bg-emerald-400 text-white'
+                      : isCandidate
+                        ? 'border-dashed border-emerald-300 bg-emerald-100 text-emerald-800'
+                        : 'border-blue-300 bg-blue-200 text-blue-900';
 
-              return (
-                <div key={idx} className="relative flex flex-col items-center gap-1.5">
-                  {idx === s.endPoint && s.endPoint < s.arr.length && (
+                return (
+                  <div key={idx} className="flex flex-col items-center gap-1.5">
+                    <div className="flex min-h-[22px] items-center gap-1">
+                      {idx === s.compareA && (
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
+                          j-1
+                        </span>
+                      )}
+                      {idx === s.compareB && (
+                        <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
+                          j
+                        </span>
+                      )}
+                    </div>
+
                     <div
-                      className="pointer-events-none absolute -left-[0.3125rem] bottom-[1.625rem] h-[168px] w-0 border-l-2 border-dashed border-emerald-600"
-                      aria-hidden
-                    />
-                  )}
+                      style={{ height: `${barHeight}px` }}
+                      className={`flex w-14 items-start justify-center rounded-t-lg border-2 pt-1 font-mono text-sm font-bold shadow-sm transition-all duration-300 ${barClass} ${
+                        isCompare ? '-translate-y-1 ring-2 ring-amber-300/70' : ''
+                      }`}
+                    >
+                      {val}
+                    </div>
 
-                  <div className="flex min-h-[22px] items-center gap-1">
-                    {idx === s.compareA && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
-                        j-1
-                      </span>
-                    )}
-                    {idx === s.compareB && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
-                        j
-                      </span>
-                    )}
+                    <div className="font-mono text-sm text-slate-500">[{idx}]</div>
                   </div>
-
-                  <div
-                    style={{ height: `${barHeight}px` }}
-                    className={`flex w-11 items-start justify-center rounded-t-lg border-2 pt-1 font-mono text-sm font-bold shadow-sm transition-all duration-300 sm:w-14 ${barClass} ${
-                      isCompare ? '-translate-y-1 ring-2 ring-amber-300/70' : ''
-                    }`}
-                  >
-                    {val}
-                  </div>
-
-                  <div className="font-mono text-sm text-slate-500">[{idx}]</div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-[15px] text-[#57534E]">
