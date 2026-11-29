@@ -86,6 +86,12 @@ def quick_sort(qlist, start, end):
     quick_sort(qlist, start, mid - 1)  # 递归左子区间
     quick_sort(qlist, mid + 1, end)    # 递归右子区间`;
 
+interface CallFrame {
+  depth: number;
+  start: number;
+  end: number;
+}
+
 interface QuickStep {
   arr: number[];
   locked: boolean[];
@@ -106,6 +112,7 @@ interface QuickStep {
   desc: StepDesc;
   done: boolean;
   scope: string;
+  callStack: CallFrame[];
 }
 
 interface QuickStats {
@@ -153,6 +160,7 @@ function buildHoleSteps(initial: number[]): BuildResult {
   const steps: QuickStep[] = [];
   let comparisons = 0;
   let maxDepth = 1;
+  const callStack: CallFrame[] = [];
 
   const push = (frame: Frame, line: number, desc: StepDesc, extra: Partial<QuickStep> = {}) => {
     steps.push({
@@ -175,11 +183,13 @@ function buildHoleSteps(initial: number[]): BuildResult {
       desc,
       done: false,
       scope: frame.scope,
+      callStack: callStack.map((f) => ({ ...f })),
       ...extra,
     });
   };
 
   const sort = (start: number, end: number, depth: number, scope: string) => {
+    callStack.push({ depth, start, end });
     const baseFrame: Frame = {
       start,
       end,
@@ -197,6 +207,7 @@ function buildHoleSteps(initial: number[]): BuildResult {
     );
     if (start >= end) {
       push(baseFrame, 3, `[${scope}] 递归触底：区间长度 ≤ 1，直接返回；这是递归出口，防止无限调用。`);
+      callStack.pop();
       return;
     }
 
@@ -525,10 +536,11 @@ function buildHoleSteps(initial: number[]): BuildResult {
       ],
       { movedIdx: left, ...settled }
     );
-    push(active(), 14, `本轮 [${start}, ${left}] 分区完成，接着递归左子区间 [${start}, ${left - 1}]：同样选首元素作 pivot，再挖坑填数。`, settled);
+    push(active(), 14, `本轮 [${start}, ${end}] 分区完成，pivot=${pivot} 已归位到下标 ${left}。即将调用 quick_sort(qlist, start=${start}, end=${left - 1}) 进入左子区间递归。`, settled);
     sort(start, left - 1, depth + 1, `左子区间 [${start}, ${left - 1}]`);
-    push(active(), 15, `左子区间已排好，接着递归右子区间 [${left + 1}, ${end}]，方法完全相同。`, settled);
+    push(active(), 15, `左子区间处理完毕。即将调用 quick_sort(qlist, start=${left + 1}, end=${end}) 进入右子区间递归。`, settled);
     sort(left + 1, end, depth + 1, `右子区间 [${left + 1}, ${end}]`);
+    callStack.pop();
   };
 
   sort(0, arr.length - 1, 1, '根调用');
@@ -552,6 +564,7 @@ function buildHoleSteps(initial: number[]): BuildResult {
     desc: `排序完成！qlist = [${arr.join(', ')}]，共比较 ${comparisons} 次，最大分区递归深度 ${maxDepth} 层。每个区间都经历了“挖坑 → 找数 → 填坑 → 基准归位”的循环。`,
     done: true,
     scope: '全部完成',
+    callStack: [],
   });
 
   return { steps, stats: { comparisons, maxDepth, stepCount: steps.length } };
@@ -561,6 +574,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
   const steps: QuickStep[] = [];
   let comparisons = 0;
   let maxDepth = 1;
+  const callStack: CallFrame[] = [];
 
   const push = (
     arr: number[],
@@ -590,6 +604,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
       desc,
       done: false,
       scope: frame.scope,
+      callStack: callStack.map((f) => ({ ...f })),
       ...extra,
     });
   };
@@ -602,6 +617,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
     scope: string,
     lockedIn: boolean[]
   ): number[] => {
+    callStack.push({ depth, start, end });
     const baseFrame: Frame = {
       start,
       end,
@@ -621,6 +637,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
     );
     if (start >= end) {
       push(qlist, lockedIn, baseFrame, 5, `[${scope}] 递归触底：区间长度 ≤ 1，返回 qlist = [${qlist.join(', ')}]。`);
+      callStack.pop();
       return [...qlist];
     }
 
@@ -765,6 +782,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
       leftVals: sortedLeft,
       rightVals: sortedRight,
     });
+    callStack.pop();
     return merged;
   };
 
@@ -789,7 +807,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
     rootFrame,
     10,
     `排序完成！qlist = [${result.join(', ')}]，共比较 ${comparisons} 次，最大递归深度 ${maxDepth} 层。每一层都先用 pivot 分成两拨，再对两拨递归重复。`,
-    { done: true }
+    { done: true, callStack: [] }
   );
 
   return { steps, stats: { comparisons, maxDepth, stepCount: steps.length } };
@@ -1087,6 +1105,40 @@ const QuickSortLab: React.FC = () => {
             </div>
           </div>
 
+          <div className="rounded-xl border border-[#E6DFD3] bg-[#FBF8F2] px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-[15px] leading-relaxed text-[#57534E]">
+              <span className="font-bold text-[#5F6F65]">调用栈：</span>
+              {s.callStack.length === 0 ? (
+                <span className="font-medium text-[#78716C]">当前无活动递归（已完成）</span>
+              ) : (
+                s.callStack.map((frame, idx) => {
+                  const active = idx === s.callStack.length - 1;
+                  return (
+                    <React.Fragment key={`${frame.depth}-${frame.start}-${frame.end}-${idx}`}>
+                      {idx > 0 && <span className="text-[#A89F94]">➔</span>}
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono font-semibold ${
+                          active
+                            ? 'bg-[#EAF3EC] text-[#3F5F4A] ring-1 ring-[#B8D0C1]'
+                            : 'bg-[#F3EFE8] text-[#6B645C]'
+                        }`}
+                      >
+                        第{frame.depth}层 [{frame.start}, {frame.end}]
+                      </span>
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </div>
+            <div className="mt-1.5 text-[15px] leading-relaxed text-[#645D57]">
+              <span className="font-semibold text-[#5F6F65]">当前施工区：</span>
+              <span className="font-mono font-semibold text-[#3F3A36]">start = {s.start}, end = {s.end}</span>
+              {s.callStack.length > 0 && (
+                <span className="ml-2 text-[#78716C]">（只处理该围栏内元素，围栏外暂时冻结）</span>
+              )}
+            </div>
+          </div>
+
           <div className="flex min-h-[76px] items-start rounded-lg border-l-4 border-blue-600 bg-[#F8F7F4] px-3.5 py-3 text-[15px] leading-relaxed text-[#2C2825]">
             <StepExplain desc={s.desc} />
           </div>
@@ -1109,7 +1161,7 @@ const QuickSortLab: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex min-h-[210px] flex-wrap items-end justify-center gap-3 overflow-x-auto rounded-xl bg-[#F8F7F4] px-3 py-5">
+          <div className="flex min-h-[230px] flex-wrap items-end justify-center gap-3 overflow-x-auto rounded-xl bg-[#F8F7F4] px-3 py-5">
             {s.arr.map((value, idx) => {
               const outOfRange = idx < s.start || idx > s.end;
               const isLocked = s.locked[idx];
@@ -1120,6 +1172,10 @@ const QuickSortLab: React.FC = () => {
               const isMoved = s.movedIdx === idx;
               const isLeftPtr = mode === 'hole' && s.left === idx && !s.done;
               const isRightPtr = mode === 'hole' && s.right === idx && !s.done;
+              const isStart = idx === s.start;
+              const isEnd = idx === s.end;
+              const boundaryLabel = isStart && isEnd ? 'start=end' : isStart ? 'start' : isEnd ? 'end' : null;
+              const dimmed = outOfRange && !isLocked;
 
               const cellBg = isHole
                 ? '#FFFFFF'
@@ -1134,14 +1190,21 @@ const QuickSortLab: React.FC = () => {
                   ? 'text-xl font-bold text-white shadow-md'
                   : isPivotCell
                     ? 'border-2 border-amber-500 text-xl font-bold text-amber-900 shadow-sm'
-                    : 'border border-[#D8D0C5] text-xl font-bold text-[#2C2825] shadow-sm';
+                    : outOfRange
+                      ? 'border border-[#DDD6CB] text-xl font-bold text-[#8C837A] shadow-none'
+                      : 'border border-[#D8D0C5] text-xl font-bold text-[#2C2825] shadow-sm';
 
               return (
                 <div
                   key={idx}
-                  className={`flex flex-col items-center gap-1.5 transition-opacity ${outOfRange ? 'opacity-45' : ''}`}
+                  className={`flex flex-col items-center gap-1.5 transition-all duration-200 ${dimmed ? 'opacity-40' : ''}`}
                 >
                   <div className="flex min-h-[22px] items-center gap-1">
+                    {boundaryLabel && (
+                      <span className="rounded bg-[#E7EFE9] px-1.5 py-0.5 font-mono text-[15px] font-bold text-[#4F6F5A]">
+                        {boundaryLabel}
+                      </span>
+                    )}
                     {isLeftPtr && (
                       <span className="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-sm font-bold text-blue-700">
                         left
@@ -1168,12 +1231,12 @@ const QuickSortLab: React.FC = () => {
                     style={{ backgroundColor: cellBg }}
                     className={`flex h-14 w-14 items-center justify-center rounded-xl font-mono transition-all duration-200 ${cellBorder} ${
                       isCandidate ? '-translate-y-1 ring-3 ring-amber-400' : ''
-                    } ${isMoved ? 'ring-3 ring-emerald-500' : ''}`}
+                    } ${isMoved ? 'ring-3 ring-emerald-500' : ''} ${!outOfRange && !isLocked ? 'ring-1 ring-[#EAE2D7]' : ''}`}
                   >
                     {isHole ? '空位' : value}
                   </div>
 
-                  <div className="font-mono text-sm text-slate-500">[{idx}]</div>
+                  <div className="font-mono text-[15px] text-[#8C837A]">[{idx}]</div>
 
                   <div className="flex min-h-[56px] flex-col items-center gap-0.5">
                     {isLeftPtr && (
