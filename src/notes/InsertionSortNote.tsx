@@ -849,6 +849,23 @@ export const InsertionSortNote: React.FC = () => {
 
       {/* 下半部分：内嵌互动演示组件 */}
       <section className="space-y-4">
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[#2C2825]">
+              <Code2 className="h-5 w-5 text-amber-700" />
+              Python 核心实现与逐行注释
+            </h3>
+            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
+              稳定排序 · 原地 O(1) 空间
+            </span>
+          </div>
+          <pre className="overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
+            <code>{ANNOTATED_PYTHON_CODE}</code>
+          </pre>
+        </div>
+      </section>
+
+      <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <Sparkles className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">

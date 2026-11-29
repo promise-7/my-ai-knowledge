@@ -31,6 +31,30 @@ const CODE_LINES = [
   '    return blist',
 ];
 
+const ANNOTATED_PYTHON_CODE = `def bubble_sort(blist):
+    length = len(blist)
+    # 1. 优化二：记录本轮最后一次交换的位置，下一轮只扫到这里
+    endPoint = length
+
+    # 2. 外层控制轮次，最多 n 轮
+    for i in range(length):
+        # 3. 优化一：提前终止标记，先乐观假设本轮无交换
+        flag = True
+
+        # 4. 内层相邻比较，只扫描未排序区 [1, endPoint)
+        for j in range(1, endPoint):
+            # 5. 逆序则交换，把较大元素往右“冒泡”
+            if blist[j - 1] > blist[j]:
+                blist[j - 1], blist[j] = blist[j], blist[j - 1]
+                endPoint = j      # 更新最后交换位置
+                flag = False      # 本轮发生交换，不能提前结束
+
+        # 6. 若整轮无交换，说明已有序，提前 break
+        if flag:
+            break
+
+    return blist`;
+
 const PRESETS = [
   { id: 'classroom', label: '课堂预设', arr: [6, 5, 8, 9, 10, 24, 36] },
   { id: 'reverse', label: '逆序数组', arr: [36, 24, 10, 9, 8, 6, 5] },
@@ -836,10 +860,27 @@ export const BubbleSortNote: React.FC = () => {
       </section>
 
       <section className="space-y-4">
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[#2C2825]">
+              <Code2 className="h-5 w-5 text-amber-700" />
+              Python 核心实现与逐行注释
+            </h3>
+            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
+              稳定排序 · 双优化 O(n)
+            </span>
+          </div>
+          <pre className="overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
+            <code>{ANNOTATED_PYTHON_CODE}</code>
+          </pre>
+        </div>
+      </section>
+
+      <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <Sparkles className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            双优化冒泡排序单步实验室
+            交互式步进演示实验室
           </h2>
         </div>
         <BubbleSortLab />

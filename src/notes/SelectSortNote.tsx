@@ -24,6 +24,24 @@ const CODE_LINES = [
   '    return slist',
 ];
 
+const ANNOTATED_PYTHON_CODE = `def select_sort(slist):
+    n = len(slist)
+
+    # 1. 外层控制轮次：第 i 轮决定下标 i 应该放谁
+    for i in range(n):
+        # 2. 暂定待排序区首元素为最小值
+        minPoint = i
+
+        # 3. 内层扫描待排序区 [i, n)，寻找真正最小值下标
+        for j in range(i, n):
+            if slist[j] < slist[minPoint]:
+                minPoint = j    # 发现更小值，只更新记录，不交换
+
+        # 4. 一轮只交换一次：把最小值换到本轮坑位 i
+        slist[i], slist[minPoint] = slist[minPoint], slist[i]
+
+    return slist`;
+
 interface SelectPreset {
   id: string;
   label: string;
@@ -886,10 +904,27 @@ export const SelectSortNote: React.FC = () => {
       </section>
 
       <section className="space-y-4">
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[#2C2825]">
+              <Code2 className="h-5 w-5 text-amber-700" />
+              Python 核心实现与逐行注释
+            </h3>
+            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
+              不稳定排序 · 交换次数最少
+            </span>
+          </div>
+          <pre className="overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
+            <code>{ANNOTATED_PYTHON_CODE}</code>
+          </pre>
+        </div>
+      </section>
+
+      <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <Sparkles className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            简单选择排序打擂台实验室
+            交互式步进演示实验室
           </h2>
         </div>
         <SelectSortLab />
