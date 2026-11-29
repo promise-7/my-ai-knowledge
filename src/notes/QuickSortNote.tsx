@@ -59,38 +59,32 @@ const COMPREHENSION_CODE = [
   '    return qlist',
 ];
 
-const ANNOTATED_PYTHON_CODE = `# 快速排序（挖坑填数法 / Hoare 分区思想的直观实现）
-def partition(qlist, start, end):
-    # 1. 取出基准值 pivot，挖出第一个空坑（start 位置）
+const ANNOTATED_PYTHON_CODE = `# 快速排序（挖坑填数法）：partition 分区 + quick_sort 递归主函数
+# 1. 递归终止条件：区间长度 <= 1 时天然有序，直接返回
+def quick_sort(qlist, start, end):
+    if start >= end:
+        return
+
+    # 2. 取出基准值 pivot，挖出第一个空坑（start 位置）
     pivot = qlist[start]
     left, right = start, end
 
-    # 2. 左右哨兵未碰头时，持续交替填坑
     while left < right:
-        # 3. 右哨兵从右往左找：比 pivot 小的数才填左坑
+        # 3. 右哨兵从右往左找比 pivot 小的数，填入左侧空坑
         while left < right and qlist[right] >= pivot:
             right -= 1
-        qlist[left] = qlist[right]   # 找到小数，填入左侧空坑
+        qlist[left] = qlist[right]   # 小数填左坑，right 处形成新空坑
 
-        # 4. 左哨兵从左往右找：比 pivot 大或相等的数才填右坑
+        # 4. 左哨兵从左往右找比 pivot 大的数，填入右侧空坑
         while left < right and qlist[left] < pivot:
             left += 1
-        qlist[right] = qlist[left]   # 找到大数，填入右侧空坑
+        qlist[right] = qlist[left]   # 大数填右坑，left 处形成新空坑
 
-    # 5. 左右碰头，基准值填入最终空坑，返回归位下标
-    qlist[left] = pivot
-    return left
-
-
-def quick_sort(qlist, start, end):
-    # 1. 递归终止条件：区间长度 <= 1 时天然有序
-    if start >= end:
-        return
-    # 2-5. 分区：pivot 归位，并拿到分界下标 mid
-    mid = partition(qlist, start, end)
-    # 6. 分治递归：分别处理 pivot 左右两个子区间
-    quick_sort(qlist, start, mid - 1)
-    quick_sort(qlist, mid + 1, end)`;
+    # 5. 左右碰头，基准值填入最终空坑，并分治递归左右子区间
+    qlist[left] = pivot              # pivot 归位
+    mid = left
+    quick_sort(qlist, start, mid - 1)  # 递归左子区间
+    quick_sort(qlist, mid + 1, end)    # 递归右子区间`;
 
 interface QuickStep {
   arr: number[];
@@ -1611,7 +1605,7 @@ export const QuickSortNote: React.FC = () => {
               <Code2 className="h-5 w-5 text-amber-700" />
               Python 核心实现与逐行注释
             </h3>
-            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
+            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-[15px] text-[#645D57]">
               不稳定排序 · 平均 O(n log n) · 原地挖坑
             </span>
           </div>

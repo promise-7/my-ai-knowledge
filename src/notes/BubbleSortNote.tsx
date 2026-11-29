@@ -866,7 +866,7 @@ export const BubbleSortNote: React.FC = () => {
               <Code2 className="h-5 w-5 text-amber-700" />
               Python 核心实现与逐行注释
             </h3>
-            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
+            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-[15px] text-[#645D57]">
               稳定排序 · 双优化 O(n)
             </span>
           </div>
