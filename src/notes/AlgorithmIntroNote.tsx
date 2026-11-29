@@ -121,38 +121,76 @@ const TRADEOFFS = [
 
 const ARRAY_VALUES = [12, 23, 34, 45, 56, 67, 78, 89];
 
-const SEARCH_CASES = [
+type SearchCaseId = 'first' | 'last' | 'miss' | 'random';
+
+type SearchCase = {
+  id: SearchCaseId;
+  label: string;
+  target: number;
+  targetIndex: number; // -1 means not found
+  comparisons: number;
+  complexity: string;
+  story: string;
+  derivation: string[];
+};
+
+const SEARCH_CASES: SearchCase[] = [
   {
-    id: 'first' as const,
+    id: 'first',
     label: '第一个命中',
     target: 12,
+    targetIndex: 0,
     comparisons: 1,
     complexity: 'O(1)',
-    tip: '运气最好：第一次比较就命中，只走 1 步。',
+    story: '欧皇附体，拉开第 1 个抽屉就找到目标。',
+    derivation: [
+      '目标 12 正好在第 1 个位置，只比较 1 次就命中。',
+      '后面 7 个元素直接跳过，不需要再看。',
+      '无论数组有多长，最好情况都是 1 次，记为 O(1)。',
+    ],
   },
   {
-    id: 'last' as const,
+    id: 'last',
     label: '最后一个命中',
     target: 89,
+    targetIndex: 7,
     comparisons: 8,
     complexity: 'O(n)',
-    tip: '运气最差：一路比到末尾才找到，要走满 n 步。',
+    story: '非酋到底，目标藏在最末尾，只能一路翻到最后。',
+    derivation: [
+      '目标 89 在第 8 个位置，前面 7 个都要比较后才能走到它。',
+      '共比较 8 次，即 n=8 时比较 n 次。',
+      '规模扩大后最坏命中步数随 n 线性增长，记为 O(n)。',
+    ],
   },
   {
-    id: 'miss' as const,
+    id: 'miss',
     label: '未命中',
     target: 99,
+    targetIndex: -1,
     comparisons: 8,
     complexity: 'O(n)',
-    tip: '同样最差：全部扫完才发现不存在，要走满 n 步。',
+    story: '目标根本不在数组里，翻遍所有抽屉也只能死心。',
+    derivation: [
+      '目标 99 不在 [12,23,34,45,56,67,78,89] 中。',
+      '必须把 8 个元素全部比较完，才能确认不存在并返回 -1。',
+      '共比较 8 次，即 n 次，这也是最坏情况，记为 O(n)。',
+    ],
   },
   {
-    id: 'random' as const,
+    id: 'random',
     label: '随机分布',
     target: 56,
-    comparisons: 4,
+    targetIndex: 4,
+    comparisons: 5,
     complexity: 'O(n)',
-    tip: '平均来看大约比较 n/2 次，数量级仍然是 O(n)。',
+    story: '目标可能出现在任何位置，只能按概率算“平均要翻几次”。',
+    derivation: [
+      '假设目标等概率出现在 8 个位置，各占 1/8；出现在第 i 个位置需要比较 i 次。',
+      '平均步数 = (1+2+3+4+5+6+7+8) / 8 = (n(n+1)/2) / n = (n+1)/2。',
+      '当 n=8 时，平均需要 4.5 次；代入 (8+1)/2=4.5，结果一致。',
+      '大 O 记法去掉系数 1/2 和常数，只保留增长趋势，仍记为 O(n)。',
+    ],
   },
 ];
 
@@ -161,11 +199,38 @@ export const AlgorithmIntroNote: React.FC = () => {
   const [simplifyStep, setSimplifyStep] = useState(0);
   const [n, setN] = useState(100);
   const [tradeoffId, setTradeoffId] = useState<'space' | 'time'>('space');
-  const [searchId, setSearchId] = useState<(typeof SEARCH_CASES)[number]['id']>('first');
+  const [searchId, setSearchId] = useState<SearchCaseId>('first');
+  const [targetIndex, setTargetIndex] = useState<number>(0);
 
   const activeTrait = TRAITS.find((item) => item.id === traitId) ?? TRAITS[0];
   const activeTradeoff = TRADEOFFS.find((item) => item.id === tradeoffId) ?? TRADEOFFS[0];
   const activeSearch = SEARCH_CASES.find((item) => item.id === searchId) ?? SEARCH_CASES[0];
+
+  const currentTarget = targetIndex >= 0 ? ARRAY_VALUES[targetIndex] : 99;
+  const comparisons = targetIndex >= 0 ? targetIndex + 1 : ARRAY_VALUES.length;
+  const found = targetIndex >= 0;
+  const complexity = found && targetIndex === 0 ? 'O(1)' : 'O(n)';
+  const caseTitle =
+    searchId === 'first'
+      ? '第一个命中（最好情况 O(1)）'
+      : searchId === 'last'
+        ? '最后一个命中（最坏情况 O(n)）'
+        : searchId === 'miss'
+          ? '未命中（最坏情况 O(n)）'
+          : '随机分布（平均情况 O(n)）';
+
+  const applyCase = (id: SearchCaseId) => {
+    const c = SEARCH_CASES.find((x) => x.id === id) ?? SEARCH_CASES[0];
+    setSearchId(id);
+    setTargetIndex(c.targetIndex);
+  };
+
+  const pickCell = (index: number) => {
+    setTargetIndex(index);
+    if (index === 0) setSearchId('first');
+    else if (index === ARRAY_VALUES.length - 1) setSearchId('last');
+    else setSearchId('random');
+  };
 
   const counts = useMemo(
     () => ({
@@ -425,12 +490,12 @@ export const AlgorithmIntroNote: React.FC = () => {
                   <div className="mt-3">
                     <div className="text-[15px] font-bold text-[#5F6F65]">砍半过程可视化（共 {halving.length} 次）</div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {halving.map((value, index) => (
+                      {halving.map((val, index) => (
                         <span
-                          key={`${value}-${index}`}
+                          key={`${val}-${index}`}
                           className="rounded-lg border border-[#B8D0C1] bg-[#EFF5F1] px-2.5 py-1 text-[15px] font-medium text-[#3F5F4A]"
                         >
-                          {value}
+                          {val}
                         </span>
                       ))}
                     </div>
@@ -491,7 +556,7 @@ export const AlgorithmIntroNote: React.FC = () => {
             </svg>
           </div>
           <p className="mt-3 rounded-xl bg-[#FAF8F5] p-4 text-[15px] leading-relaxed text-[#4A443F]">
-            常见增长率口诀：O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ)。越往右增长越猛，n 一大就先从右边排除。
+            常见增长率口诀：O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2^n)。越往右增长越猛，n 一大就先从右边排除。
           </p>
         </div>
       </section>
@@ -557,16 +622,17 @@ export const AlgorithmIntroNote: React.FC = () => {
             模块五：最好、最坏与平均时间复杂度
           </h2>
           <p className="mt-2 text-[15px] leading-relaxed text-[#645D57]">
-            以顺序查找为例，点选目标在数组中的不同位置，看比较次数怎么变。
+            同一份顺序查找代码，因为目标数字藏的位置不同，跑出来的步数也不同，所以要分三种情况衡量。
           </p>
         </div>
+
         <div className="rounded-2xl border border-[#E6DFD3] bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {SEARCH_CASES.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSearchId(item.id)}
+                onClick={() => applyCase(item.id)}
                 className={`rounded-full px-3.5 py-1.5 text-[15px] font-medium transition ${
                   searchId === item.id
                     ? 'bg-[#6B8E78] text-white'
@@ -576,39 +642,131 @@ export const AlgorithmIntroNote: React.FC = () => {
                 {item.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => applyCase('first')}
+              className="inline-flex items-center gap-1 rounded-full border border-[#DFD8CE] bg-white px-3 py-1.5 text-[15px] text-[#57534E] transition hover:bg-[#F3EFE8]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              重置
+            </button>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {ARRAY_VALUES.map((value, index) => (
-              <span
-                key={value}
-                className={`flex h-12 w-12 items-center justify-center rounded-lg border text-[15px] font-bold ${
-                  index < activeSearch.comparisons
-                    ? 'border-[#C4925A] bg-[#FAF1E6] text-[#8A6A45]'
-                    : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#8C837A]'
-                }`}
-              >
-                {value}
-              </span>
-            ))}
+          <p className="mt-4 text-[15px] leading-relaxed text-[#57534E]">
+            点击任意数字格子，可把它设为本次查找的目标 <span className="font-bold text-[#3F3A36]">target</span>，观察扫描轨迹和比较次数的变化。
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            {ARRAY_VALUES.map((value, index) => {
+              const isScanned = index < comparisons;
+              const isHit = found && index === targetIndex;
+              const isMiss = !found;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => pickCell(index)}
+                  className={`relative flex h-16 w-16 flex-col items-center justify-center rounded-xl border text-[15px] font-bold transition ${
+                    isHit
+                      ? 'border-[#6B8E78] bg-[#EFF5F1] text-[#3F5F4A] shadow-[inset_0_0_0_1px_rgba(107,142,120,0.25)]'
+                      : isScanned
+                        ? 'border-[#D8CBB8] bg-[#F5F0E6] text-[#57534E]'
+                        : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#8C837A] hover:bg-white'
+                  }`}
+                  aria-label={`将 ${value} 设为查找目标`}
+                  title={`查找 ${value}`}
+                >
+                  <span>{value}</span>
+                  {isScanned && (
+                    <span
+                      className={`mt-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${
+                        isHit ? 'bg-[#6B8E78] text-white' : 'bg-[#E8E1D6] text-[#786F66]'
+                      }`}
+                    >
+                      {isHit ? '命中!' : `第${index + 1}次`}
+                    </span>
+                  )}
+                  {!isScanned && isMiss && (
+                    <span className="mt-0.5 rounded-full bg-[#E8E1D6] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#786F66]">
+                      未扫
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div>
-              <div className="text-[15px] font-bold text-[#5F6F65]">顺序查找代码骨架</div>
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-[#FAF8F5] p-3 font-mono text-[15px] leading-relaxed text-[#4A443F]">{`for i in range(n):
+          <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#E8E1D6] bg-[#FDFBF7] p-4">
+                <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">顺序查找代码骨架</div>
+                <pre className="mt-2 overflow-x-auto rounded-lg bg-[#FAF8F5] p-3 font-mono text-[15px] leading-relaxed text-[#4A443F]">{`for i in range(n):
     if arr[i] == target:  # 比较一次
         return i
-return -1`}</pre>
-            </div>
-            <div className="rounded-xl border border-[#E8E1D6] bg-[#FDFBF7] p-4">
-              <div className="text-[15px] font-bold text-[#3F3A36]">
-                目标值 {activeSearch.target} · 比较 {activeSearch.comparisons} 次 · {activeSearch.complexity}
+return -1  # 全部查完仍未命中`}</pre>
               </div>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#4A443F]">{activeSearch.tip}</p>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#A1543F]">
-                考研和工程默认看最坏时间复杂度：它给出性能保底，让你知道数据量变大时最差能差到哪一步。
-              </p>
+
+              <div className="rounded-xl border border-[#E8E1D6] bg-white p-4">
+                <div className="text-sm font-bold tracking-wider text-[#5F6F65] uppercase">当前扫描结果</div>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#3F3A36]">
+                  目标 <span className="font-bold text-amber-800">{currentTarget}</span> · {caseTitle}
+                </p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#4A443F]">
+                  已比较 <span className="font-bold text-[#3F3A36]">{comparisons}</span> 次，时间复杂度 <span className="font-bold text-amber-800">{complexity}</span>。
+                </p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#4A443F]">
+                  {found ? `在第 ${targetIndex + 1} 个格子命中，返回索引 ${targetIndex}。` : '8 个格子全部查完，查找失败，返回 -1。'}
+                </p>
+                <p className="mt-3 rounded-lg bg-[#FAF8F5] px-3 py-2 text-[15px] leading-relaxed text-[#57534E]">
+                  {activeSearch.story}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">考研与工程保底原则</div>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
+                  我们通常默认以<strong className="text-amber-900">最坏时间复杂度</strong>作为指标，因为它给出性能下限：无论输入多倒霉，算法都不会比这个更慢。工程上这意味着容量规划和超时保护有底气；考研/笔试里若未特别说明，也默认按最坏情况回答。
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">四种情况精讲与推导</div>
+              {SEARCH_CASES.map((item) => {
+                const active = item.id === searchId;
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border p-4 transition ${
+                      active ? 'border-[#7FA38D] bg-[#F7FBF8]' : 'border-[#E8E1D6] bg-white'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[15px] font-bold text-[#3F3A36]">
+                        {item.id === 'first'
+                          ? '第一个命中（最好情况 O(1)）'
+                          : item.id === 'last'
+                            ? '最后一个命中（最坏情况 O(n)）'
+                            : item.id === 'miss'
+                              ? '未命中（最坏情况 O(n)）'
+                              : '随机分布（平均情况 O(n)）'}
+                      </p>
+                      <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${active ? 'bg-[#6B8E78] text-white' : 'bg-[#F3EFE8] text-[#786F66]'}`}>
+                        {item.comparisons} 次
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">{item.story}</p>
+                    <div className="mt-2 space-y-1.5">
+                      {item.derivation.map((line) => (
+                        <p key={line} className="text-[15px] leading-relaxed text-[#4A443F]">
+                          <span className="mr-1.5 text-[#7FA38D]">•</span>
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
