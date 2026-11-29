@@ -486,42 +486,38 @@ const BubbleSortLab: React.FC = () => {
                       : 'border-blue-300 bg-blue-200 text-blue-900';
 
               return (
-                <React.Fragment key={idx}>
+                <div key={idx} className="relative flex flex-col items-center gap-1.5">
                   {idx === s.endPoint && s.endPoint < s.arr.length && (
-                    <div className="flex h-[170px] flex-col items-center self-end" aria-hidden>
-                      <div className="mb-1 whitespace-nowrap rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[15px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                        endPoint={s.endPoint}（下一轮止于 [{s.endPoint - 1}]）
-                      </div>
-                      <div className="w-0 flex-1 border-l-2 border-dashed border-emerald-600" />
-                    </div>
+                    <div
+                      className="pointer-events-none absolute -left-[0.3125rem] bottom-[1.625rem] h-[168px] w-0 border-l-2 border-dashed border-emerald-600"
+                      aria-hidden
+                    />
                   )}
 
-                  <div className="flex flex-col items-center gap-1.5">
-                    <div className="flex min-h-[22px] items-center gap-1">
-                      {idx === s.compareA && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
-                          j-1
-                        </span>
-                      )}
-                      {idx === s.compareB && (
-                        <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
-                          j
-                        </span>
-                      )}
-                    </div>
-
-                    <div
-                      style={{ height: `${barHeight}px` }}
-                      className={`flex w-11 items-start justify-center rounded-t-lg border-2 pt-1 font-mono text-sm font-bold shadow-sm transition-all duration-300 sm:w-14 ${barClass} ${
-                        isCompare ? '-translate-y-1 ring-2 ring-amber-300/70' : ''
-                      }`}
-                    >
-                      {val}
-                    </div>
-
-                    <div className="font-mono text-sm text-slate-500">[{idx}]</div>
+                  <div className="flex min-h-[22px] items-center gap-1">
+                    {idx === s.compareA && (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-sm font-bold text-amber-800">
+                        j-1
+                      </span>
+                    )}
+                    {idx === s.compareB && (
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-sm font-bold text-rose-700">
+                        j
+                      </span>
+                    )}
                   </div>
-                </React.Fragment>
+
+                  <div
+                    style={{ height: `${barHeight}px` }}
+                    className={`flex w-11 items-start justify-center rounded-t-lg border-2 pt-1 font-mono text-sm font-bold shadow-sm transition-all duration-300 sm:w-14 ${barClass} ${
+                      isCompare ? '-translate-y-1 ring-2 ring-amber-300/70' : ''
+                    }`}
+                  >
+                    {val}
+                  </div>
+
+                  <div className="font-mono text-sm text-slate-500">[{idx}]</div>
+                </div>
               );
             })}
           </div>
