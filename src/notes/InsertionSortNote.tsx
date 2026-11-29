@@ -121,7 +121,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
     -1,
     -1,
     -1,
-    `初始列表 slist = [${arr.join(', ')}]。默认下标 [0]（${arr[0]}）构成初始已排序区。`
+    `初始列表 slist = [${arr.join(', ')}]。目标：把右边的元素逐个插到左边。下标 [0]（${arr[0]}）单独看已经有序，作为起点。`
   );
 
   for (let i = 1; i < n; i++) {
@@ -135,7 +135,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
       -1,
       -1,
       -1,
-      `外层循环 i = ${i}：准备将 slist[${i}] = ${key} 插入左侧已排序区 [0..${i - 1}]。`
+      `外层循环 i = ${i}：目标是把 slist[${i}] = ${key} 安插进左侧已排序区 [0..${i - 1}]；先记住这个“待插入元素”，再往左找它的位置。`
     );
 
     let j = i - 1;
@@ -148,7 +148,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
       i,
       -1,
       -1,
-      `执行 key = slist[${i}] (${key})，将元素放入 key 暂存槽；原位置 [${i}] 腾出空位，初始化比较指针 j = ${j}。`
+      `动作：执行 key = slist[${i}] (${key})，把它放进暂存槽；原位置 [${i}] 腾出空位，比较指针 j 从 ${j} 开始向左找“比 key 大、该右移”的元素。`
     );
 
     while (j >= 0 && arr[j] > key) {
@@ -161,7 +161,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
         j + 1,
         j,
         -1,
-        `比较 slist[${j}] (${arr[j]}) > key (${key})：条件成立，需要将 ${arr[j]} 向右移动 1 格！`
+        `判断：目标是为 key(${key}) 找位置。slist[${j}] = ${arr[j]} > key，这个元素比待插入的大，挡在前面；动作：把它右移 1 格给 key 让路。`
       );
       arr[j + 1] = arr[j];
       const movedTo = j + 1;
@@ -175,7 +175,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
         j + 1,
         -1,
         movedTo,
-        `把 ${arr[movedTo]} 右移填到下标 [${movedTo}]，比较指针 j 左移为 ${j}（新空位为 j + 1 = ${j + 1}）。`
+        `动作：把 ${arr[movedTo]} 右移填进空位 [${movedTo}]，比较指针 j 左移到 ${j}；新空位是 j + 1 = ${j + 1}，继续拿更左边的元素和 key 比较。`
       );
     }
 
@@ -189,7 +189,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
         j + 1,
         j,
         -1,
-        `比较 slist[${j}] (${arr[j]}) <= key (${key})：找到合适位置，停止左移！`
+        `判断：slist[${j}] = ${arr[j]} ≤ key(${key})，左边的元素已经不大于待插入值，说明空位 j + 1 = ${j + 1} 就是合适位置；动作：停止左移，准备落位。`
       );
     } else {
       pushState(
@@ -201,7 +201,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
         0,
         -1,
         -1,
-        `j = -1 已越过数组左边界，停止比较，key 将插入最前端下标 [0]。`
+        `判断：j = -1 已经越过左边界，说明已排序区所有元素都比 key(${key}) 大；动作：把 key 插到最前端下标 [0]。`
       );
     }
 
@@ -215,7 +215,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
       -1,
       -1,
       j + 1,
-      `执行 slist[${j + 1}] = key (${key})，元素落位！已排序区扩大至 [0..${i}]。`
+      `动作：执行 slist[${j + 1}] = key(${key})，元素落位；它左边都不大于它、右边都大于它，已排序区扩大至 [0..${i}]。`
     );
   }
 
@@ -228,7 +228,7 @@ function generateShiftSteps(initialArr: number[]): SortStep[] {
     -1,
     -1,
     -1,
-    `排序完成！最终有序列表：[${arr.join(', ')}]。`,
+    `排序完成！最终有序列表：[${arr.join(', ')}]。回顾：每一轮都拿一个元素向左找位置，较大的先右移让路，找到空位就落位。`,
     true
   );
 
@@ -275,7 +275,7 @@ function generateInsertSteps(initialArr: number[]): SortStep[] {
     -1,
     -1,
     -1,
-    `初始列表 slist = [${arr.join(', ')}]。默认下标 [0]（${arr[0]}）构成初始已排序区。`
+    `初始列表 slist = [${arr.join(', ')}]。目标：逐个把右侧元素插进左边有序段；下标 [0]（${arr[0]}）作为初始已排序区。`
   );
 
   for (let i = 1; i < n; i++) {
@@ -287,7 +287,7 @@ function generateInsertSteps(initialArr: number[]): SortStep[] {
       -1,
       i,
       -1,
-      `外层循环 i = ${i}：准备为 slist[${i}] (${arr[i]}) 在 [0..${i - 1}] 中寻找插入点。`
+      `外层循环 i = ${i}：目标是为 slist[${i}] (${arr[i]}) 在已排序区 [0..${i - 1}] 找插入点；方法是从左往右问“它比我大吗”。`
     );
 
     let inserted = false;
@@ -300,7 +300,7 @@ function generateInsertSteps(initialArr: number[]): SortStep[] {
         j,
         i,
         -1,
-        `从左向右扫描 j = ${j}：比较 slist[${i}] (${arr[i]}) < slist[${j}] (${arr[j]})？`
+        `从左向右扫描 j = ${j}：判断 slist[${i}] (${arr[i]}) < slist[${j}] (${arr[j]})？若成立，说明第一个比它大的元素出现了，这里就是插入点。`
       );
 
       if (arr[i] < arr[j]) {
@@ -315,7 +315,7 @@ function generateInsertSteps(initialArr: number[]): SortStep[] {
           -1,
           -1,
           j,
-          `成立！执行 slist.insert(${j}, slist.pop(${i}))：将 ${val} 弹出并插入下标 [${j}]，[${j}..${i - 1}] 自动右移。`
+          `成立！动作：执行 slist.insert(${j}, slist.pop(${i}))，把 ${val} 从下标 ${i} 取出插到 [${j}]；夹在中间的 [${j}..${i - 1}] 自动右移，给新元素腾出位置。`
         );
         inserted = true;
         break;
@@ -331,7 +331,7 @@ function generateInsertSteps(initialArr: number[]): SortStep[] {
         -1,
         -1,
         i,
-        `slist[${i}] (${arr[i]}) 不小于已排序区任何元素，直接留在原位，已排序区扩大至 [0..${i}]。`
+        `判断：slist[${i}] (${arr[i]}) 不比已排序区任何元素小，说明它本来就最大；动作：留在原位，已排序区扩大至 [0..${i}]。`
       );
     }
   }
@@ -344,7 +344,7 @@ function generateInsertSteps(initialArr: number[]): SortStep[] {
     -1,
     -1,
     -1,
-    `排序完成！最终有序列表：[${arr.join(', ')}]。`,
+    `排序完成！最终有序列表：[${arr.join(', ')}]。回顾：扫描指针 j 负责找第一个更大的元素，找到就插在它前面，找不到就留在队尾。`,
     true
   );
 
@@ -733,7 +733,7 @@ export const InsertionSortSimulator: React.FC = () => {
             {mode === 'shift' ? '法二：经典移位法 Python 实时追踪' : '法一：insert/pop 插入法 Python 实时追踪'}
           </div>
 
-          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[13px] leading-relaxed text-slate-200">
+          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[15px] leading-relaxed text-slate-200">
             {codeLines.map((line, idx) => {
               const lineNum = idx + 1;
               const isActive = lineNum === s.line;
@@ -841,7 +841,7 @@ export const InsertionSortNote: React.FC = () => {
               稳定排序 · 原地 O(1) 空间
             </span>
           </div>
-          <pre className="overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[13px] leading-relaxed text-slate-200">
+          <pre className="overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
             <code>{ANNOTATED_PYTHON_CODE}</code>
           </pre>
         </div>

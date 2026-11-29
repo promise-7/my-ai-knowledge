@@ -76,7 +76,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
   push({
     line: 2,
     sortedFrom: length,
-    desc: `初始化：endPoint = length = len(blist) = ${length}，此时整个数组都视为未排序区。`,
+    desc: `初始化：endPoint = len(blist) = ${length}，先假设整个数组都是未排序区。目标：每轮把当前未排序区里最大的元素“冒”到最右端。`,
   });
 
   for (let i = 0; i < length; i += 1) {
@@ -86,7 +86,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
       line: 3,
       i,
       sortedFrom: passStart,
-      desc: `进入外层第 ${i + 1} 轮（i = ${i}），本轮扫描范围为 [0, ${scanEnd})。`,
+      desc: `外层第 ${i + 1} 轮（i = ${i}）：本轮只在 [0, ${scanEnd}) 内两两比较；右边 [${scanEnd}, ${length - 1}] 已经归位，不再动它。`,
     });
 
     let flag = true;
@@ -95,7 +95,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
       i,
       flag,
       sortedFrom: passStart,
-      desc: 'flag = True：先假设本轮不会发生任何交换。',
+      desc: 'flag = True：先乐观假设本轮不发生交换；若整轮真的没有交换，就说明已经有序，可以提前收工。',
     });
 
     for (let j = 1; j < scanEnd; j += 1) {
@@ -107,7 +107,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
         compareA: j - 1,
         compareB: j,
         sortedFrom: passStart,
-        desc: `内层扫描 j = ${j}：比较相邻元素 blist[${j - 1}] = ${arr[j - 1]} 与 blist[${j}] = ${arr[j]}。`,
+        desc: `内层扫描 j = ${j}：目标是把大的往右推。比较相邻两人 blist[${j - 1}] = ${arr[j - 1]} 与 blist[${j}] = ${arr[j]}，看左边是否比右边大。`,
       });
 
       if (arr[j - 1] > arr[j]) {
@@ -119,7 +119,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
           compareA: j - 1,
           compareB: j,
           sortedFrom: passStart,
-          desc: `${arr[j - 1]} > ${arr[j]}，属于逆序，进入交换分支。`,
+          desc: `判断：${arr[j - 1]} > ${arr[j]}，左边更大属于逆序；动作：交换两人，让较大的那个向右冒一格。`,
         });
 
         [arr[j - 1], arr[j]] = [arr[j], arr[j - 1]];
@@ -132,7 +132,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
           compareB: j,
           swapped: true,
           sortedFrom: passStart,
-          desc: `交换 blist[${j - 1}] 与 blist[${j}]：较大值 ${arr[j]} 向右移动一位。`,
+          desc: `交换 blist[${j - 1}] 与 blist[${j}]：较大值 ${arr[j]} 向右挪到 [${j}]，较小值 ${arr[j - 1]} 左移，这一对暂时顺序正确。`,
         });
 
         endPoint = j;
@@ -146,7 +146,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
           swapped: true,
           endPoint,
           sortedFrom: passStart,
-          desc: `endPoint = j = ${j}：记录本轮最后一次交换位置，下一轮扫描边界收缩到这里。`,
+          desc: `endPoint = j = ${j}：把最后一次交换的位置记下来。为什么要记：${j} 之后本轮没再交换，说明那一段已经排好，下一轮扫描到 ${j} 就可以收住，少做无用比较。`,
         });
 
         flag = false;
@@ -159,7 +159,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
           compareB: j,
           swapped: true,
           sortedFrom: passStart,
-          desc: 'flag = False：标记本轮发生过交换，不能提前结束。',
+          desc: 'flag = False：本轮确实发生过交换，说明还没完全有序，不能提前结束，得继续下一轮。',
         });
       } else {
         push({
@@ -170,7 +170,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
           compareA: j - 1,
           compareB: j,
           sortedFrom: passStart,
-          desc: `${arr[j - 1]} <= ${arr[j]}，顺序正确，无需交换。`,
+          desc: `判断：${arr[j - 1]} ≤ ${arr[j]}，左边不大、顺序本来就是对的；动作：不交换，直接看下一对相邻元素。`,
         });
       }
     }
@@ -180,7 +180,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
       i,
       flag,
       sortedFrom: endPoint,
-      desc: `第 ${i + 1} 轮内层循环结束，检查 flag = ${flag ? 'True' : 'False'}。`,
+      desc: `第 ${i + 1} 轮结束，检查 flag = ${flag ? 'True' : 'False'}：它记录了本轮到底有没有交换，用来决定能否提前结束。`,
     });
 
     if (flag) {
@@ -189,7 +189,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
         i,
         flag,
         sortedFrom: 0,
-        desc: 'flag 仍为 True：整轮没有发生任何交换，说明序列已经完全有序，执行 break 提前结束。',
+        desc: 'flag 仍为 True：整轮一次交换都没有，说明每对相邻元素都已有序；动作：执行 break 提前结束，剩下的轮次全部省掉。',
       });
       break;
     }
@@ -199,7 +199,7 @@ function generateSteps(initialArr: number[]): BubbleStep[] {
     line: 12,
     sortedFrom: 0,
     done: true,
-    desc: `排序完成！最终 blist = [${arr.join(', ')}]。`,
+    desc: `排序完成！最终 blist = [${arr.join(', ')}]。回顾：每轮把最大值冒到右端，flag 负责发现“已经有序”并提前刹车，endPoint 负责缩小下一轮的扫描范围。`,
   });
 
   return steps;
@@ -530,7 +530,7 @@ const BubbleSortLab: React.FC = () => {
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[13px] leading-relaxed text-slate-200">
+          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[15px] leading-relaxed text-slate-200">
             {CODE_LINES.map((line, idx) => {
               const lineNum = idx + 1;
               const isActive = lineNum === s.line;

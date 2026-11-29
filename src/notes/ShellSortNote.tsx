@@ -151,21 +151,21 @@ function generateSteps(initialArr: number[]): SortStep[] {
   pushState({
     line: 1,
     gap: null,
-    desc: `初始列表 slist = [${arr.join(', ')}]，共 ${length} 个元素。`,
+    desc: `初始列表 slist = [${arr.join(', ')}]，共 ${length} 个元素。目标：让每个元素最终落到自己的有序位置，先记住起点，再按步长分组处理。`,
   });
 
   let gap = pyRoundHalf(length);
   pushState({
     line: 3,
     gap,
-    desc: `计算初始步长 gap = round(${length} / 2) = ${gap}，相距 ${gap} 的元素分为同一组。`,
+    desc: `计算初始步长 gap = round(${length} / 2) = ${gap}。为什么从一半开始：跨度大时，躲在表尾的小元素几步就能跳到前半区，先做“宏观整理”最省事。`,
   });
 
   while (gap > 0) {
     pushState({
       line: 4,
       gap,
-      desc: `进入 while 循环：当前 gap = ${gap} > 0，把数组拆成 ${Math.min(gap, length)} 条交错子序列，分别做插入排序。`,
+      desc: `当前 gap = ${gap} > 0，把数组拆成 ${Math.min(gap, length)} 条“相隔 ${gap} 步”的交错子序列，每条内部各做一次插入排序；本轮目标是把相距 ${gap} 的元素先调顺。`,
     });
 
     for (let i = gap; i < length; i++) {
@@ -178,7 +178,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
         j,
         temp,
         holeIdx: i,
-        desc: `扫描下标 i = ${i}：取出 slist[${i}] = ${temp} 放入 temp 暂存槽，原位置腾出空位 j = ${j}。`,
+        desc: `扫描到 i = ${i}，目标是把 slist[${i}] = ${temp} 插进本组前面的有序段。先把 temp 取出暂存，下标 ${i} 就腾出一个空位 j = ${j}，后面的比较才有地方挪元素。`,
       });
 
       while (j >= gap) {
@@ -192,7 +192,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
             temp,
             holeIdx: j,
             compareIdx: j - gap,
-            desc: `第 ${compareCount} 次比较：slist[${j - gap}] (${arr[j - gap]}) <= temp (${temp})，停止前移，找到插入位置。`,
+            desc: `第 ${compareCount} 次比较：目标是为 temp(${temp}) 找插入点。判断 slist[${j - gap}] = ${arr[j - gap]} ≤ temp，前面的元素不比它大，说明位置已经合适；动作：停止前移，准备把 temp 放进空位 j = ${j}。`,
           });
           break;
         }
@@ -205,7 +205,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
           temp,
           holeIdx: j,
           compareIdx: j - gap,
-          desc: `第 ${compareCount} 次比较：前面元素 slist[${j - gap}] (${arr[j - gap]}) > temp (${temp})，满足后移条件。`,
+          desc: `第 ${compareCount} 次比较：目标是给 temp(${temp}) 腾出更靠前的位置。判断 slist[${j - gap}] = ${arr[j - gap]} > temp，这个较大的元素挡在前面；动作：把它往后挪，空位继续前移。`,
         });
 
         arr[j] = arr[j - gap];
@@ -220,7 +220,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
           temp,
           holeIdx: j,
           movedIdx: prevJ,
-          desc: `第 ${moveCount} 次搬移：把较大的 ${arr[prevJ]} 向后跨 ${gap} 步填到下标 ${prevJ}，空位 j 前移为 ${j}。`,
+          desc: `第 ${moveCount} 次搬移：动作是把挡路的 ${arr[prevJ]} 向后跨 ${gap} 步填进空位 [${prevJ}]，空位随之左移到 j = ${j}，为 temp 让出更靠前的位置。`,
         });
       }
 
@@ -232,7 +232,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
         j,
         temp: null,
         movedIdx: j,
-        desc: `将 temp (${temp}) 填入最终空位 slist[${j}]，当前元素在本组内归位。`,
+        desc: `动作：把暂存的 temp(${temp}) 填入最终空位 slist[${j}]。此时它前面都不大于它、同组后面都大于它，本元素在本组内归位。`,
       });
     }
 
@@ -240,7 +240,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
     pushState({
       line: 12,
       gap: nextGap,
-      desc: `本轮 gap = ${gap} 完成：比较 ${compareCount} 次、元素后移 ${moveCount} 次。缩小步长 gap = round(${gap} / 2) = ${nextGap}。`,
+      desc: `本轮 gap = ${gap} 完成：比较 ${compareCount} 次、元素后移 ${moveCount} 次。动作：步长缩小为 round(${gap} / 2) = ${nextGap}；原因是跨度越小、分组越细，数组才一步步逼近完全有序。`,
     });
     compareCount = 0;
     moveCount = 0;
@@ -250,7 +250,7 @@ function generateSteps(initialArr: number[]): SortStep[] {
   pushState({
     line: 13,
     gap: 0,
-    desc: `gap = 0，外层循环结束！排序完成，最终结果：[${arr.join(', ')}]。`,
+    desc: `gap = 0，外层循环结束！排序完成，最终结果：[${arr.join(', ')}]。回顾：大步长先粗调、小步长再细调，所以比普通插入排序搬移次数更少。`,
     done: true,
   });
 

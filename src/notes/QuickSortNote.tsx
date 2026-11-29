@@ -76,7 +76,7 @@ interface QuickStep {
   rightVals: number[];
   comparisons: number;
   depth: number;
-  desc: string;
+  desc: StepDesc;
   done: boolean;
   scope: string;
 }
@@ -94,6 +94,32 @@ interface BuildResult {
 
 type Frame = Pick<QuickStep, 'start' | 'end' | 'pivot' | 'left' | 'right' | 'hole' | 'depth' | 'scope'>;
 
+type ExplainTone = 'goal' | 'judge' | 'action' | 'found' | 'note';
+type ExplainPart = { label: string; text: React.ReactNode; tone?: ExplainTone };
+type StepDesc = string | ExplainPart[];
+
+const TONE_CLASS: Record<ExplainTone, string> = {
+  goal: 'text-amber-800',
+  judge: 'text-blue-700',
+  action: 'text-emerald-700',
+  found: 'text-rose-700',
+  note: 'text-[#57534E]',
+};
+
+const StepExplain: React.FC<{ desc: StepDesc }> = ({ desc }) => {
+  if (typeof desc === 'string') return <span>{desc}</span>;
+  return (
+    <span className="block space-y-1">
+      {desc.map((part, idx) => (
+        <span key={idx} className="block">
+          <strong className={TONE_CLASS[part.tone ?? 'goal']}>{part.label}</strong>
+          {part.text}
+        </span>
+      ))}
+    </span>
+  );
+};
+
 function buildHoleSteps(initial: number[]): BuildResult {
   const arr = [...initial];
   const locked = new Array<boolean>(arr.length).fill(false);
@@ -101,7 +127,7 @@ function buildHoleSteps(initial: number[]): BuildResult {
   let comparisons = 0;
   let maxDepth = 1;
 
-  const push = (frame: Frame, line: number, desc: string, extra: Partial<QuickStep> = {}) => {
+  const push = (frame: Frame, line: number, desc: StepDesc, extra: Partial<QuickStep> = {}) => {
     steps.push({
       arr: [...arr],
       locked: [...locked],
@@ -140,44 +166,127 @@ function buildHoleSteps(initial: number[]): BuildResult {
     push(
       baseFrame,
       2,
-      `[${scope}] 检查边界：start = ${start}, end = ${end}，${start >= end ? '满足 start >= end，区间长度 ≤ 1' : '满足 start < end，开始分区'}。`
+      `[${scope}] 边界检查：当前区间 start = ${start}、end = ${end}，${start >= end ? '区间长度 ≤ 1，只剩 0 或 1 个元素，天然有序，不用再分区' : '区间至少 2 个元素，可以开始分区'}。`
     );
     if (start >= end) {
-      push(baseFrame, 3, `[${scope}] 递归触底：区间长度 ≤ 1，直接返回，不再分区。`);
+      push(baseFrame, 3, `[${scope}] 递归触底：区间长度 ≤ 1，直接返回；这是递归出口，防止无限调用。`);
       return;
     }
 
     maxDepth = Math.max(maxDepth, depth);
     const pivot = arr[start];
     const frame: Frame = { ...baseFrame, pivot };
-    push(frame, 4, `[${scope}] 定基准：pivot = qlist[start] = qlist[${start}] = ${pivot}，暂存到琥珀色槽位。`);
+    push(frame, 4, [
+      {
+        label: '挖坑初始化：',
+        tone: 'goal',
+        text: (
+          <>
+            先把基准值 <strong className="text-amber-900">pivot = {pivot}</strong> 取出暂存，下标{' '}
+            <strong className="text-blue-700">left = {start}</strong> 处腾出一个
+            <strong className="text-rose-700">空坑</strong>。
+          </>
+        ),
+      },
+      {
+        label: '接下来：',
+        tone: 'action',
+        text: (
+          <>
+            右哨兵 <strong className="text-rose-700">right</strong> 从右往左出发，专门负责找一个
+            <strong className="text-blue-700">比 pivot 小的数</strong>来填这个坑。
+          </>
+        ),
+      },
+    ]);
 
     let left = start;
     let right = end;
     let hole = start;
     const active = (): Frame => ({ ...frame, left, right, hole });
-    push(
-      active(),
-      5,
-      `双指针就位：left = ${start}（蓝，从左向右），right = ${end}（红，从右向左），当前坑位在 [${hole}]。`
-    );
+    push(active(), 5, [
+      {
+        label: '双指针就位：',
+        tone: 'goal',
+        text: (
+          <>
+            left = {start}（蓝色，从左向右找大数），right = {end}（红色，从右向左找小数）；当前空坑在下标{' '}
+            <strong className="text-rose-700">{hole}</strong>。
+          </>
+        ),
+      },
+      {
+        label: '分工：',
+        tone: 'found',
+        text: '谁先找到符合条件的数，谁就把它挖出来填进对方的坑，坑位像接力棒一样左右交替转移。',
+      },
+    ]);
 
     while (left < right) {
-      push(active(), 6, `left(${left}) < right(${right})，开始本轮交替扫描挖坑。`);
+      push(active(), 6, `left(${left}) < right(${right})，两个哨兵还没碰头，开始本轮“右找小、左找大”的交替填坑。`);
 
       while (left < right) {
         comparisons += 1;
         const value = arr[right];
         const stays = value >= pivot;
+        const fromRightBefore = right;
         push(
           active(),
           7,
-          `right 扫描比较：qlist[${right}] = ${value} ${stays ? '≥' : '<'} pivot(${pivot})，${stays ? '应留在右侧，right 左移' : '小于 pivot，停在此处准备填坑'}。`,
+          stays
+            ? [
+                {
+                  label: '目标：',
+                  tone: 'goal',
+                  text: `为左侧下标 ${left} 处的空坑寻找比 pivot(${pivot}) 小的数。`,
+                },
+                {
+                  label: '判断：',
+                  tone: 'judge',
+                  text: (
+                    <>
+                      当前 <code className="rounded bg-white/70 px-1 font-mono">qlist[right] = {value} ≥ pivot({pivot})</code>
+                      ，属于大数阵营，本来就该留在右边，不符合填坑条件。
+                    </>
+                  ),
+                },
+                {
+                  label: '动作：',
+                  tone: 'action',
+                  text: (
+                    <>
+                      执行 <code className="rounded bg-white/70 px-1 font-mono">right -= 1</code>（下标 {fromRightBefore} →{' '}
+                      {fromRightBefore - 1}），继续向左搜寻。
+                    </>
+                  ),
+                },
+              ]
+            : [
+                {
+                  label: '目标：',
+                  tone: 'goal',
+                  text: `为左侧下标 ${left} 处的空坑寻找比 pivot(${pivot}) 小的数。`,
+                },
+                {
+                  label: '判断：',
+                  tone: 'judge',
+                  text: (
+                    <>
+                      当前 <code className="rounded bg-white/70 px-1 font-mono">qlist[right] = {value} &lt; pivot({pivot})</code>
+                      ，找到目标，停止左移，准备填坑。
+                    </>
+                  ),
+                },
+                {
+                  label: '动作：',
+                  tone: 'action',
+                  text: '把找到的小数挖出来，填入左侧空坑（下一步执行赋值）。',
+                },
+              ],
           { candidate: right, scanSide: 'right' }
         );
         if (stays) {
           right -= 1;
-          push(active(), 8, `right 左移为 ${right}。`, { candidate: -1 });
         } else {
           break;
         }
@@ -186,14 +295,56 @@ function buildHoleSteps(initial: number[]): BuildResult {
       const fillLeft = left;
       const fromRight = right;
       const sameLeft = fillLeft === fromRight;
+      const rightValue = arr[fromRight];
       arr[fillLeft] = arr[fromRight];
       hole = fromRight;
       push(
         active(),
         9,
         sameLeft
-          ? `左右指针相遇于 [${fillLeft}]，坑位仍留在此处。`
-          : `右坑填数：把 qlist[${fromRight}] = ${arr[fromRight]} 填入左侧坑位 qlist[${fillLeft}]，新坑位转移到 [${hole}]。`,
+          ? [
+              {
+                label: '左右碰头：',
+                tone: 'found',
+                text: `right 一路左移后与 left 在下标 ${fillLeft} 相遇，本轮没有数需要跨坑搬运。`,
+              },
+              {
+                label: '空坑位置：',
+                tone: 'note',
+                text: `坑位仍留在下标 ${fillLeft}，等待最后一步把 pivot 填进来。`,
+              },
+            ]
+          : [
+              {
+                label: '发现目标：',
+                tone: 'found',
+                text: (
+                  <>
+                    qlist[right] = <strong>{rightValue}</strong> &lt; pivot({pivot})，找到了该去左边的小数！
+                  </>
+                ),
+              },
+              {
+                label: '填坑动作：',
+                tone: 'action',
+                text: (
+                  <>
+                    执行 <code className="rounded bg-white/70 px-1 font-mono">qlist[left] = qlist[right]</code>，把{' '}
+                    <strong>{rightValue}</strong> 挖出来填进左侧 left = {fillLeft} 空坑。
+                  </>
+                ),
+              },
+              {
+                label: '新坑位置：',
+                tone: 'found',
+                text: (
+                  <>
+                    原本 right = {fromRight} 的位置变成了<strong className="text-rose-700">新的空坑</strong>；接下来轮到左哨兵 left
+                    从左往右找<strong className="text-blue-700">比 pivot 大的数</strong>来填新坑。
+                  </>
+                ),
+              },
+            ],
         { movedIdx: fillLeft }
       );
 
@@ -201,15 +352,64 @@ function buildHoleSteps(initial: number[]): BuildResult {
         comparisons += 1;
         const value = arr[left];
         const moves = value < pivot;
+        const fromLeftBefore = left;
         push(
           active(),
           10,
-          `left 扫描比较：qlist[${left}] = ${value} ${moves ? '<' : '≥'} pivot(${pivot})，${moves ? '属于左侧，left 右移' : '大于等于 pivot，停在此处准备填坑'}。`,
+          moves
+            ? [
+                {
+                  label: '目标：',
+                  tone: 'goal',
+                  text: `为右侧下标 ${right} 处的空坑寻找比 pivot(${pivot}) 大的数。`,
+                },
+                {
+                  label: '判断：',
+                  tone: 'judge',
+                  text: (
+                    <>
+                      当前 <code className="rounded bg-white/70 px-1 font-mono">qlist[left] = {value} &lt; pivot({pivot})</code>
+                      ，属于小数阵营，本来就该留在左边，不符合填坑条件。
+                    </>
+                  ),
+                },
+                {
+                  label: '动作：',
+                  tone: 'action',
+                  text: (
+                    <>
+                      执行 <code className="rounded bg-white/70 px-1 font-mono">left += 1</code>（下标 {fromLeftBefore} →{' '}
+                      {fromLeftBefore + 1}），继续向右搜寻。
+                    </>
+                  ),
+                },
+              ]
+            : [
+                {
+                  label: '目标：',
+                  tone: 'goal',
+                  text: `为右侧下标 ${right} 处的空坑寻找比 pivot(${pivot}) 大的数。`,
+                },
+                {
+                  label: '判断：',
+                  tone: 'judge',
+                  text: (
+                    <>
+                      当前 <code className="rounded bg-white/70 px-1 font-mono">qlist[left] = {value} ≥ pivot({pivot})</code>
+                      ，找到目标，停止右移，准备填坑。
+                    </>
+                  ),
+                },
+                {
+                  label: '动作：',
+                  tone: 'action',
+                  text: '把找到的大数挖出来，填入右侧空坑（下一步执行赋值）。',
+                },
+              ],
           { candidate: left, scanSide: 'left' }
         );
         if (moves) {
           left += 1;
-          push(active(), 11, `left 右移为 ${left}。`, { candidate: -1 });
         } else {
           break;
         }
@@ -218,14 +418,56 @@ function buildHoleSteps(initial: number[]): BuildResult {
       const fillRight = right;
       const fromLeft = left;
       const sameRight = fillRight === fromLeft;
+      const leftValue = arr[fromLeft];
       arr[fillRight] = arr[fromLeft];
       hole = fromLeft;
       push(
         active(),
         12,
         sameRight
-          ? `左右指针相遇于 [${fillRight}]，坑位仍留在此处。`
-          : `左坑填数：把 qlist[${fromLeft}] = ${arr[fromLeft]} 填入右侧坑位 qlist[${fillRight}]，新坑位转移到 [${hole}]。`,
+          ? [
+              {
+                label: '左右碰头：',
+                tone: 'found',
+                text: `left 一路右移后与 right 在下标 ${fillRight} 相遇，本轮没有数需要跨坑搬运。`,
+              },
+              {
+                label: '空坑位置：',
+                tone: 'found',
+                text: `坑位仍留在下标 ${fillRight}，等待最后一步把 pivot 填进来。`,
+              },
+            ]
+          : [
+              {
+                label: '发现目标：',
+                tone: 'found',
+                text: (
+                  <>
+                    qlist[left] = <strong>{leftValue}</strong> ≥ pivot({pivot})，找到了该去右边的大数！
+                  </>
+                ),
+              },
+              {
+                label: '填坑动作：',
+                tone: 'action',
+                text: (
+                  <>
+                    执行 <code className="rounded bg-white/70 px-1 font-mono">qlist[right] = qlist[left]</code>，把{' '}
+                    <strong>{leftValue}</strong> 挖出来填进右侧 right = {fillRight} 空坑。
+                  </>
+                ),
+              },
+              {
+                label: '新坑位置：',
+                tone: 'found',
+                text: (
+                  <>
+                    原本 left = {fromLeft} 的位置变成了<strong className="text-rose-700">新的空坑</strong>；轮到右哨兵 right
+                    从右往左继续找小数来填它。
+                  </>
+                ),
+              },
+            ],
         { movedIdx: fillRight }
       );
     }
@@ -236,12 +478,28 @@ function buildHoleSteps(initial: number[]): BuildResult {
     push(
       active(),
       13,
-      `左右指针相遇于 [${left}]，pivot = ${pivot} 归位并永久锁定；左侧全 < pivot，右侧全 ≥ pivot。`,
+      [
+        {
+          label: '基准归位：',
+          tone: 'found',
+          text: `左右哨兵在下标 ${left} 处正式碰头，所有比 pivot 小的数都已归位到左边，比 pivot 大的都在右边。`,
+        },
+        {
+          label: '最后填坑：',
+          tone: 'action',
+          text: `将暂存的 pivot = ${pivot} 填入下标 ${left} 这个最后的空坑，本轮分区彻底完成！`,
+        },
+        {
+          label: '归位结果：',
+          tone: 'found',
+          text: `pivot 在最终位置永久锁定；左子区间 [${start}, ${left - 1}] 继续排小数，右子区间 [${left + 1}, ${end}] 继续排大数。`,
+        },
+      ],
       { movedIdx: left }
     );
-    push(active(), 14, `递归左子区间 [${start}, ${left - 1}]。`);
+    push(active(), 14, `本轮 [${start}, ${left}] 分区完成，接着递归左子区间 [${start}, ${left - 1}]：同样选首元素作 pivot，再挖坑填数。`);
     sort(start, left - 1, depth + 1, `左子区间 [${start}, ${left - 1}]`);
-    push(active(), 15, `递归右子区间 [${left + 1}, ${end}]。`);
+    push(active(), 15, `左子区间已排好，接着递归右子区间 [${left + 1}, ${end}]，方法完全相同。`);
     sort(left + 1, end, depth + 1, `右子区间 [${left + 1}, ${end}]`);
   };
 
@@ -263,7 +521,7 @@ function buildHoleSteps(initial: number[]): BuildResult {
     rightVals: [],
     comparisons,
     depth: 1,
-    desc: `排序完成！qlist = [${arr.join(', ')}]，共比较 ${comparisons} 次，最大分区递归深度 ${maxDepth} 层。`,
+    desc: `排序完成！qlist = [${arr.join(', ')}]，共比较 ${comparisons} 次，最大分区递归深度 ${maxDepth} 层。每个区间都经历了“挖坑 → 找数 → 填坑 → 基准归位”的循环。`,
     done: true,
     scope: '全部完成',
   });
@@ -281,7 +539,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
     locked: boolean[],
     frame: Frame,
     line: number,
-    desc: string,
+    desc: StepDesc,
     extra: Partial<QuickStep> = {}
   ) => {
     steps.push({
@@ -331,17 +589,24 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
       lockedIn,
       baseFrame,
       4,
-      `[${scope}] 检查边界：start = ${start}, end = ${end}，${start >= end ? '满足 start >= end，直接返回当前 qlist' : '满足 start < end，开始切片分治'}。`
+      `[${scope}] 边界检查：当前区间 start = ${start}、end = ${end}，${start >= end ? '长度 ≤ 1，天然有序，直接返回' : '长度 ≥ 2，开始切片分治'}。`
     );
     if (start >= end) {
-      push(qlist, lockedIn, baseFrame, 5, `[${scope}] 区间长度 ≤ 1，返回 qlist = [${qlist.join(', ')}]。`);
+      push(qlist, lockedIn, baseFrame, 5, `[${scope}] 递归触底：区间长度 ≤ 1，返回 qlist = [${qlist.join(', ')}]。`);
       return [...qlist];
     }
 
     maxDepth = Math.max(maxDepth, depth);
     const pivot = qlist[start];
     const frame: Frame = { ...baseFrame, pivot };
-    push(qlist, lockedIn, frame, 6, `[${scope}] 定基准：pivot = qlist[start] = qlist[${start}] = ${pivot}。`);
+    push(qlist, lockedIn, frame, 6, [
+      { label: '定基准：', tone: 'goal', text: `pivot = qlist[start] = qlist[${start}] = ${pivot}，拿它当本轮的分界线。` },
+      {
+        label: '目标：',
+        tone: 'action',
+        text: '把剩余元素分成两拨：比 pivot 小的放左边，大于等于 pivot 的放右边，pivot 的位置随后就固定了。',
+      },
+    ]);
 
     const leftVals: number[] = [];
     const rightVals: number[] = [];
@@ -355,7 +620,21 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
         lockedIn,
         frame,
         7,
-        `构建 left：x = qlist[${i}] = ${value}，${keep ? '<' : '≥'} pivot(${pivot})，${keep ? '进入 left 切片' : '留给 right 切片'}。当前 left = [${leftVals.join(', ')}]。`,
+        [
+          { label: '目标：', tone: 'goal', text: `为 left 切片收集比 pivot(${pivot}) 小的元素。` },
+          {
+            label: '判断：',
+            tone: 'judge',
+            text: `x = qlist[${i}] = ${value}，${keep ? '<' : '≥'} pivot(${pivot})，${keep ? '符合左边条件' : '不符合左边条件'}。`,
+          },
+          {
+            label: '动作：',
+            tone: 'action',
+            text: keep
+              ? `放进 left 切片，当前 left = [${leftVals.join(', ')}]。`
+              : '留给 right 切片，left 切片保持不变。',
+          },
+        ],
         { candidate: i, scanSide: 'left', leftVals: [...leftVals], rightVals: [...rightVals] }
       );
     }
@@ -369,7 +648,21 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
         lockedIn,
         frame,
         8,
-        `构建 right：x = qlist[${i}] = ${value}，${keep ? '≥' : '<'} pivot(${pivot})，${keep ? '进入 right 切片' : '留给 left 切片'}。当前 right = [${rightVals.join(', ')}]。`,
+        [
+          { label: '目标：', tone: 'goal', text: `为 right 切片收集大于等于 pivot(${pivot}) 的元素。` },
+          {
+            label: '判断：',
+            tone: 'judge',
+            text: `x = qlist[${i}] = ${value}，${keep ? '≥' : '<'} pivot(${pivot})，${keep ? '符合右边条件' : '不符合右边条件'}。`,
+          },
+          {
+            label: '动作：',
+            tone: 'action',
+            text: keep
+              ? `放进 right 切片，当前 right = [${rightVals.join(', ')}]。`
+              : '已经进过 left 切片，right 切片保持不变。',
+          },
+        ],
         { candidate: i, scanSide: 'right', leftVals: [...leftVals], rightVals: [...rightVals] }
       );
     }
@@ -379,7 +672,18 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
       lockedIn,
       frame,
       9,
-      `切片就绪：left = [${leftVals.join(', ')}]，pivot = ${pivot}，right = [${rightVals.join(', ')}]；准备递归拼接。`,
+      [
+        {
+          label: '切片就绪：',
+          tone: 'found',
+          text: `left = [${leftVals.join(', ')}]，pivot = ${pivot}，right = [${rightVals.join(', ')}]。`,
+        },
+        {
+          label: '为什么要这样分：',
+          tone: 'note',
+          text: '左边全比 pivot 小、右边全比 pivot 大，pivot 的最终位置已经确定；只要把两段各自排好再拼回来即可。',
+        },
+      ],
       { leftVals: [...leftVals], rightVals: [...rightVals] }
     );
 
@@ -391,7 +695,7 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
       'left 切片递归',
       new Array<boolean>(leftVals.length).fill(false)
     );
-    push(qlist, lockedIn, frame, 9, `left 切片已排好：[${sortedLeft.join(', ')}]；接着递归 right 切片。`, {
+    push(qlist, lockedIn, frame, 9, `left 切片已排好：[${sortedLeft.join(', ')}]；接着用同样方法递归 right 切片。`, {
       leftVals: sortedLeft,
       rightVals: [...rightVals],
     });
@@ -415,7 +719,18 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
       mergedLocked,
       frame,
       9,
-      `拼接完成：qlist[${start}:${end + 1}] = [${sortedLeft.join(', ')}] + [${pivot}] + [${sortedRight.join(', ')}]，pivot 在 [${pivotIndex}] 锁定。`,
+      [
+        {
+          label: '拼接动作：',
+          tone: 'action',
+          text: `qlist[${start}:${end + 1}] = [${sortedLeft.join(', ')}] + [${pivot}] + [${sortedRight.join(', ')}]。`,
+        },
+        {
+          label: '归位结果：',
+          tone: 'found',
+          text: `pivot 落在下标 ${pivotIndex} 并锁定：左边都更小、右边都更大，本层分治完成。`,
+        },
+      ],
       { leftVals: sortedLeft, rightVals: sortedRight, movedIdx: pivotIndex }
     );
     push(merged, mergedLocked, frame, 10, `本层返回 qlist = [${merged.join(', ')}]。`, {
@@ -437,15 +752,15 @@ function buildComprehensionSteps(initial: number[]): BuildResult {
     depth: 1,
     scope: '根调用',
   };
-  push(root, rootLocked, rootFrame, 2, `未传 end 参数，进入 if end is None 分支。`);
-  push(root, rootLocked, rootFrame, 3, `计算 end = len(qlist) - 1 = ${root.length - 1}。`);
+  push(root, rootLocked, rootFrame, 2, '未传 end 参数，先进入 if end is None 分支，把扫描终点算出来。');
+  push(root, rootLocked, rootFrame, 3, `end = len(qlist) - 1 = ${root.length - 1}，此后本轮只在 [0, ${root.length - 1}] 区间内分治。`);
   const result = recurse(root, 0, root.length - 1, 1, '根调用', rootLocked);
   push(
     result,
     new Array<boolean>(result.length).fill(true),
     rootFrame,
     10,
-    `排序完成！qlist = [${result.join(', ')}]，共比较 ${comparisons} 次，最大递归深度 ${maxDepth} 层。`,
+    `排序完成！qlist = [${result.join(', ')}]，共比较 ${comparisons} 次，最大递归深度 ${maxDepth} 层。每一层都先用 pivot 分成两拨，再对两拨递归重复。`,
     { done: true }
   );
 
@@ -744,8 +1059,8 @@ const QuickSortLab: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex min-h-[54px] items-center rounded-lg border-l-4 border-blue-600 bg-[#F8F7F4] px-3.5 py-2.5 text-[15px] leading-relaxed text-[#2C2825]">
-            {s.desc}
+          <div className="flex min-h-[76px] items-start rounded-lg border-l-4 border-blue-600 bg-[#F8F7F4] px-3.5 py-3 text-[15px] leading-relaxed text-[#2C2825]">
+            <StepExplain desc={s.desc} />
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-dashed border-amber-400 bg-amber-50/70 px-4 py-3">
@@ -918,7 +1233,7 @@ const QuickSortLab: React.FC = () => {
             {mode === 'hole' ? '教材原地挖坑法' : 'Python 列表推导式分治法'} · 代码实时高亮
           </div>
 
-          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[13px] leading-relaxed text-slate-200">
+          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[15px] leading-relaxed text-slate-200">
             {codeLines.map((line, idx) => {
               const lineNum = idx + 1;
               const isActive = lineNum === s.line;

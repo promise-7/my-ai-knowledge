@@ -103,7 +103,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
   push({
     line: 1,
     sortedEnd: 0,
-    desc: `初始列表 slist = [${items.map((item) => item.label).join(', ')}]，共 ${length} 个元素，准备进入选择排序。`,
+    desc: `初始列表 slist = [${items.map((item) => item.label).join(', ')}]，共 ${length} 个元素。目标：每一轮从待排序区挑出最小的，和该区间的第一个位置交换。`,
   });
 
   for (let i = 0; i < length; i += 1) {
@@ -112,7 +112,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
       line: 2,
       i,
       sortedEnd,
-      desc: `进入外层第 ${i + 1} 轮（i = ${i}）：左侧 [0, ${i - 1}] 已排序，右侧 [${i}, ${length - 1}] 为待排序区。`,
+      desc: `外层第 ${i + 1} 轮（i = ${i}）：左侧 [0, ${i - 1}] 已经排好，右侧 [${i}, ${length - 1}] 是待排序区。本轮目标：在待排序区找到最小值，把它换到下标 ${i}。`,
     });
 
     let minPoint = i;
@@ -121,7 +121,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
       i,
       minPoint,
       sortedEnd,
-      desc: `minPoint = i = ${i}，先假设待排序区首元素 slist[${i}] = ${items[i].label} 就是最小值。`,
+      desc: `minPoint = i = ${i}：扫描还没开始，先“暂定”待排序区首元素 slist[${i}] = ${items[i].label} 是最小值。为什么先假设：后面只要发现更小的再改记录即可，不需要一开始就排序。`,
     });
 
     push({
@@ -131,7 +131,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
       minPoint,
       sortedEnd,
       compareIdx: i,
-      desc: `内层 j 从 i = ${i} 开始；j = i 时元素与自身比较，必然不会更新 minPoint（不计入有效比较）。`,
+      desc: `内层指针 j 从 ${i} 出发，目标是把待排序区扫一遍找最小值。j = ${i} 时是元素和它自己比，不可能更小，所以只是起点，不计入有效比较。`,
     });
 
     for (let j = i + 1; j < length; j += 1) {
@@ -143,7 +143,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
         minPoint,
         sortedEnd,
         compareIdx: j,
-        desc: `比较 slist[${j}] = ${items[j].label} 与当前最小值 slist[${minPoint}] = ${items[minPoint].label}。`,
+        desc: `扫描指针 j = ${j} 的判断：拿 slist[${j}] = ${items[j].label} 和当前最小值 slist[${minPoint}] = ${items[minPoint].label} 比一比，看它是不是更小的那个；只有更小才值得更新记录。`,
       });
 
       if (items[j].value < items[minPoint].value) {
@@ -156,7 +156,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
           minPoint,
           sortedEnd,
           compareIdx: j,
-          desc: `${items[j].label} < ${items[previousMin].label}，发现更小值，更新 minPoint = ${j}。`,
+          desc: `判断成立：${items[j].label} < ${items[previousMin].label}，发现更小的值！动作：把最小值记录指针 minPoint 更新为 ${j}，继续往后找有没有更小的。`,
         });
       }
     }
@@ -174,7 +174,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
         sortedEnd,
         swapA: i,
         swapB: minPoint,
-        desc: `扫描结束，一次性交换 slist[${i}] (${leftItem.label}) 与 slist[${minPoint}] (${minItem.label})；最小值 ${minItem.label} 归位到下标 ${i}。`,
+        desc: `扫描结束，动作：一次性交换 slist[${i}] (${leftItem.label}) 与 slist[${minPoint}] (${minItem.label})。为什么只交换一次：选择排序先记位置、最后才动手，最小值 ${minItem.label} 由此归位到下标 ${i}。`,
       });
     } else {
       sortedEnd = i + 1;
@@ -183,7 +183,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
         i,
         minPoint,
         sortedEnd,
-        desc: `扫描结束，minPoint = i = ${i}，slist[${i}] 已经是待排序区最小值，本轮无需交换。`,
+        desc: `扫描结束，判断：minPoint = i = ${i}，说明 slist[${i}] 本来就是待排序区最小值；动作：不做交换，直接进入下一轮，避免多此一举。`,
       });
     }
   }
@@ -192,7 +192,7 @@ function generateSteps(initialItems: SelectItem[]): SelectStep[] {
     line: 8,
     sortedEnd: length,
     done: true,
-    desc: `排序完成！最终 slist = [${items.map((item) => item.label).join(', ')}]，共进行 ${comparisons} 次有效比较、${swaps} 次交换。`,
+    desc: `排序完成！最终 slist = [${items.map((item) => item.label).join(', ')}]，共进行 ${comparisons} 次有效比较、${swaps} 次交换。回顾：每轮用 minPoint 记录最小值位置，扫完只交换一次，所以交换次数比冒泡排序少得多。`,
   });
 
   return steps;
@@ -518,7 +518,7 @@ const SelectSortLab: React.FC = () => {
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[13px] leading-relaxed text-slate-200">
+          <div className="overflow-x-auto rounded-xl bg-[#0F172A] py-3.5 font-mono text-[15px] leading-relaxed text-slate-200">
             {CODE_LINES.map((line, idx) => {
               const lineNum = idx + 1;
               const isActive = lineNum === s.line;
