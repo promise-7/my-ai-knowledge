@@ -488,7 +488,12 @@ const BubbleSortLab: React.FC = () => {
               return (
                 <React.Fragment key={idx}>
                   {idx === s.endPoint && s.endPoint < s.arr.length && (
-                    <div className="h-[150px] w-0 self-end border-l-2 border-dashed border-emerald-600" aria-hidden />
+                    <div className="flex h-[170px] flex-col items-center self-end" aria-hidden>
+                      <div className="mb-1 whitespace-nowrap rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[15px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                        endPoint={s.endPoint}（下一轮止于 [{s.endPoint - 1}]）
+                      </div>
+                      <div className="w-0 flex-1 border-l-2 border-dashed border-emerald-600" />
+                    </div>
                   )}
 
                   <div className="flex flex-col items-center gap-1.5">
