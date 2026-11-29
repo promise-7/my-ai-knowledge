@@ -499,9 +499,10 @@ function buildHoleSteps(initial: number[]): BuildResult {
       );
     }
 
-    hole = left;
     arr[left] = pivot;
     locked[left] = true;
+    hole = -1;
+    const settled = { hole: -1, pivot: null as number | null };
     push(
       active(),
       13,
@@ -522,11 +523,11 @@ function buildHoleSteps(initial: number[]): BuildResult {
           text: `pivot 在最终位置永久锁定；左子区间 [${start}, ${left - 1}] 继续排小数，右子区间 [${left + 1}, ${end}] 继续排大数。`,
         },
       ],
-      { movedIdx: left }
+      { movedIdx: left, ...settled }
     );
-    push(active(), 14, `本轮 [${start}, ${left}] 分区完成，接着递归左子区间 [${start}, ${left - 1}]：同样选首元素作 pivot，再挖坑填数。`);
+    push(active(), 14, `本轮 [${start}, ${left}] 分区完成，接着递归左子区间 [${start}, ${left - 1}]：同样选首元素作 pivot，再挖坑填数。`, settled);
     sort(start, left - 1, depth + 1, `左子区间 [${start}, ${left - 1}]`);
-    push(active(), 15, `左子区间已排好，接着递归右子区间 [${left + 1}, ${end}]，方法完全相同。`);
+    push(active(), 15, `左子区间已排好，接着递归右子区间 [${left + 1}, ${end}]，方法完全相同。`, settled);
     sort(left + 1, end, depth + 1, `右子区间 [${left + 1}, ${end}]`);
   };
 
