@@ -1,212 +1,31 @@
 import React, { useMemo, useState } from 'react';
+import AntigravityColor from '@lobehub/icons/es/Antigravity/components/Color.js';
+import ChatGLMColor from '@lobehub/icons/es/ChatGLM/components/Color.js';
+import CherryStudioColor from '@lobehub/icons/es/CherryStudio/components/Color.js';
+import ClaudeCodeColor from '@lobehub/icons/es/ClaudeCode/components/Color.js';
+import ClaudeColor from '@lobehub/icons/es/Claude/components/Color.js';
+import CodexColor from '@lobehub/icons/es/Codex/components/Color.js';
+import CopilotColor from '@lobehub/icons/es/Copilot/components/Color.js';
+import DeepSeekColor from '@lobehub/icons/es/DeepSeek/components/Color.js';
+import GeminiColor from '@lobehub/icons/es/Gemini/components/Color.js';
+import GrokMono from '@lobehub/icons/es/Grok/components/Mono.js';
+import KimiColor from '@lobehub/icons/es/Kimi/components/Color.js';
+import MCPMono from '@lobehub/icons/es/MCP/components/Mono.js';
+import OpenAIMono from '@lobehub/icons/es/OpenAI/components/Mono.js';
+import OpenCodeMono from '@lobehub/icons/es/OpenCode/components/Mono.js';
+import QwenColor from '@lobehub/icons/es/Qwen/components/Color.js';
+import { Boxes } from 'lucide-react';
 
-type BrandIcon = React.FC<{ className?: string }>;
+type BrandIcon = React.ElementType<{
+  className?: string;
+  size?: number | string;
+  'aria-hidden'?: boolean;
+}>;
 type Group = 'llm' | 'agent';
 
-const ClaudeIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <g stroke="#D97757" strokeWidth="2.6" strokeLinecap="round" fill="none">
-      <path d="M14 3v22M5 8l18 12M5 20l18-12" />
-    </g>
-    <circle cx="14" cy="14" r="2.3" fill="#D97757" />
-  </svg>
-);
-
-const OpenAIIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <path d="M14 2.5 23.2 7.8v10.4L14 23.5 4.8 18.2V7.8z" fill="none" stroke="#10A37F" strokeWidth="1.8" />
-    <path
-      d="M10.6 10.2c2-2.3 5.3-2.1 6.7.2 1.4 2.2.4 5-2 6.1M17.4 17.8c-2 2.3-5.3 2.1-6.7-.2-1.4-2.2-.4-5 2-6.1"
-      fill="none"
-      stroke="#10A37F"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const GeminiIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <defs>
-      <linearGradient id="gemini-gradient" x1="0" y1="0" x2="1" y2="1">
-        <stop stopColor="#4285F4" />
-        <stop offset="0.55" stopColor="#8E6FE8" />
-        <stop offset="1" stopColor="#C064D8" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M14 2c.7 6.9 5.1 11.3 12 12-6.9.7-11.3 5.1-12 12-.7-6.9-5.1-11.3-12-12 6.9-.7 11.3-5.1 12-12Z"
-      fill="url(#gemini-gradient)"
-    />
-  </svg>
-);
-
-const DeepSeekIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <path
-      d="M2.8 15c2.6-5.3 8.7-8.3 15-6.2 2.3.8 4.2 2.3 5.4 4.5-2.8-1-5.2-.8-7.2.4-4.1 2.4-8.7 3.2-13.2 1.3Z"
-      fill="#4D6BFE"
-    />
-    <path
-      d="M2.8 15c1.5-.4 2.9-.2 4.1.6-1.5 1-2.5 2.2-2.9 3.6 1.4-.5 2.5-.5 3.5 0-1.3.9-2.2 2-2.5 3.3"
-      fill="none"
-      stroke="#4D6BFE"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <circle cx="18.2" cy="12.7" r="1" fill="#FDFBF7" />
-    <path d="M17 5.8c.4-1.5 1.5-2.5 2.9-3" fill="none" stroke="#4D6BFE" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-
-const KimiIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <g stroke="#141414" strokeWidth="3" strokeLinecap="round" fill="none">
-      <path d="M7.5 4v20M7.5 14 19 4.5M9 15l10 9" />
-    </g>
-    <circle cx="22.5" cy="6" r="1.3" fill="#141414" />
-    <circle cx="24" cy="19.5" r="1" fill="#141414" />
-  </svg>
-);
-
-const QwenIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <path d="M14 2.5 24 8v12l-10 5.5L4 20V8z" fill="#6B5CE7" />
-    <path d="M14 2.5v11L4 8z" fill="#8B7CF3" />
-    <path d="M14 13.5v12L4 20V8z" fill="#4F6BEF" />
-    <path d="M14 13.5 24 8v12z" fill="#7A63E8" />
-    <path d="M14 8.5 19 11l-5 2.5L9 11z" fill="#DAD5FF" opacity="0.9" />
-  </svg>
-);
-
-const GlmIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <path d="M14 2.5 25.5 23H2.5z" fill="#3455D6" />
-    <path d="M14 2.5v20.5H2.5z" fill="#5B78E8" />
-    <path d="M14 2.5 25.5 23H14z" fill="#233F9E" />
-    <path d="M14 8.5 19 18H9z" fill="#FDFBF7" opacity="0.9" />
-  </svg>
-);
-
-const GrokIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <circle cx="13.5" cy="14.5" r="9.5" fill="none" stroke="#141414" strokeWidth="2" />
-    <path d="M7.5 20.5 19.5 8.5" stroke="#141414" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="m21.5 15 .6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6z" fill="#141414" />
-  </svg>
-);
-
-const OrcaIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <path
-      d="M2.5 12.5c3.5-3.2 9-4.2 14-2.4 2.3.8 4.3 2.2 6 4.2-2.6-.6-4.8-.4-6.6.6-3.3 1.9-7.2 2.5-11.3 1.6 0-1.5-.6-2.8-2.1-4Z"
-      fill="#1F2937"
-    />
-    <path d="M11 8.7c1.2-2.3 2.3-3.7 3.6-4.4-.2 1.9.1 3.5 1 4.9Z" fill="#1F2937" />
-    <path d="M9 14.5c2.6-1.2 5.2-1.3 7.7-.2-1.4 1.8-3.3 2.9-5.6 3.4-1.1.2-1.9.1-2.1-.3Z" fill="#FDFBF7" />
-    <circle cx="8" cy="14" r="1" fill="#FDFBF7" />
-  </svg>
-);
-
-const OpenCodeIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <rect x="2.5" y="4.5" width="23" height="19" rx="3" fill="#1F1D1A" />
-    <path
-      d="m7 11 3 3-3 3M13.5 17.5h6"
-      fill="none"
-      stroke="#8FD3A6"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const ClaudeCodeIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <rect x="2.5" y="4.5" width="23" height="19" rx="3" fill="#D97757" />
-    <path
-      d="m7 11 3 3-3 3M13.5 17.5h6"
-      fill="none"
-      stroke="#FDFBF7"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const CodexIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <circle cx="14" cy="14" r="10.5" fill="none" stroke="#10A37F" strokeWidth="2" />
-    <circle cx="14" cy="14" r="5.8" fill="none" stroke="#10A37F" strokeWidth="1.8" strokeDasharray="3 2.5" />
-    <path
-      d="m11.8 11-2.8 3 2.8 3M16.2 11l2.8 3-2.8 3"
-      fill="none"
-      stroke="#10A37F"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const AntigravityIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <defs>
-      <linearGradient id="antigravity-gradient" x1="0" y1="0" x2="1" y2="1">
-        <stop stopColor="#4F8DF7" />
-        <stop offset="1" stopColor="#9B6BF2" />
-      </linearGradient>
-    </defs>
-    <ellipse
-      cx="14"
-      cy="14"
-      rx="12"
-      ry="5"
-      transform="rotate(-28 14 14)"
-      fill="none"
-      stroke="url(#antigravity-gradient)"
-      strokeWidth="1.8"
-    />
-    <path d="M14 5.5 21.5 19H6.5z" fill="url(#antigravity-gradient)" />
-    <path d="M14 10 18 17H10z" fill="#FDFBF7" opacity="0.92" />
-  </svg>
-);
-
-const CopilotIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <path
-      d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"
-      fill="#2C2825"
-    />
-  </svg>
-);
-
-const CherryIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <path d="M13 9C11.5 5.5 8.5 4 5 4.2M15 9c1.5-3.5 4.5-5 8-4.8" fill="none" stroke="#4E7A4B" strokeWidth="1.8" strokeLinecap="round" />
-    <path d="M11 6.6C9.4 4.5 6.8 4.3 5.3 5.8c1.4 1.6 3.8 2.1 5.7.8ZM17 6.6c1.6-2.1 4.2-2.3 5.7-.8-1.4 1.6-3.8 2.1-5.7.8Z" fill="#6B9B63" />
-    <circle cx="10.5" cy="17" r="5.5" fill="#D94452" />
-    <circle cx="18" cy="18.5" r="5" fill="#E86A5B" />
-    <circle cx="23.5" cy="5.5" r="3" fill="#E79A48" />
-    <path d="m23.5 3.9.5 1.1 1.1.5-1.1.4-.5 1.1-.4-1.1-1.1-.4 1.1-.5z" fill="#FDFBF7" />
-  </svg>
-);
-
-const McpIcon: BrandIcon = ({ className = 'h-7 w-7 shrink-0' }) => (
-  <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
-    <g stroke="#6B8E78" strokeWidth="1.8" fill="none" strokeLinecap="round">
-      <path d="M7 14h4M17 14h4M14 10V7M14 18v3" />
-      <path d="m9 12 2 2-2 2M19 12l2 2-2 2M12 9l2-2 2 2M12 19l2 2 2-2" />
-    </g>
-    <circle cx="14" cy="14" r="3.2" fill="#6B8E78" />
-    <circle cx="5" cy="14" r="2.1" fill="#C4925A" />
-    <circle cx="23" cy="14" r="2.1" fill="#C4925A" />
-    <circle cx="14" cy="5" r="2.1" fill="#7FA38D" />
-    <circle cx="14" cy="23" r="2.1" fill="#7FA38D" />
-  </svg>
+// Orca 暂无收录于官方图标库，使用 lucide 官方功能图标配品牌色代替手写 SVG。
+const OrcaIcon: BrandIcon = ({ className, size = 28 }) => (
+  <Boxes className={className} size={size} color="#334155" strokeWidth={2} aria-hidden />
 );
 
 interface Entry {
@@ -248,7 +67,7 @@ const LLM_ENTRIES: Entry[] = [
       '国内直连与账号环境需要额外配置，网络稳定性需留意。',
     ],
     tech: ['强推理规划', '工具调用 Function Calling', '超长上下文'],
-    icon: ClaudeIcon,
+    icon: ClaudeColor,
   },
   {
     id: 'gpt-o',
@@ -271,7 +90,7 @@ const LLM_ENTRIES: Entry[] = [
       '界面审美相对保守，视觉创意通常还需要专门把关。',
     ],
     tech: ['原生思维链推理', '结构化 JSON 输出', '多模态理解'],
-    icon: OpenAIIcon,
+    icon: OpenAIMono,
   },
   {
     id: 'gemini',
@@ -294,7 +113,7 @@ const LLM_ENTRIES: Entry[] = [
       '长上下文下指令必须结构化，否则关键信息容易被淹没。',
     ],
     tech: ['百万级上下文', '多模态理解', '高并发低延迟'],
-    icon: GeminiIcon,
+    icon: GeminiColor,
   },
   {
     id: 'deepseek',
@@ -317,7 +136,7 @@ const LLM_ENTRIES: Entry[] = [
       '简单问答优先选 V 系列或 Flash 版，避免为推理付费。',
     ],
     tech: ['极低成本 API', '强化学习推理', '代码能力扎实'],
-    icon: DeepSeekIcon,
+    icon: DeepSeekColor,
   },
   {
     id: 'kimi',
@@ -340,7 +159,7 @@ const LLM_ENTRIES: Entry[] = [
       '适合负责“想清楚”，落地细节建议交给执行类 Agent。',
     ],
     tech: ['中文长文本', '需求对齐', '主 Agent 规划'],
-    icon: KimiIcon,
+    icon: KimiColor,
   },
   {
     id: 'qwen',
@@ -363,7 +182,7 @@ const LLM_ENTRIES: Entry[] = [
       '复杂逻辑务必选用大尺寸或 Coder 专精版，并做好结果复核。',
     ],
     tech: ['开源全尺寸', '代码专精', '视觉理解 VL'],
-    icon: QwenIcon,
+    icon: QwenColor,
   },
   {
     id: 'glm',
@@ -386,7 +205,7 @@ const LLM_ENTRIES: Entry[] = [
       '更适合边界清晰的任务，模糊需求需要先由主 Agent 拆解。',
     ],
     tech: ['Function Calling', '中文长文档', '工程执行'],
-    icon: GlmIcon,
+    icon: ChatGLMColor,
   },
   {
     id: 'grok',
@@ -409,7 +228,7 @@ const LLM_ENTRIES: Entry[] = [
       '日常编程工作流中的使用频率明显低于 Claude / GPT。',
     ],
     tech: ['实时信息检索', '硬核推理', '海外动态追踪'],
-    icon: GrokIcon,
+    icon: GrokMono,
   },
 ];
 
@@ -457,7 +276,7 @@ const AGENT_ENTRIES: Entry[] = [
       '提示词必须明确边界，并配合 Git 版本管理随时回退。',
     ],
     tech: ['本地文件读写', '终端命令执行', 'Git 自动化'],
-    icon: OpenCodeIcon,
+    icon: OpenCodeMono,
   },
   {
     id: 'claude-code',
@@ -480,7 +299,7 @@ const AGENT_ENTRIES: Entry[] = [
       '日常小改动建议搭配轻量模型，或精准限定修改文件名。',
     ],
     tech: ['全局代码检索', '跨文件重构', '根因定位'],
-    icon: ClaudeCodeIcon,
+    icon: ClaudeCodeColor,
   },
   {
     id: 'codex',
@@ -503,7 +322,7 @@ const AGENT_ENTRIES: Entry[] = [
       '交互即时感不如本地终端 Agent，不适合边聊边改。',
     ],
     tech: ['云端沙盒', '并行任务', '自动生成 PR'],
-    icon: CodexIcon,
+    icon: CodexColor,
   },
   {
     id: 'antigravity',
@@ -526,7 +345,7 @@ const AGENT_ENTRIES: Entry[] = [
       '代理网络连通性需提前验证，部分国内 API 要配置直连白名单。',
     ],
     tech: ['多模型切换', '多文件 Diff', '内置浏览器预览'],
-    icon: AntigravityIcon,
+    icon: AntigravityColor,
   },
   {
     id: 'copilot',
@@ -549,7 +368,7 @@ const AGENT_ENTRIES: Entry[] = [
       '复杂架构决策仍需要人工或其他强推理模型先行把关。',
     ],
     tech: ['行级补全', '仓库协作', 'Issue / PR 联动'],
-    icon: CopilotIcon,
+    icon: CopilotColor,
   },
   {
     id: 'cherry-workbuddy',
@@ -572,7 +391,7 @@ const AGENT_ENTRIES: Entry[] = [
       '实际回答质量取决于背后底座与提示词模板配置。',
     ],
     tech: ['多 API 统一调度', '本地 RAG', 'MCP 工具链'],
-    icon: CherryIcon,
+    icon: CherryStudioColor,
   },
   {
     id: 'mcp',
@@ -595,7 +414,7 @@ const AGENT_ENTRIES: Entry[] = [
       '按需启用最稳定，工具描述冗长时容易挤占推理空间。',
     ],
     tech: ['MCP 协议', '多 Agent 协同', '外部工具接入'],
-    icon: McpIcon,
+    icon: MCPMono,
   },
 ];
 
@@ -641,8 +460,8 @@ const EntryCard: React.FC<{ entry: Entry }> = ({ entry }) => {
     <article className="rounded-2xl border border-[#E6DFD3] bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E6DFD3] bg-[#FAF8F5]">
-            <Icon />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-stone-200/80 bg-white shadow-xs">
+            <Icon size={28} className="shrink-0" aria-hidden />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
