@@ -216,8 +216,9 @@ interface Entry {
   subtitle: string;
   sceneTags: string[];
   scenes: string[];
-  review: string;
-  versions?: string;
+  strength: string;
+  pros: string;
+  cons: string;
   scenarios: string[];
   limits: string[];
   tech: string[];
@@ -232,10 +233,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '综合第一 · 全能主 Agent 规划',
     sceneTags: ['主 Agent 沟通规划', '全栈前端审美'],
     scenes: ['主 Agent 沟通规划', '全栈前端审美'],
-    review:
-      '我把它当作整条工作流里的“大脑”：架构怎么分层、需求哪里自相矛盾、界面审美怎么收口，先让它把方案讲透，再交给执行型伙伴落地。长链路重构与疑难 Bug 排查时，它给出的取舍理由往往比结论更有价值。',
-    versions:
-      'Opus 是深度架构与复杂规划的天花板，适合关键决策；Sonnet 在编码质量、响应速度与成本之间更平衡，是我日常编码的主力。',
+    strength: '复杂代码工程重构、前端审美排版、长上下文文档理解与系统架构拆解。',
+    pros: '代码一次通过率高、指令遵循极强、不会偷懒省略代码。',
+    cons: '调用价格贵，高配额度（如 Opus）消耗极快、易触发限流。',
     scenarios: [
       '复杂项目的模块边界、状态流转与架构设计',
       '前端页面高审美还原与视觉细节逐轮打磨',
@@ -257,10 +257,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '指令执行稳健 · 工程化标杆',
     sceneTags: ['高性价比执行', '终端编码 Agent'],
     scenes: ['高性价比执行', '终端编码 Agent'],
-    review:
-      '我更愿意把这类模型用于“边界写死”的工程任务：输入格式明确、验收标准清晰，它就稳定输出可运行代码和结构化结果。搭配 Codex 订阅做高频小任务，出错率与返工次数都比较好控制。',
-    versions:
-      '旗舰通用多模态模型负责图文理解与日常任务；原生思维链推理的 o 系列专攻数学、算法推导与多步约束求解。',
+    strength: '多模态图文识别、数学与算法硬核推理、结构化格式输出。',
+    pros: '综合能力均衡无短板，o 系列深度推理链条严密、适合解算法难题。',
+    cons: '国内网络直连门槛高，部分版本写长代码时偶尔爱省略中间逻辑。',
     scenarios: [
       '标准后端接口与业务逻辑的稳健编写',
       '算法题推导、复杂度分析与边界反例构造',
@@ -281,10 +280,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '原生百万级长上下文 · 多模态全能',
     sceneTags: ['高性价比执行', '主 Agent 沟通规划'],
     scenes: ['高性价比执行', '主 Agent 沟通规划'],
-    review:
-      '遇到“材料太多读不完”的任务我会先想到它：整本教材、几十个源码文件一次性丢进去，再做跨文档归纳。Flash 版本承担日常高频问答，Pro 版本负责需要图文视频一起理解的深分析。',
-    versions:
-      'Pro 面向多模态理解与长文档综合分析；Flash 主打高并发与极速响应，适合批量、轻量、实时场景。',
+    strength: '百万级长上下文、图文音视频多模态理解与跨文档归纳。',
+    pros: '可一次性分析整本教材或几十个源码文件，Flash 版响应快、成本低。',
+    cons: '极复杂前端视觉细节偶有波动，长上下文下指令不结构化易淹没重点。',
     scenarios: [
       '一次性喂入整本教材或几十个源码文件做全局分析',
       '音视频、截图与图表的识图解析和要点提取',
@@ -305,10 +303,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '国产性价比之王 · 深度推理标杆',
     sceneTags: ['高性价比执行', '终端编码 Agent'],
     scenes: ['高性价比执行', '终端编码 Agent'],
-    review:
-      '这是我挂载量最大的“执行引擎”：代码补全、脚本生成、算法推导都能稳定交付，成本却极低。做课程学习与数据结构题时，R1 会把思考过程完整摊开，很适合拿来对照自己的解题路径。',
-    versions:
-      'V 系列通用基座成本极低、代码能力强；R1 是深度强化学习推理模型，专攻数学与多步逻辑。',
+    strength: '中文语义理解、算法逻辑推导、高性价比日常编码辅助。',
+    pros: '中文表达地道、推理过程透明可见、国内直连速度快且免费/极低成本。',
+    cons: '前端界面审美与复杂工程多文件联动能力略逊于 Claude。',
     scenarios: [
       '日常高频编程辅助与重复代码生成',
       'API 自动化脚本挂载与批处理任务',
@@ -329,9 +326,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '国产最佳中文交流感 · 主 Agent 搭档',
     sceneTags: ['主 Agent 沟通规划', '高性价比执行'],
     scenes: ['主 Agent 沟通规划', '高性价比执行'],
-    review:
-      '中文沟通感是我把它放在主 Agent 位的核心原因：需求说得模糊它也会追问对齐，长文资料提炼和项目拆解的语气自然，适合先和用户把“想做什么”聊清楚，再把结论交给执行方。',
-    versions: 'K2 / K2.5 与 Moonshot 系列持续强化中文长文本理解、工具调用与任务拆解能力。',
+    strength: '中文需求对齐与追问、长文资料提炼、任务拆解。',
+    pros: '中文交流感自然，需求模糊时会主动追问澄清。',
+    cons: '复杂前端 UI 审美弱于 Claude，落地细节需交给执行型 Agent。',
     scenarios: [
       '作为主 Agent 进行自然语言需求对齐与追问',
       '长篇资料、会议纪要与论文要点提炼',
@@ -352,10 +349,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '全尺寸开源生态 · 代码与本地部署主力',
     sceneTags: ['高性价比执行', '多模型客户端'],
     scenes: ['高性价比执行', '多模型客户端'],
-    review:
-      '通义系列最吸引我的是“全尺寸可选”：高校模型广场能免费调用 API，本地也能量化部署小尺寸版本。日常刷题与代码补全我会直接切 Qwen-Coder，涉及截图理解就换 VL 版本。',
-    versions:
-      'Qwen-Max 走闭源旗舰路线；Qwen-Coder 专精代码；Qwen-VL 负责视觉理解；7B / 27B / 72B 等开源尺寸适合本地部署。',
+    strength: '代码补全生成、中文长文本总结、本地或校内私有化部署。',
+    pros: '开源生态极强、端侧与本地推理速度快、非常适合接入校内免费算力平台。',
+    cons: '超复杂跨模块架构规划与英文极高难度推理上限略弱于顶配闭源模型。',
     scenarios: [
       'Qwen-Coder 代码补全、算法刷题与单元测试生成',
       'Qwen-VL 截图、图表与界面视觉理解',
@@ -376,9 +372,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '国产工程执行与工具调用好手',
     sceneTags: ['高性价比执行', '主 Agent 沟通规划'],
     scenes: ['高性价比执行', '主 Agent 沟通规划'],
-    review:
-      '我常把边界清晰的子任务交给它：查文档、总结长文、按固定格式调用工具返回结果。多轮 Function Calling 的稳定性不错，作为“主 Agent 拆完之后的执行位”性价比很高。',
-    versions: 'GLM-4 系列与 GLM-Plus 持续增强中文理解、长文本处理与函数调用稳定性。',
+    strength: '中文长文总结、多轮 Function Calling、边界清晰的子任务执行。',
+    pros: '工具调用稳定，适合做主 Agent 拆完之后的执行位。',
+    cons: '创意发散与界面审美不如一线海外旗舰，模糊需求需先由主 Agent 拆解。',
     scenarios: [
       '承接主 Agent 拆解后的独立子任务执行',
       '中文长文档总结、摘要与结构化抽取',
@@ -399,9 +395,9 @@ const LLM_ENTRIES: Entry[] = [
     subtitle: '实时信息流与硬核推理',
     sceneTags: ['主 Agent 沟通规划'],
     scenes: ['主 Agent 沟通规划'],
-    review:
-      '需要确认“海外最新发生了什么”时我会用它抓实时信息流，顺手做一轮锐评与逻辑压力测试。它的表达风格比较直接，适合当审查者，而不是日常编码流水线里的常驻模型。',
-    versions: 'Grok 系列与 xAI 平台强调实时联网检索、长上下文与硬核推理能力。',
+    strength: '海外实时信息检索、方案锐评审查与逻辑压力测试。',
+    pros: '实时联网抓取最新动态，表达直接、适合当审查者。',
+    cons: '国内访问与插件生态小众，日常编码工作流使用频率低。',
     scenarios: [
       '检索最新海外技术动态与论文讨论',
       '对方案做锐评式审查与风险挑刺',
@@ -425,8 +421,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '多工作区隔离 · 调度 OpenCode 等多终端 Agent 协同指挥中心',
     sceneTags: ['并行工作区调度', '终端编码 Agent'],
     scenes: ['并行工作区调度', '终端编码 Agent'],
-    review:
-      '把多个独立终端 Agent 装进同一个可视化工作台的指挥中枢。通过 Git Worktree 创建互不干扰的并行工作区（如同时开 feat-core 写算法核心、feat-ui 改前端界面），并在不同窗口里分别挂载 OpenCode 搭配不同模型（如 DeepSeek、Qwen）同时开工，大幅减少反复切窗口和代码冲突。',
+    strength: 'Git Worktree 多工作区隔离、并行调度 OpenCode 等多个终端 Agent。',
+    pros: '多窗口挂载不同模型同时开工，减少反复切窗和代码冲突。',
+    cons: '只是调度外壳、不自带算力，需配 CLI Agent 与 API 密钥，多分支要留意合并冲突。',
     scenarios: [
       '多开 OpenCode 并行推进不同功能模块（核心算法与前端 UI 分线开发）',
       '为不同子任务分配不同模型后端（规划用强推理模型、批量改代码用高性价比模型）',
@@ -446,8 +443,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '开源终端全自动编程 Agent',
     sceneTags: ['终端编码 Agent', '高性价比执行'],
     scenes: ['终端编码 Agent', '高性价比执行'],
-    review:
-      '我直接在项目目录里把它当“能动手的同事”：读文件、改文件、跑构建、看报错、再修一轮，整套闭环都在终端完成。配一个便宜底座模型时，日常小改动几乎不用我亲自打开文件。',
+    strength: '终端内多文件读写、跑构建、看报错再修复的完整闭环。',
+    pros: '读改写跑修全自动，配低价模型时日常小改动不用亲自开文件。',
+    cons: '权限极高、误操作代价大，提示词必须明确边界并靠 Git 随时回退。',
     scenarios: [
       '在项目目录中批量读写多个文件并完成功能改造',
       '执行 npm run build 后自动定位并修复报错',
@@ -468,8 +466,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '命令行深度代码库理解天花板',
     sceneTags: ['终端编码 Agent', '主 Agent 沟通规划'],
     scenes: ['终端编码 Agent', '主 Agent 沟通规划'],
-    review:
-      '接手陌生大仓库时我最先用它做全局检索：先画调用链，再定位根因，最后跨几十个文件同步改接口。它对“为什么这里要这样写”的解释，常常比注释更完整。',
+    strength: '大型仓库全局检索、跨文件接口重构与根因定位。',
+    pros: '调用链梳理与“为什么这样写”的解释比注释更完整。',
+    cons: 'Token 消耗极快、长会话成本明显，小改动建议搭配轻量模型。',
     scenarios: [
       '大型仓库的全局检索、符号追踪与架构梳理',
       '跨数十个文件的接口级重构与依赖迁移',
@@ -490,8 +489,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '异步沙盒并行执行 Agent',
     sceneTags: ['终端编码 Agent', '高性价比执行'],
     scenes: ['终端编码 Agent', '高性价比执行'],
-    review:
-      '我会把彼此独立的功能模块或测试用例拆开丢进云端沙盒，让它们并行写、并行跑，回来只看 diff 和单测结果。它更像“异步外包团队”，而不是陪我逐步讨论的结对伙伴。',
+    strength: '云端沙盒中独立模块并行编写与自动跑单测。',
+    pros: '异步并行执行，回传 diff 与测试结果，适合重复劳动排队处理。',
+    cons: '需充分上下文配置否则易误解仓库约定，即时交互感不如本地终端 Agent。',
     scenarios: [
       '独立功能模块在云端沙盒中并行编写',
       '自动跑通单元测试并回传失败堆栈',
@@ -512,8 +512,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '多 Agent 协同可视化工作台',
     sceneTags: ['全栈前端审美', '多模型客户端'],
     scenes: ['全栈前端审美', '多模型客户端'],
-    review:
-      '做全栈原型时我喜欢这种可视化工作台：编辑器里补全，侧边看多文件 Diff，内置浏览器直接预览，再切换不同模型各管一段。它把“审改”这件事做得比纯终端更直观。',
+    strength: '编辑器补全、多文件 Diff 与内置浏览器预览的全栈工作台。',
+    pros: '审改比纯终端直观，可多 Agent 分工并同台对比模型实现。',
+    cons: '多模型切换消耗 API 配额，部分国内 API 需配置直连白名单。',
     scenarios: [
       '结合编辑器补全与多文件 Diff 预览做全栈搭建',
       '内置浏览器预览下逐轮调整前端视觉',
@@ -534,8 +535,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: 'IDE 原生行级补全与仓库协作',
     sceneTags: ['IDE 原生补全', '全栈前端审美'],
     scenes: ['IDE 原生补全', '全栈前端审美'],
-    review:
-      '它最舒服的地方是“不出编辑器”：VS Code 里写代码时行级补全顺手接上，顺带生成注释、关联 Issue 和 PR。适合做持续的小步改进，而不是一次交付整个系统。',
+    strength: 'IDE 内行级补全、注释生成与 Issue / PR 联动。',
+    pros: '不出编辑器即可持续小步改进，仓库协作顺手。',
+    cons: '超大型跨文件自主规划弱于专精终端 Agent，复杂架构仍需人工把关。',
     scenarios: [
       'VS Code / PyCharm 内实时行级代码联想',
       '快速生成函数注释、文档字符串与测试用例',
@@ -556,8 +558,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '多 API 统一调度与本地知识库助手',
     sceneTags: ['多模型客户端', '高性价比执行'],
     scenes: ['多模型客户端', '高性价比执行'],
-    review:
-      '我把这类客户端当“调度外壳”：一边接高校免费 API 和云端模型，一边挂本地文档库与 MCP 工具。同一条问题可以在不同底座间快速切换对比，特别适合做模型选型实验。',
+    strength: '多 API 统一调度、本地知识库 RAG 与 MCP 工具挂载。',
+    pros: '同一问题可在不同底座间快速切换对比，适合模型选型实验。',
+    cons: '只是调度外壳、不提升模型智力，回答质量取决于底座与提示词模板。',
     scenarios: [
       '同时接入 DeepSeek、Qwen 等高校免费 API 与云端模型',
       '挂载本地文档检索（RAG）做资料问答',
@@ -578,8 +581,9 @@ const AGENT_ENTRIES: Entry[] = [
     subtitle: '智能体连接外部世界的标准协议',
     sceneTags: ['多模型客户端', '主 Agent 沟通规划'],
     scenes: ['多模型客户端', '主 Agent 沟通规划'],
-    review:
-      'MCP 解决的是“Agent 怎么安全拿到外部能力”的统一接口问题：数据库、浏览器调试器、GitHub 都按同一套协议挂载。配合“主 Agent 规划 + 子 Agent 并发执行”，复杂任务才真正跑得起来。',
+    strength: '标准化连接数据库、浏览器调试器与 GitHub 等外部工具。',
+    pros: '主 Agent 规划加子 Agent 并发执行的流水线靠它打通。',
+    cons: '挂载过多工具会挤占系统提示词上下文，描述冗长时消耗推理空间。',
     scenarios: [
       '标准化连接本地数据库、浏览器调试器与 GitHub 仓库',
       '主 Agent 规划、子 Agent 并发执行的流水线搭建',
@@ -662,14 +666,19 @@ const EntryCard: React.FC<{ entry: Entry }> = ({ entry }) => {
         </div>
       </div>
 
-      <div className="mt-4 rounded-r-xl border-l-4 border-[#6B8E78] bg-[#FAF8F5] p-4">
-        <p className="text-[15px] leading-relaxed text-[#4A443F]">“{entry.review}”</p>
-        {entry.versions && (
-          <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
-            <span className="font-bold text-amber-800">版本要点：</span>
-            {entry.versions}
-          </p>
-        )}
+      <div className="mt-4 space-y-1.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] p-3">
+        <div className="flex gap-2 text-[15px] leading-relaxed text-[#4A443F]">
+          <span className="shrink-0 rounded-md bg-[#E7EFE9] px-2 py-0.5 font-bold text-[#3F5F4A]">擅长</span>
+          <span>{entry.strength}</span>
+        </div>
+        <div className="flex gap-2 text-[15px] leading-relaxed text-[#4A443F]">
+          <span className="shrink-0 rounded-md bg-[#EAF3EC] px-2 py-0.5 font-bold text-emerald-700">✓ 优点</span>
+          <span>{entry.pros}</span>
+        </div>
+        <div className="flex gap-2 text-[15px] leading-relaxed text-[#4A443F]">
+          <span className="shrink-0 rounded-md bg-[#FBEDEA] px-2 py-0.5 font-bold text-rose-700">△ 缺点</span>
+          <span>{entry.cons}</span>
+        </div>
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
