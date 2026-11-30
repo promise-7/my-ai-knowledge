@@ -1084,32 +1084,26 @@ const QuickSortLab: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-blue-100 px-2 py-0.5 font-mono text-sm font-bold text-blue-800">left / i</span>
-                  <span className="text-[15px] font-bold text-blue-900">左哨兵 · 找大数</span>
-                </div>
-                <p className="mt-1 text-[15px] leading-relaxed text-blue-900/90">
-                  从左向右扫描，专门揪出<strong>大于等于</strong>基准值（Pivot）的元素，准备填到右侧坑位。
-                </p>
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2 text-[15px] leading-relaxed text-blue-900/90">
+                <code className="rounded bg-blue-100 px-1 font-mono font-bold text-blue-800">left</code> 从左往右找比
+                <strong className="font-bold text-blue-800">枢轴大</strong>的元素去填{' '}
+                <code className="rounded bg-rose-100 px-1 font-mono font-bold text-rose-700">right</code> 的
+                <strong className="font-bold text-rose-700">坑</strong>
               </div>
-              <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-rose-100 px-2 py-0.5 font-mono text-sm font-bold text-rose-800">right / j</span>
-                  <span className="text-[15px] font-bold text-rose-900">右哨兵 · 找小数</span>
-                </div>
-                <p className="mt-1 text-[15px] leading-relaxed text-rose-900/90">
-                  从右向左扫描，专门揪出<strong>小于</strong>基准值（Pivot）的元素，与左哨兵协同挖坑填数，直到相遇确定 Pivot 归位点。
-                </p>
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-[15px] leading-relaxed text-rose-900/90">
+                <code className="rounded bg-rose-100 px-1 font-mono font-bold text-rose-700">right</code> 从右往左找比
+                <strong className="font-bold text-rose-700">枢轴小</strong>的元素去填{' '}
+                <code className="rounded bg-blue-100 px-1 font-mono font-bold text-blue-800">left</code> 的
+                <strong className="font-bold text-blue-800">坑</strong>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E6DFD3] bg-[#FBF8F2] px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-1.5 text-[15px] leading-relaxed text-[#57534E]">
+          <div className="rounded-xl border border-[#E6DFD3] bg-[#FBF8F2] px-3.5 py-2 text-[15px] leading-relaxed text-[#57534E]">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span className="font-bold text-[#5F6F65]">调用栈：</span>
               {s.callStack.length === 0 ? (
-                <span className="font-medium text-[#78716C]">当前无活动递归（已完成）</span>
+                <span className="font-medium text-[#78716C]">已完成</span>
               ) : (
                 s.callStack.map((frame, idx) => {
                   const active = idx === s.callStack.length - 1;
@@ -1129,13 +1123,9 @@ const QuickSortLab: React.FC = () => {
                   );
                 })
               )}
-            </div>
-            <div className="mt-1.5 text-[15px] leading-relaxed text-[#645D57]">
+              <span className="mx-1 text-[#C4BCB0]">｜</span>
               <span className="font-semibold text-[#5F6F65]">当前施工区：</span>
               <span className="font-mono font-semibold text-[#3F3A36]">start = {s.start}, end = {s.end}</span>
-              {s.callStack.length > 0 && (
-                <span className="ml-2 text-[#78716C]">（只处理该围栏内元素，围栏外暂时冻结）</span>
-              )}
             </div>
           </div>
 
