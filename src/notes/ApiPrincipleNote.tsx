@@ -414,7 +414,7 @@ ${stream
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
-            {endpointPath}
+            /v1/chat/completions
           </span>
           <span
             className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
@@ -489,6 +489,37 @@ ${stream
                 }`}
               >
                 stream: false（非流式）
+              </button>
+            </div>
+          </div>
+
+          {/* ── API 格式切换 ── */}
+          <div>
+            <div className="mb-1.5 text-sm font-bold text-[#57534E]">API 格式（协议规范）</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setApiFormat('openai')}
+                disabled={isRunning}
+                className={`rounded-xl border px-2 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  apiFormat === 'openai'
+                    ? 'border-amber-400 bg-amber-50 text-amber-900 ring-2 ring-amber-300/50'
+                    : 'border-[#E2DBD0] bg-white text-[#57534E] hover:bg-[#F8F7F4]'
+                }`}
+              >
+                OpenAI /v1/chat/completions
+              </button>
+              <button
+                type="button"
+                onClick={() => setApiFormat('anthropic')}
+                disabled={isRunning}
+                className={`rounded-xl border px-2 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  apiFormat === 'anthropic'
+                    ? 'border-amber-400 bg-amber-50 text-amber-900 ring-2 ring-amber-300/50'
+                    : 'border-[#E2DBD0] bg-white text-[#57534E] hover:bg-[#F8F7F4]'
+                }`}
+              >
+                Anthropic /v1/messages
               </button>
             </div>
           </div>
