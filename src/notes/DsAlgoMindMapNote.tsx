@@ -67,14 +67,14 @@ const linear = branchNode(
       traits: '顺序表支持随机存取但扩容或搬移成本高；链表不支持随机存取，需关注头结点、空链表和尾指针边界。两者是存储结构，不涉及排序稳定性问题。',
       code: `# 顺序表中间插入需搬移\na.insert(i, x)      # O(n)\n# 链表已知前驱 p 后插入\ns.next = p.next\np.next = s          # O(1)`
     }),
-    leaf('singly-linked', '单链表', 'structure', {
-      idea: '带头结点单链表用 L 统一边界；查找从 L.next、j=1 出发，插入从 L、j=0 找前驱。',
-      complexity: '查找/定位前驱 O(n)；已知前驱后插入 O(1)。',
-      use: '先 s.next=p.next 接住后继，再 p.next=s 完成插入。',
-      mechanism: '头结点 L 不存业务数据，却能统一“首元前插入”和“中间插入”的逻辑。按位查找从首元节点开始数；按位插入必须先找到 i-1 号前驱，再修改两次指针把新节点接入链条。',
-      complexityDetail: '按位查找：最好 O(1)，平均/最坏 O(n)，辅助空间 O(1)。按位插入：定位前驱 O(n)，改指针 O(1)，总时间 O(n)，辅助空间 O(1)。',
-      traits: '高频边界：i<1、i 超出长度、p==NULL。插入顺序必须先 `s.next=p.next` 再 `p.next=s`，否则后继链丢失。头结点可减少首元特判，是考研/实验高频点。',
-      code: `# 找前驱 p（插入第 i 位）\np, j = L, 0\nwhile p and j < i - 1:\n    p, j = p.next, j + 1\ns.next = p.next\np.next = s`,
+    leaf('singly-linked', '顺序表与单链表建表/查找/插入', 'structure', {
+      idea: '顺序表用连续内存 O(1) 随机访问；单链表尾插法保持顺序、头插法逆序；带头结点让空/非空表拥有统一入口。',
+      complexity: '顺序表随机访问 O(1)；单链表查找/定位前驱 O(n)。',
+      use: '顺序表适用频繁读下标场景；单链表适用频繁插入/删除场景。',
+      mechanism: '顺序表 SqList 用定长数组 + length 跟踪有效长度；单链表 Node 通过 data/next 串联，尾插法用 tail 保持顺序，头插法每次都插在头结点之后。按位查找从 L.next, j=1 起步；按位插入从 L, j=0 找前驱，再按 s.next=p.next → p.next=s 的顺序改指针。',
+      complexityDetail: '顺序表：随机访问 O(1)，插入删除平均 O(n)。单链表：按位查找最好 O(1)、平均/最坏 O(n)；定位前驱 O(n)，改指针 O(1)，辅助空间 O(1)。',
+      traits: '高频边界：i<1、i 超出长度、p==NULL。插入顺序必须先 s.next=p.next 再 p.next=s，否则后继链丢失。头结点可减少首元特判。',
+      code: `# 尾插法\nL = Node(); tail = L\nfor x in arr:\n    tail.next = Node(x)\n    tail = tail.next\n# 查找第 i 位\np, j = L.next, 1\nwhile j < i: p, j = p.next, j+1`,
       noteId: 'linked-list'
     }),
     leaf('doubly-circular', '双链表与循环链表', 'structure', {

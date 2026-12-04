@@ -148,12 +148,13 @@ export const NOTES: NoteMeta[] = [
   },
   {
     id: 'linked-list',
-    chapter: 'CH.08 · 单链表',
+    chapter: 'CH.08 · 线性表',
     category: '数据结构与算法',
-    title: '带头结点单链表的按位查找与指定位置插入实战',
-    summary: '单步追踪 p / j 的起点差异与两次改指针顺序：从 L.next 查找到 L 定位前驱，拆开 s.next 与 p.next 的断链重连动画。',
-    readTime: '10 min',
-    updatedAt: '2026-11-28',
+    title: '线性表的代码实现：顺序表与带头结点单链表建表、查找与插入实战',
+    summary:
+      '从顺序表 SqList 类实现出发，对比单链表的尾插法与头插法建表代码，再用三阶递进方式拆解带头结点单链表的按位查找与指定位置插入指针动画。',
+    readTime: '14 min',
+    updatedAt: '2026-12-04',
     component: LinkedListNote,
   },
   {

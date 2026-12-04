@@ -1067,6 +1067,219 @@ export const InsertElemSimulator: React.FC = () => {
   );
 };
 
+const SQ_LIST_CODE = [
+  'class SqList:',
+  '    """模拟定长顺序表（对应教材 2.2 节）"""',
+  '    def __init__(self, capacity=10):',
+  '        self.data = [None] * capacity  # 连续内存空间',
+  '        self.length = 0                 # 当前实际长度',
+  '',
+  '    def build_from_list(self, arr):',
+  '        for i, val in enumerate(arr):',
+  '            self.data[i] = val',
+  '        self.length = len(arr)',
+  '',
+  '# 创建顺序表 [10, 20, 30]',
+  'sq = SqList()',
+  'sq.build_from_list([10, 20, 30])',
+  '# sq.data = [10, 20, 30, None, None, ...]',
+  '# sq.length = 3',
+];
+
+const TAIL_INSERT_CODE = [
+  'class Node:',
+  '    """单链表结点（data 数据域 + next 指针域）"""',
+  '    def __init__(self, data=None):',
+  '        self.data = data',
+  '        self.next = None',
+  '',
+  'def create_tail(arr):',
+  '    """尾插法建表：保持与 arr 一致的元素顺序"""',
+  '    L = Node()        # 1. 创建带头结点 L',
+  '    tail = L          # 2. 尾指针初始指向头结点',
+  '    for x in arr:',
+  '        s = Node(x)   # 3. 创建新结点',
+  '        tail.next = s # 4. 挂到表尾之后',
+  '        tail = s      # 5. 更新尾指针到新结点',
+  '    return L',
+  '',
+  '# 建表结果：L -> 10 -> 20 -> 30 -> None',
+  'L = create_tail([10, 20, 30])',
+];
+
+const HEAD_INSERT_CODE = [
+  'def create_head(arr):',
+  '    """头插法建表：建出的链表顺序与 arr 相反"""',
+  '    L = Node()          # 1. 创建带头结点 L',
+  '    for x in arr:',
+  '        s = Node(x)     # 2. 创建新结点',
+  '        s.next = L.next # 3. 新结点指向原首元结点',
+  '        L.next = s      # 4. 头结点指向新结点',
+  '    return L',
+  '',
+  '# 输入 [10, 20, 30]，结果逆序',
+  '# L -> 30 -> 20 -> 10 -> None',
+  'L = create_head([10, 20, 30])',
+];
+
+const CodeBlock: React.FC<{ lines: string[]; lang?: string }> = ({ lines, lang }) => (
+  <div className="w-full overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
+    {lang && (
+      <div className="mb-2 text-sm font-semibold tracking-wider text-slate-400 uppercase">{lang}</div>
+    )}
+    {lines.map((line, index) => (
+      <div key={index} className="flex gap-3 whitespace-pre-wrap break-all">
+        <span className="w-6 shrink-0 select-none text-right text-sm text-slate-500">{index + 1}</span>
+        <span>{line || ' '}</span>
+      </div>
+    ))}
+  </div>
+);
+
+const BuildListModule: React.FC = () => {
+  const [tab, setTab] = useState<'sqlist' | 'tail' | 'head'>('sqlist');
+
+  return (
+    <section className="space-y-5">
+      <div className="flex items-center gap-2">
+        <Code2 className="h-5 w-5 text-amber-700" />
+        <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
+          第一阶：先用 Python 代码把顺序表和单链表建出来
+        </h2>
+      </div>
+      <p className="text-[15px] leading-relaxed text-[#57534E]">
+        在做按位查找和插入之前，先看三份最基础的建表代码。<strong>顺序表</strong>用一块连续内存存数据，下标直接定位；
+        <strong>单链表</strong>用结点串联，每个结点挂一个 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">next</code> 指向下一个。
+        切换 Tab 看清三种建表方式，下面的实验室都基于单链表 <strong>Node</strong> 类展开。
+      </p>
+
+      {/* Tab 切换按钮 */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setTab('sqlist')}
+          className={`rounded-lg border px-4 py-2 text-[15px] font-bold transition ${
+            tab === 'sqlist'
+              ? 'border-[#B77932] bg-amber-50 text-amber-900 shadow-sm'
+              : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Lightbulb className="h-4 w-4" />
+            顺序表 SqList 类实现
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('tail')}
+          className={`rounded-lg border px-4 py-2 text-[15px] font-bold transition ${
+            tab === 'tail'
+              ? 'border-[#B77932] bg-amber-50 text-amber-900 shadow-sm'
+              : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="h-4 w-4" />
+            单链表尾插法 create_tail
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('head')}
+          className={`rounded-lg border px-4 py-2 text-[15px] font-bold transition ${
+            tab === 'head'
+              ? 'border-[#B77932] bg-amber-50 text-amber-900 shadow-sm'
+              : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <RotateCcw className="h-4 w-4" />
+            单链表头插法 create_head
+          </span>
+        </button>
+      </div>
+
+      {/* Tab 内容 */}
+      <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-5 shadow-sm">
+        {tab === 'sqlist' && (
+          <>
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              顺序表 SqList 类实现（对应教材 2.2 节）
+            </div>
+            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
+              顺序表用一块<strong>定长连续内存</strong>存放数据，<strong>data</strong> 是容量为 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">capacity</code> 的 Python 列表，
+              <strong>length</strong> 跟踪当前有效元素个数。下标从 0 开始，随机访问任意位置只需 <strong>O(1)</strong>，但插入和删除需要移动后续元素。
+            </p>
+            <CodeBlock lines={SQ_LIST_CODE} lang="Python · 顺序表" />
+            <p className="mt-3 text-[15px] leading-relaxed text-[#645D57]">
+              <strong>顺序表的核心优势：</strong>下标即地址，读取任意位置极快。代价是<strong>定长</strong>，空间用满后扩容成本高。
+            </p>
+          </>
+        )}
+        {tab === 'tail' && (
+          <>
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              单链表尾插法 create_tail(arr) — 最常用的建表方式
+            </div>
+            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
+              <strong>尾插法</strong>保持输入顺序不变。核心是维护一个始终指向<strong>最后一个结点</strong>的 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">tail</code> 指针：
+              每插入一个新结点 <strong>s</strong>，先让 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">tail.next = s</code>，
+              再令 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">tail = s</code>。初始时 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">tail</code> 指向头结点 <strong>L</strong>，即空链表时头尾重合。
+            </p>
+            <CodeBlock lines={TAIL_INSERT_CODE} lang="Python · 尾插法" />
+            <div className="mt-3 rounded-lg border-l-4 border-blue-700 bg-[#F8F7F4] px-4 py-3 text-[15px] leading-relaxed text-[#2C2825]">
+              <strong>衔接提示：</strong>下面实验室中用到的固定链表 <code className="rounded bg-[#EAE4DA] px-1 font-mono">L → 10 → 20 → 30</code> 就是通过尾插法构建的。看懂尾插法，<code className="rounded bg-[#EAE4DA] px-1 font-mono">locate_node</code> 和 <code className="rounded bg-[#EAE4DA] px-1 font-mono">insert_elem</code> 的 p → next 指针移动就完全水到渠成了。
+            </div>
+          </>
+        )}
+        {tab === 'head' && (
+          <>
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              单链表头插法 create_head(arr) — 逆序建表，面试高频
+            </div>
+            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
+              <strong>头插法</strong>每次把新结点插在<strong>头结点 L 之后、当前首元结点之前</strong>。两步操作固定不变：
+              先让 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">s.next = L.next</code>（新结点先拉住原来的开头），
+              再让 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">L.next = s</code>（头结点指向新结点）。
+              因为每次都插在最前面，最终链表顺序与输入 <strong>相反</strong>。头插法无需记录尾指针，代码更短。
+            </p>
+            <CodeBlock lines={HEAD_INSERT_CODE} lang="Python · 头插法" />
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2.5">
+                <div className="text-sm font-bold text-amber-900">尾插法适用场景</div>
+                <div className="mt-1 text-sm leading-relaxed text-amber-900/90">需要保持输入顺序，是生产中最常用的建表方式。</div>
+              </div>
+              <div className="rounded-lg border border-[#B8D0C1] bg-[#EFF5F1] px-3 py-2.5">
+                <div className="text-sm font-bold text-[#3D5C4A]">头插法适用场景</div>
+                <div className="mt-1 text-sm leading-relaxed text-[#3D5C4A]">需要逆序建表（如多项式合并），也是面试高频考点。</div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Tab 间建表结果摘要 — 始终显示 */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#E8E2D9] bg-white p-3 text-center">
+          <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">顺序表</div>
+          <div className="mt-1 font-mono text-[15px] font-semibold text-[#2C2825]">{'[10, 20, 30]'}</div>
+          <div className="mt-0.5 text-sm text-[#8C837A]">连续内存 · O(1) 随机访问</div>
+        </div>
+        <div className="rounded-xl border border-[#E8E2D9] bg-white p-3 text-center">
+          <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">尾插法</div>
+          <div className="mt-1 font-mono text-[15px] font-semibold text-[#2C2825]">L → 10 → 20 → 30 → None</div>
+          <div className="mt-0.5 text-sm text-[#8C837A]">保持输入顺序 · 需尾指针</div>
+        </div>
+        <div className="rounded-xl border border-[#E8E2D9] bg-white p-3 text-center">
+          <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">头插法</div>
+          <div className="mt-1 font-mono text-[15px] font-semibold text-[#2C2825]">L → 30 → 20 → 10 → None</div>
+          <div className="mt-0.5 text-sm text-[#8C837A]">逆序 · 无需尾指针</div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 const PITFALLS = [
   {
     no: '01',
@@ -1105,104 +1318,59 @@ export const LinkedListNote: React.FC = () => {
       <header className="border-b border-[#E8E2D9] pb-6">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
-            CH.08 · 单链表
+            CH.08 · 线性表
           </span>
           <span className="rounded-full border border-[#E6DFD3] bg-white px-3 py-1 font-medium text-amber-800">
             数据结构与算法
           </span>
-          <span className="text-[#8C837A]">交互式笔记 · 约 10 分钟阅读</span>
+          <span className="text-[#8C837A]">交互式笔记 · 约 14 分钟阅读</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          带头结点单链表的按位查找与指定位置插入实战
+          线性表的代码实现：顺序表与带头结点单链表建表、查找与插入实战
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[#645D57]">
-          带头结点让空表与非空表、首位插入与中间插入拥有统一入口。本节把课堂 PPT 的{' '}
-          <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-base">locate_node</code> 与{' '}
-          <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-base">insert_elem</code> 拆成可单步追踪的指针动画，重点看懂{' '}
-          <strong>p / j 的起点差异</strong>与<strong>两次改指针的黄金顺序</strong>。
+          本笔记按三阶递进展开：<strong>① 顺序表与单链表建表代码</strong> →
+          <strong>② 单链表按位查找</strong> → <strong>③ 指定位置插入与断链重连动画</strong>。
+          先看懂三份基础建表代码，再进入可单步回放的实验室，把 <strong>p / j 的起始差异</strong>和<strong>两次改指针的黄金顺序</strong>一次看透。
         </p>
       </header>
 
-      <section className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              01 · 头结点不是数据结点
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              头结点 <strong>L</strong> 的 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">data</code> 为 None，它只负责站岗。第一个真实数据从左往右是 <strong>10</strong>，因此按位查找要从 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">L.next</code> 起步。
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              02 · 指针与计数器成对移动
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>p</strong> 指向结点，<strong>j</strong> 记录该结点的位序。查找时两者从 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">(L.next, 1)</code> 出发；插入找前驱时从 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">(L, 0)</code> 出发。
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 md:col-span-2">
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              03 · 单链表的链式结构
-            </div>
-            <p className="mb-4 text-[15px] leading-relaxed text-[#4A443F]">
-              每个结点由 <strong>data 数据域</strong>与 <strong>next 指针域</strong>组成。头结点 L 的 next 指向首元结点，尾结点的 next 指向 None。下面用扁平矢量图固定课堂初始结构，后续两个实验室都在这条链上推演。
-            </p>
-            <div className="overflow-x-auto rounded-xl border border-[#EFEAE1] bg-white p-4">
-              <div className="min-w-[720px]">
-                <LinkedListDiagram
-                  nodes={[
-                    { id: 'head', x: HEAD_X, y: TOP_Y, label: 'L', caption: '头结点 · None', tone: 'head' },
-                    ...BASE_VALUES.map((value, idx) => ({
-                      id: `n${value}`,
-                      x: DATA_START_X + idx * STEP_X,
-                      y: TOP_Y,
-                      label: value,
-                      caption: `第 ${idx + 1} 个结点`,
-                      tone: 'data' as NodeTone,
-                    })),
-                    {
-                      id: 'none',
-                      x: DATA_START_X + BASE_VALUES.length * STEP_X,
-                      y: TOP_Y,
-                      label: 'None',
-                      caption: '表尾标记',
-                      tone: 'none' as NodeTone,
-                    },
-                  ]}
-                  links={[
-                    { from: 'head', to: 'n10' },
-                    { from: 'n10', to: 'n20' },
-                    { from: 'n20', to: 'n30' },
-                    { from: 'n30', to: 'none' },
-                  ]}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ── 第一阶（新增）：顺序表与单链表建表代码 ── */}
+      <BuildListModule />
 
+      {/* ── 第二阶：单链表按位查找 ── */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <Sparkles className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            实验室一 · 按位查找 locate_node(L, i)
+            第二阶：单链表按位查找 locate_node(L, i)
           </h2>
         </div>
+        <p className="text-[15px] leading-relaxed text-[#57534E]">
+          现在链表 <strong>L</strong> 已经建好（尾插法，L → 10 → 20 → 30 → None）。下面用可单步回放的方式追踪
+          <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">p</code> 指针与计数器 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">j</code>
+          的同步移动，看清为什么查找从 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">L.next</code> 起步、<code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">j</code> 从 1 开始计数。
+        </p>
         <LocateNodeSimulator />
       </section>
 
+      {/* ── 第三阶：按位插入 ── */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <Sparkles className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            实验室二 · 按位插入 insert_elem(L, i, x)
+            第三阶：单链表按位插入 insert_elem(L, i, x)
           </h2>
         </div>
+        <p className="text-[15px] leading-relaxed text-[#57534E]">
+          插入需要先定位到第 <strong>i-1</strong> 个结点（前驱），再按 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">s.next = p.next</code> →
+          <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">p.next = s</code> 的固定顺序改指针。
+          测试越界用例 6 时，代码自动切换为带 <strong>空指针保护</strong>的加固版本。
+        </p>
         <InsertElemSimulator />
       </section>
 
+      {/* ── 易错点 ── */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <AlertTriangle className="h-5 w-5 text-amber-700" />
