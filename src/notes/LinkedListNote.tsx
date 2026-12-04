@@ -423,12 +423,13 @@ function LinkedListDiagram({
         const fill = pointer.danger ? '#FEE2E2' : '#FEF3C7';
         const stroke = pointer.danger ? '#DC2626' : '#C4925A';
         const text = pointer.danger ? '#B91C1C' : '#92400E';
+        const cx = target.x + NODE_W / 2;
         return (
           <g className="transition-all duration-300">
             <rect
-              x={target.x + NODE_W / 2 - 60}
+              x={cx - 65}
               y={target.y - 30}
-              width="120"
+              width="130"
               height="23"
               rx="7"
               fill={fill}
@@ -436,7 +437,7 @@ function LinkedListDiagram({
               strokeWidth="1.5"
             />
             <text
-              x={target.x + NODE_W / 2}
+              x={cx}
               y={target.y - 14}
               textAnchor="middle"
               fontSize="13"
@@ -446,7 +447,7 @@ function LinkedListDiagram({
               {pointer.label}
             </text>
             <path
-              d={`M ${target.x + NODE_W / 2} ${target.y - 7} L ${target.x + NODE_W / 2} ${target.y - 1}`}
+              d={`M ${cx} ${target.y - 7} L ${cx} ${target.y - 1}`}
               stroke={stroke}
               strokeWidth="2"
               markerEnd={`url(#${id}-${pointer.danger ? 'arrow' : 'arrow-amber'})`}

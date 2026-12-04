@@ -1706,8 +1706,8 @@ const PITFALLS = [
 
 export const GraphTraversalNote: React.FC = () => {
   return (
-    <article className="space-y-10">
-      <header className="border-b border-[#E8E2D9] pb-6">
+    <article className="space-y-12">
+      <header className="border-b border-[#E8E2D9] pb-8">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
             CH.08 · 图状结构
@@ -1728,7 +1728,7 @@ export const GraphTraversalNote: React.FC = () => {
       </header>
 
       {/* ── 第一阶：认识图与存储选型 ── */}
-      <section className="space-y-6">
+      <section className="space-y-8">
         <div className="flex items-center gap-2">
           <Lightbulb className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
@@ -1739,9 +1739,9 @@ export const GraphTraversalNote: React.FC = () => {
           先问三个问题：什么是图？图需要多大的空间？该选哪种容器？理解这些基本要素后，建图和遍历的代码才有根基。
         </p>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* 卡片 1 — 图的基本要素 */}
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6 md:p-7">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               01 · 图的基本要素
             </div>
