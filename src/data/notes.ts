@@ -4,11 +4,15 @@ import { AlgorithmIntroNote } from '../notes/AlgorithmIntroNote';
 import { ApiPrincipleNote } from '../notes/ApiPrincipleNote';
 import { BinaryTreePreorderNote } from '../notes/BinaryTreePreorderNote';
 import { BubbleSortNote } from '../notes/BubbleSortNote';
+import { DoublyCircularListNote } from '../notes/DoublyCircularListNote';
 import { DsAlgoMindMapNote } from '../notes/DsAlgoMindMapNote';
 import { FineTuneQuantNote } from '../notes/FineTuneQuantNote';
+import { GraphTraversalNote } from '../notes/GraphTraversalNote';
+import { HeapSortNote } from '../notes/HeapSortNote';
 import { InsertionSortNote } from '../notes/InsertionSortNote';
 import { LinkedListNote } from '../notes/LinkedListNote';
 import { LlmPrincipleNote } from '../notes/LlmPrincipleNote';
+import { MergeRadixSortNote } from '../notes/MergeRadixSortNote';
 import { MultimodalNote } from '../notes/MultimodalNote';
 import { PromptEngineeringNote } from '../notes/PromptEngineeringNote';
 import { QuickSortNote } from '../notes/QuickSortNote';
@@ -75,10 +79,10 @@ export const NOTES: NoteMeta[] = [
     id: 'binary-tree-preorder',
     chapter: 'CH.04 · 树与图',
     category: '数据结构与算法',
-    title: '二叉树的遍历与非递归实战（先序 / 中序 / 后序 / 层序 / 树高与深度）',
-    summary: '显式栈拆解先序、中序与后序非递归，FIFO 队列演练层序，逐层锁长求树高，栈存 (节点, 深度) 算深度；代码行同步高亮。',
+    title: '二叉树的四大遍历实战（先序 / 中序 / 后序 / 层序）',
+    summary: '同一棵 A(B(D,E),C(F,G)) 满二叉树上，显式栈拆解先序/中序/后序非递归，FIFO 队列演练层序；代码行同步高亮，附四大遍历核心规则对比。',
     readTime: '12 min',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-04',
     component: BinaryTreePreorderNote,
   },
   {
@@ -112,6 +116,37 @@ export const NOTES: NoteMeta[] = [
     component: QuickSortNote,
   },
   {
+    id: 'heap-sort',
+    chapter: 'CH.09 · 排序算法',
+    category: '数据结构与算法',
+    title: '堆排序（Heap Sort · 大根堆与下滤筛选）',
+    summary: '从完全二叉树下标映射出发，自底向上建大根堆，再交换堆顶并反复下滤；树与数组双视图实时联动，代码逐行高亮。',
+    readTime: '12 min',
+    updatedAt: '2026-12-04',
+    component: HeapSortNote,
+  },
+  {
+    id: 'merge-radix-sort',
+    chapter: 'CH.10 · 排序算法',
+    category: '数据结构与算法',
+    title: '归并排序与基数排序（分治合并与桶分配）',
+    summary: '对比二路归并的分治合并与基数排序 LSD 的分配收集：双指针合并 R1、0~9 桶队列动画，理解两种稳定排序的复杂度与适用场景。',
+    readTime: '12 min',
+    updatedAt: '2026-12-04',
+    component: MergeRadixSortNote,
+  },
+  {
+    id: 'graph-traversal',
+    chapter: 'CH.08 · 图状结构',
+    category: '数据结构与算法',
+    title: '图论基础：邻接矩阵、邻接表与 DFS / BFS 遍历',
+    summary:
+      '从 G=(V,E)、度与连通分量出发，对比邻接矩阵 O(n²) 与邻接表 O(n+e) 的存储差异，再用三栏联动实验室单步拆解 DFS 递归栈与 BFS 队列。',
+    readTime: '14 min',
+    updatedAt: '2026-12-04',
+    component: GraphTraversalNote,
+  },
+  {
     id: 'linked-list',
     chapter: 'CH.08 · 单链表',
     category: '数据结构与算法',
@@ -120,6 +155,16 @@ export const NOTES: NoteMeta[] = [
     readTime: '10 min',
     updatedAt: '2026-11-28',
     component: LinkedListNote,
+  },
+  {
+    id: 'doubly-circular-list',
+    chapter: 'CH.11 · 线性结构',
+    category: '数据结构与算法',
+    title: '双链表与循环链表（前驱后继指针与循环环路）',
+    summary: '从 prior/data/next 三域结点出发，拆解插入四步为何最后才断旧线，并对比非循环 NULL 封口与循环表 p.next == L 的双向闭环。',
+    readTime: '12 min',
+    updatedAt: '2026-12-04',
+    component: DoublyCircularListNote,
   },
   {
     id: 'llm-principle',

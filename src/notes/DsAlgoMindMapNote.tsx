@@ -77,6 +77,16 @@ const linear = branchNode(
       code: `# 找前驱 p（插入第 i 位）\np, j = L, 0\nwhile p and j < i - 1:\n    p, j = p.next, j + 1\ns.next = p.next\np.next = s`,
       noteId: 'linked-list'
     }),
+    leaf('doubly-circular', '双链表与循环链表', 'structure', {
+      idea: '双链表结点带 prior/data/next 三域，可双向遍历；循环链表把表尾 next 折回头结点 L，形成闭环。',
+      complexity: '已知结点找前驱 O(1)；按位查找 O(n)；循环表判尾条件为 p.next == L。',
+      use: '需要反向遍历、频繁删除已知结点，或首尾相接轮转的场景（LRU、播放列表、约瑟夫环）。',
+      mechanism: '双链表用 prior 和 next 双向串联，插入时先让新结点接住后继、后继回指新结点、新结点认前驱，最后才改 p.next；循环表让表尾 next 回到 L，双循环表还让 L.prior 指回表尾。',
+      complexityDetail: '按位查找 O(n)；已知前驱或结点后的插入/删除 O(1)；双循环表取表尾 O(1)。每个结点多一个指针域，空间 O(n) 但常数更大。',
+      traits: '插入四步顺序不可乱，④ p.next = s 必须最后，否则原后继地址丢失。非循环表尾 next 为 NULL，循环表永远非空，判尾要用 p.next == L。',
+      code: `# 在 p 之后插入 s\ns.next = p.next\nif p.next: p.next.prior = s\ns.prior = p\np.next = s          # 最后一步\n# 循环表判尾\nwhile p.next != L: p = p.next`,
+      noteId: 'doubly-circular-list'
+    }),
     leaf('stack', '栈（Stack）', 'structure', {
       idea: '后进先出（LIFO）的线性结构。',
       complexity: '入栈、出栈 O(1)，空间 O(n)。',
@@ -125,14 +135,14 @@ const trees = branchNode(
       code: `class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right`,
       noteId: 'binary-tree-preorder'
     }),
-    leaf('traversal', '二叉树遍历与非递归实战', 'structure', {
-      idea: '显式栈拆解先/中/后序，FIFO 队列演练层序，逐层锁长求树高。',
-      complexity: '遍历 O(n)，额外空间 O(h) 或 O(w)。',
-      use: '遍历序列、层级统计与深度标注。',
-      mechanism: '先序“根左右”、中序“左根右”、后序“左右根”可用显式栈模拟递归调用过程；层序遍历用队列按层推进。求树高可逐层统计队列宽度，求节点深度可在栈中携带深度信息。',
-      complexityDetail: '四种遍历时间均为 O(n)，每个节点访问一次。DFS 非递归辅助空间平均 O(h)，最坏 O(n)；BFS 层序辅助空间最坏 O(w)，w 为最大层宽。求高/深度同为 O(n)。',
-      traits: '非递归后序最易出错，需标记“刚访问过的右子树”。层序求高要先锁定 `size=len(queue)`。空树高度通常定义为 0，单节点为 1（注意题目约定）。',
-      code: `# 层序求树高\nheight = 0\nwhile queue:\n    for _ in range(len(queue)):\n        node = queue.popleft()\n        ...\n    height += 1`,
+    leaf('traversal', '二叉树四大遍历实战', 'structure', {
+      idea: '显式栈拆解先序/中序/后序，FIFO 队列演练层序，代码行同步高亮。',
+      complexity: '遍历 O(n)，DFS 空间 O(h)，BFS 空间 O(w)。',
+      use: '掌握四大遍历的非递归实现与本质区别。',
+      mechanism: '先序“根左右”入栈即访问并先右后左压栈；中序“左根右”沿左链入栈、出栈访问再转右；后序“左右根”需 last_visited 防止重复进入右子树；层序用队列 FIFO 逐层扩散。',
+      complexityDetail: '四种遍历时间均为 O(n)。DFS 非递归辅助空间平均 O(h)，最坏 O(n)；BFS 层序辅助空间最坏 O(w)，w 为最大层宽。',
+      traits: '先序压栈先右后左；中序出栈才访问；后序两次过栈顶；层序左侧队头出队、右侧队尾入队。空树与单节点树是高频边界。',
+      code: `# 四大遍历口诀\npre:  root-left-right\nin:   left-root-right\npost: left-right-root\nlevel: queue FIFO`,
       noteId: 'binary-tree-preorder'
     }),
     leaf('huffman', '哈夫曼树与哈夫曼编码', 'structure', {
@@ -169,7 +179,8 @@ const graph = branchNode(
       mechanism: '邻接矩阵用 `A[i][j]` 表示 i 到 j 是否有边或边权，查边快但耗空间；邻接表为每个顶点维护邻接链表/数组，只存实际存在的边，节省稀疏图空间。',
       complexityDetail: '邻接矩阵：判断边 O(1)，遍历邻居 O(V)，空间 O(V²)。邻接表：判断边 O(deg(v))，遍历全图 O(V+E)，空间 O(V+E)。',
       traits: '无向图矩阵对称，有向图不一定。边界：自环、重边、带权图。矩阵适合稠密图和快速判边；邻接表适合稀疏图和 BFS/DFS 遍历。',
-      code: `# 邻接矩阵\nA[u][v] = w\n# 邻接表\ng[u].append((v, w))\nfor v, w in g[u]: ...`
+      code: `# 邻接矩阵\nA[u][v] = w\n# 邻接表\ng[u].append((v, w))\nfor v, w in g[u]: ...`,
+      noteId: 'graph-traversal'
     }),
     leaf('graph-traverse', 'DFS 与 BFS 遍历', 'structure', {
       idea: 'DFS 深入后回溯；BFS 按层扩展。',
@@ -178,7 +189,8 @@ const graph = branchNode(
       mechanism: 'DFS 沿一条路径尽可能深入，走不通再回溯，常用栈或递归实现；BFS 从起点按距离层层扩展，使用队列保证先入先出。两者都需要 visited 防止重复访问。',
       complexityDetail: '邻接表下 DFS/BFS 时间均为 O(V+E)。辅助空间：DFS 递归栈最坏 O(V)，BFS 队列最坏 O(V)。邻接矩阵实现则为 O(V²)。',
       traits: 'BFS 在无权图中首次到达即最短层数；DFS 更适合拓扑、连通性、环检测等。边界：非连通图需对每个未访问顶点启动遍历；visited 必须及时标记。',
-      code: `# BFS\nq = deque([s]); vis[s]=1\nwhile q:\n    u = q.popleft()\n    for v in g[u]:\n        if not vis[v]: vis[v]=1; q.append(v)`
+      code: `# BFS\nq = deque([s]); vis[s]=1\nwhile q:\n    u = q.popleft()\n    for v in g[u]:\n        if not vis[v]: vis[v]=1; q.append(v)`,
+      noteId: 'graph-traversal'
     }),
     leaf('paths', '最短路径与最小生成树', 'structure', {
       idea: '路径算法优化距离，生成树以最小权值连通所有顶点。',
@@ -311,8 +323,9 @@ const sorts = branchNode(
           use: '需要稳定的最坏时间上界且原地排序。',
           mechanism: '先把数组建成大顶堆，堆顶即最大值；将堆顶与末尾交换，堆规模减一后对新堆顶下滤（heapify）恢复堆性质。重复直到堆为空，即得到升序序列。',
           complexityDetail: '建堆 O(n)，每次调整 O(log n) 共 n-1 次，总时间 O(n log n)，最好/平均/最坏同阶。原地排序辅助空间 O(1)。',
-          traits: '不稳定；原地。优点是最坏时间有保证，缺点是缓存不友好、常数较大。边界：完全二叉树下标映射 `left=2i+1`，建堆从最后非叶节点开始下滤。',
-          code: `# 大顶堆升序\nbuild_max_heap(a)\nfor end in range(n-1, 0, -1):\n    a[0], a[end] = a[end], a[0]\n    sift_down(a, 0, end)`
+          traits: '不稳定；原地。优点是最坏时间有保证，缺点是缓存不友好、常数较大。边界：1 基编号下 `left=2i`、`right=2i+1`，建堆从 `⌊n/2⌋` 开始下滤；0 基数组则左孩子为 `2i+1`。',
+          code: `# 大顶堆升序\nbuild_max_heap(a)\nfor end in range(n-1, 0, -1):\n    a[0], a[end] = a[end], a[0]\n    sift_down(a, 0, end)`,
+          noteId: 'heap-sort'
         }),
       ],
       {
@@ -338,7 +351,8 @@ const sorts = branchNode(
           mechanism: '采用分治思想：把序列从中间不断拆成两半，直到子序列长度为 1；再两两合并，在合并时按大小顺序把两个有序表归并成一个更大的有序表。',
           complexityDetail: '拆分层数 log n，每层合并总量 O(n)，因此最好/平均/最坏时间都是 O(n log n)。需要额外数组或链表指针辅助，空间 O(n)（数组版）；递归栈 O(log n)。',
           traits: '稳定；非原地（数组实现）。特别适合链表排序和外部排序。边界：合并时相等元素先取左侧以保持稳定；临时数组拷贝回原数组。',
-          code: `def merge_sort(a):\n    if len(a) <= 1: return a\n    mid = len(a)//2\n    L = merge_sort(a[:mid])\n    R = merge_sort(a[mid:])\n    return merge(L, R)  # 线性合并`
+          code: `def merge_sort(a):\n    if len(a) <= 1: return a\n    mid = len(a)//2\n    L = merge_sort(a[:mid])\n    R = merge_sort(a[mid:])\n    return merge(L, R)  # 线性合并`,
+          noteId: 'merge-radix-sort'
         }),
       ],
       {
@@ -381,7 +395,8 @@ const sorts = branchNode(
           mechanism: '从低位到高位（LSD）或高位到低位（MSD）逐位进行稳定排序，每一轮只看一个关键字位。因为每轮稳定，低位排序结果会被高位排序保留，最终整体有序。',
           complexityDetail: 'd 轮分配与收集，每轮 O(n+k)，总时间 O(d(n+k))。空间 O(n+k)。当 d 很小且固定时，接近线性时间。',
           traits: '稳定；非原地。适合位数有限的整数、定长字符串、日期等。边界：负数需要偏移或单独处理；每轮使用的子排序必须稳定。',
-          code: `exp = 1\nwhile maxv // exp > 0:\n    counting_sort_by_digit(a, exp)  # 稳定\n    exp *= 10`
+          code: `exp = 1\nwhile maxv // exp > 0:\n    counting_sort_by_digit(a, exp)  # 稳定\n    exp *= 10`,
+          noteId: 'merge-radix-sort'
         }),
       ],
       {

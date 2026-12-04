@@ -31,17 +31,17 @@ const SUBTOPICS: Subtopic[] = [
   {
     id: 'sort',
     label: '排序算法',
-    noteIds: ['insertion-sort', 'shell-sort', 'bubble-sort', 'select-sort', 'quick-sort'],
+    noteIds: ['insertion-sort', 'shell-sort', 'bubble-sort', 'select-sort', 'quick-sort', 'heap-sort', 'merge-radix-sort'],
   },
   {
     id: 'linear',
     label: '线性表',
-    noteIds: ['linked-list', 'stack-queue'],
+    noteIds: ['linked-list', 'doubly-circular-list', 'stack-queue'],
   },
   {
     id: 'tree-graph',
     label: '树与图',
-    noteIds: ['binary-tree-preorder'],
+    noteIds: ['binary-tree-preorder', 'graph-traversal'],
   },
   {
     id: 'ai-principle',

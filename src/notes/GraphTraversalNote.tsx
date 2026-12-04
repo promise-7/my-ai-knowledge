@@ -1,0 +1,1772 @@
+import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  GitBranch,
+  Layers,
+  Lightbulb,
+  List,
+  Network,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Table2,
+} from 'lucide-react';
+
+type GraphType = 'undirected' | 'directed';
+type Algorithm = 'dfs' | 'bfs';
+type StorageView = 'matrix' | 'list';
+type Phase =
+  | 'init'
+  | 'visit'
+  | 'scan'
+  | 'enter'
+  | 'skip'
+  | 'backtrack'
+  | 'pop'
+  | 'mark'
+  | 'enqueue'
+  | 'done';
+
+interface GraphData {
+  vertices: string[];
+  adjacency: number[][];
+  edges: Array<[number, number]>;
+  directed: boolean;
+}
+
+interface TraversalStep {
+  line: number;
+  phase: Phase;
+  current: number | null;
+  edge: [number, number] | null;
+  visited: boolean[];
+  stack: number[];
+  queue: number[];
+  order: number[];
+  treeEdges: Array<[number, number]>;
+  desc: string;
+}
+
+const VERTICES = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+const UNDIRECTED_EDGES: Array<[number, number]> = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 3],
+  [3, 4],
+  [2, 5],
+  [4, 5],
+];
+
+const DIRECTED_EDGES: Array<[number, number]> = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 3],
+  [3, 4],
+  [4, 5],
+  [5, 2],
+];
+
+const NODE_POS = [
+  { x: 64, y: 165 },
+  { x: 218, y: 68 },
+  { x: 218, y: 262 },
+  { x: 392, y: 165 },
+  { x: 544, y: 68 },
+  { x: 544, y: 262 },
+];
+
+const DFS_CODE = [
+  'visited = [False] * n',
+  'order = []',
+  '',
+  'def dfs(u):',
+  '    visited[u] = True',
+  '    order.append(u)',
+  '    for v in graph[u]:',
+  '        if not visited[v]:',
+  '            dfs(v)',
+  '    return',
+];
+
+const BFS_CODE = [
+  'from collections import deque',
+  'visited = [False] * n',
+  'order = []',
+  '',
+  'def bfs(s):',
+  '    q = deque([s])',
+  '    visited[s] = True',
+  '    while q:',
+  '        u = q.popleft()',
+  '        order.append(u)',
+  '        for v in graph[u]:',
+  '            if not visited[v]:',
+  '                visited[v] = True',
+  '                q.append(v)',
+];
+
+const PHASE_LABEL: Record<Phase, string> = {
+  init: '初始化',
+  visit: '访问',
+  scan: '扫描',
+  enter: '深入',
+  skip: '跳过',
+  backtrack: '回溯',
+  pop: '出队',
+  mark: '标记',
+  enqueue: '入队',
+  done: '完成',
+};
+
+function buildGraph(type: GraphType): GraphData {
+  const edges = type === 'undirected' ? UNDIRECTED_EDGES : DIRECTED_EDGES;
+  const adjacency = VERTICES.map(() => [] as number[]);
+
+  for (const [u, v] of edges) {
+    adjacency[u].push(v);
+    if (type === 'undirected') adjacency[v].push(u);
+  }
+
+  return {
+    vertices: VERTICES,
+    adjacency,
+    edges,
+    directed: type === 'directed',
+  };
+}
+
+function buildMatrix(graph: GraphData): number[][] {
+  const n = graph.vertices.length;
+  const matrix = Array.from({ length: n }, () => Array<number>(n).fill(0));
+
+  for (const [u, v] of graph.edges) {
+    matrix[u][v] = 1;
+    if (!graph.directed) matrix[v][u] = 1;
+  }
+
+  return matrix;
+}
+
+function generateDfsSteps(graph: GraphData): TraversalStep[] {
+  const steps: TraversalStep[] = [];
+  const visited = graph.vertices.map(() => false);
+  const stack: number[] = [];
+  const order: number[] = [];
+  const treeEdges: Array<[number, number]> = [];
+  const name = (index: number) => graph.vertices[index];
+
+  const push = (
+    line: number,
+    phase: Phase,
+    current: number | null,
+    edge: [number, number] | null,
+    desc: string
+  ) => {
+    steps.push({
+      line,
+      phase,
+      current,
+      edge,
+      visited: [...visited],
+      stack: [...stack],
+      queue: [],
+      order: [...order],
+      treeEdges: treeEdges.map(([a, b]) => [a, b] as [number, number]),
+      desc,
+    });
+  };
+
+  push(
+    1,
+    'init',
+    null,
+    null,
+    '初始化：visited 全为 False，递归调用栈为空。DFS 从起点出发后只做两件事——继续深入，或者无路可走时回溯。'
+  );
+
+  const walk = (u: number) => {
+    visited[u] = true;
+    stack.push(u);
+    push(
+      5,
+      'visit',
+      u,
+      null,
+      `进入 dfs(${name(u)})：目标是把 ${name(u)} 纳入已访问集合。动作：visited[${name(u)}] = True，并把 ${name(
+        u
+      )} 压入递归调用栈，栈顶就是当前正在展开的顶点。`
+    );
+
+    order.push(u);
+    push(
+      6,
+      'visit',
+      u,
+      null,
+      `记录访问顺序：order.append(${name(u)})，目前输出序列为 ${order.join(
+        ' → '
+      )}。DFS 的“访问”发生在刚进入节点时，所以这个顺序就是先序序列。`
+    );
+
+    for (const v of graph.adjacency[u]) {
+      push(
+        7,
+        'scan',
+        u,
+        [u, v],
+        `扫描 ${name(u)} 的邻接点：取到 ${name(
+          v
+        )}。目标是判断这条边走不走得通；这一步只读取邻接表，不改变 visited。`
+      );
+
+      if (!visited[v]) {
+        treeEdges.push([u, v]);
+        push(
+          9,
+          'enter',
+          u,
+          [u, v],
+          `判断 visited[${name(v)}] = False：${name(
+            v
+          )} 还没被访问，说明这是一条能通向新区域的边。动作：递归 dfs(${name(
+            v
+          )})，沿这条路一直深入，直到撞上“南墙”再回溯。`
+        );
+        walk(v);
+      } else {
+        push(
+          8,
+          'skip',
+          u,
+          [u, v],
+          `判断 visited[${name(v)}] = True：${name(
+            v
+          )} 已经访问过，再走就会绕回旧路。动作：跳过这条边，继续扫描 ${name(
+            u
+          )} 的下一个邻接点。`
+        );
+      }
+    }
+
+    stack.pop();
+    const parent = stack.length > 0 ? stack[stack.length - 1] : null;
+    if (parent !== null) {
+      push(
+        10,
+        'backtrack',
+        parent,
+        null,
+        `${name(
+          u
+        )} 的所有邻接点都扫描完了，动作：return 出栈，回溯到上一层 ${name(
+          parent
+        )}。这正是 DFS“一条路走到黑，再退回岔路口”的核心动作。`
+      );
+    } else {
+      push(
+        10,
+        'backtrack',
+        null,
+        null,
+        `${name(
+          u
+        )} 的所有邻接点都扫描完了，动作：return 出栈。此时递归栈已空，从起点可达的部分全部访问完毕。`
+      );
+    }
+  };
+
+  walk(0);
+
+  push(
+    10,
+    'done',
+    null,
+    null,
+    `DFS 结束：访问序列为 ${order.join(
+      ' → '
+    )}。递归栈的深度就是这一条深入路径的长度；每次回溯，栈顶就退回上一个岔路口。`
+  );
+
+  return steps;
+}
+
+function generateBfsSteps(graph: GraphData): TraversalStep[] {
+  const steps: TraversalStep[] = [];
+  const visited = graph.vertices.map(() => false);
+  const queue: number[] = [];
+  const order: number[] = [];
+  const treeEdges: Array<[number, number]> = [];
+  const name = (index: number) => graph.vertices[index];
+
+  const push = (
+    line: number,
+    phase: Phase,
+    current: number | null,
+    edge: [number, number] | null,
+    desc: string
+  ) => {
+    steps.push({
+      line,
+      phase,
+      current,
+      edge,
+      visited: [...visited],
+      stack: [],
+      queue: [...queue],
+      order: [...order],
+      treeEdges: treeEdges.map(([a, b]) => [a, b] as [number, number]),
+      desc,
+    });
+  };
+
+  push(
+    2,
+    'init',
+    null,
+    null,
+    '初始化：visited 全为 False，队列 q 为空。BFS 用先进先出队列保存“已经发现、但还没展开”的顶点，保证按层推进。'
+  );
+
+  queue.push(0);
+  push(
+    6,
+    'enqueue',
+    0,
+    null,
+    `把起点 ${name(0)} 放入队列：q = deque([${name(
+      0
+    )}])。它现在既是队头也是队尾，等待被展开。`
+  );
+
+  visited[0] = true;
+  push(
+    7,
+    'visit',
+    0,
+    null,
+    `立刻标记 visited[${name(
+      0
+    )}] = True。BFS 必须在“入队时”就标记，否则同一个顶点可能被多个邻居重复入队。`
+  );
+
+  while (queue.length > 0) {
+    const u = queue.shift() as number;
+    push(
+      9,
+      'pop',
+      u,
+      null,
+      `队头出队：u = q.popleft() = ${name(u)}。当前队列为 [${
+        queue.length ? queue.map(name).join(', ') : '空'
+      }]，接下来展开 ${name(u)} 的所有邻接点。`
+    );
+
+    order.push(u);
+    push(
+      10,
+      'visit',
+      u,
+      null,
+      `记录输出：order.append(${name(
+        u
+      )})，目前序列为 ${order.join(
+        ' → '
+      )}。BFS 的输出顺序就是顶点被从队列取出、真正展开的顺序。`
+    );
+
+    for (const v of graph.adjacency[u]) {
+      push(
+        11,
+        'scan',
+        u,
+        [u, v],
+        `扫描 ${name(u)} 的邻接点 ${name(
+          v
+        )}：目标是看它是否已经被发现；若没有，就把它加入下一层。`
+      );
+
+      if (!visited[v]) {
+        visited[v] = true;
+        push(
+          13,
+          'mark',
+          u,
+          [u, v],
+          `visited[${name(v)}] = False，说明 ${name(
+            v
+          )} 是新顶点。动作：先标记 visited[${name(
+            v
+          )}] = True，锁住它，防止后续邻居重复入队。`
+        );
+
+        queue.push(v);
+        treeEdges.push([u, v]);
+        push(
+          14,
+          'enqueue',
+          u,
+          [u, v],
+          `把 ${name(v)} 追加到队尾：q.append(${name(v)})，当前队列为 [${queue
+            .map(name)
+            .join(
+              ', '
+            )}]。这样它会在当前层其他顶点之后、下一层之前被处理，形成“一圈一圈向外扩散”的顺序。`
+        );
+      } else {
+        push(
+          12,
+          'skip',
+          u,
+          [u, v],
+          `visited[${name(v)}] = True，${name(
+            v
+          )} 已被发现（可能还在队列中，也可能已经出队）。动作：跳过，避免重复入队和无限循环。`
+        );
+      }
+    }
+  }
+
+  push(
+    8,
+    'done',
+    null,
+    null,
+    `队列为空，while q 结束：BFS 完成，访问序列为 ${order.join(
+      ' → '
+    )}。同一层的顶点会连续输出，所以无权图上第一次到达某个顶点时，走过的边数就是最短距离。`
+  );
+
+  return steps;
+}
+
+function generateSteps(graph: GraphData, algorithm: Algorithm): TraversalStep[] {
+  return algorithm === 'dfs' ? generateDfsSteps(graph) : generateBfsSteps(graph);
+}
+
+function edgeGeometry(fromIndex: number, toIndex: number) {
+  const from = NODE_POS[fromIndex];
+  const to = NODE_POS[toIndex];
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length;
+  const uy = dy / length;
+  const pad = 30;
+
+  return {
+    x1: from.x + ux * pad,
+    y1: from.y + uy * pad,
+    x2: to.x - ux * (pad + 2),
+    y2: to.y - uy * (pad + 2),
+  };
+}
+
+interface StatusProps {
+  graph: GraphData;
+  step: TraversalStep;
+}
+
+const TopologyCanvas: React.FC<StatusProps> = ({ graph, step }) => {
+  return (
+    <svg
+      viewBox="0 0 620 335"
+      role="img"
+      aria-label="图的拓扑结构与当前遍历状态"
+      className="w-full min-w-[520px] select-none"
+    >
+      <defs>
+        <marker id="graph-arrow-amber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M 0 0 L 7 3.5 L 0 7 z" fill="#B77932" />
+        </marker>
+        <marker id="graph-arrow-sage" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M 0 0 L 7 3.5 L 0 7 z" fill="#7FA38D" />
+        </marker>
+        <marker id="graph-arrow-gray" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M 0 0 L 7 3.5 L 0 7 z" fill="#CFC5B8" />
+        </marker>
+      </defs>
+
+      {graph.edges.map(([u, v], index) => {
+        const geometry = edgeGeometry(u, v);
+        const isTree = step.treeEdges.some(([a, b]) => a === u && b === v);
+        const isActive = Boolean(step.edge && step.edge[0] === u && step.edge[1] === v);
+        const color = isActive ? '#B77932' : isTree ? '#7FA38D' : '#CFC5B8';
+        const width = isActive ? 3.4 : isTree ? 2.8 : 1.8;
+        const marker = isActive
+          ? 'url(#graph-arrow-amber)'
+          : graph.directed
+            ? `url(#graph-arrow-${isTree ? 'sage' : 'gray'})`
+            : undefined;
+
+        return (
+          <g key={`${u}-${v}-${index}`}>
+            <line
+              x1={geometry.x1}
+              y1={geometry.y1}
+              x2={geometry.x2}
+              y2={geometry.y2}
+              stroke={color}
+              strokeWidth={width}
+              strokeLinecap="round"
+              markerEnd={marker}
+              opacity={isActive || isTree ? 1 : 0.75}
+            />
+            {isActive && (
+              <circle
+                cx={(geometry.x1 + geometry.x2) / 2}
+                cy={(geometry.y1 + geometry.y2) / 2}
+                r="4.5"
+                fill="#B77932"
+                stroke="#FDFBF7"
+                strokeWidth="1.5"
+              />
+            )}
+          </g>
+        );
+      })}
+
+      {graph.vertices.map((label, index) => {
+        const position = NODE_POS[index];
+        const isCurrent = step.current === index;
+        const isVisited = step.visited[index];
+        const orderIndex = step.order.indexOf(index);
+        const fill = isCurrent ? '#F7E6C8' : isVisited ? '#EFF5F1' : '#F3EFE8';
+        const stroke = isCurrent ? '#B77932' : isVisited ? '#7FA38D' : '#CFC5B8';
+        const textColor = isCurrent ? '#7A4E1D' : isVisited ? '#3D5C4A' : '#8C837A';
+
+        return (
+          <g key={label}>
+            {isCurrent && (
+              <circle
+                cx={position.x}
+                cy={position.y}
+                r="37"
+                fill="none"
+                stroke="#B77932"
+                strokeWidth="2"
+                strokeDasharray="5 4"
+                opacity="0.8"
+              />
+            )}
+            <circle
+              cx={position.x}
+              cy={position.y}
+              r="28"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={isCurrent ? 3 : 2}
+            />
+            <text
+              x={position.x}
+              y={position.y - 2}
+              textAnchor="middle"
+              fontSize="17"
+              fontWeight="700"
+              fill={textColor}
+            >
+              {label}
+            </text>
+            <text
+              x={position.x}
+              y={position.y + 15}
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="600"
+              fill={textColor}
+            >
+              {orderIndex >= 0 ? `#${orderIndex + 1}` : isVisited ? '已发现' : '未访问'}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+
+const MatrixView: React.FC<StatusProps> = ({ graph, step }) => {
+  const matrix = useMemo(() => buildMatrix(graph), [graph]);
+  const rowSums = matrix.map((row) => row.reduce((sum, value) => sum + value, 0));
+  const totalDegree = rowSums.reduce((sum, value) => sum + value, 0);
+  const colSums = graph.vertices.map((_, column) =>
+    matrix.reduce((sum, row) => sum + row[column], 0)
+  );
+
+  return (
+    <div>
+      <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">邻接矩阵二维表</div>
+      <p className="mt-1 text-sm leading-relaxed text-[#645D57]">
+        {graph.directed
+          ? '有向图：第 i 行之和 = 出度，第 i 列之和 = 入度；矩阵不一定对称。'
+          : '无向图：矩阵沿主对角线对称；第 i 行之和 = 第 i 列之和 = 该顶点的度。'}
+      </p>
+
+      <div className="mt-3 overflow-x-auto">
+        <table className="border-collapse text-center text-sm">
+          <thead>
+            <tr>
+              <th className="h-8 w-8 border border-[#EFEAE1] bg-[#F8F7F4] font-mono text-[#8C837A]">
+                i\j
+              </th>
+              {graph.vertices.map((label, column) => {
+                const activeColumn = Boolean(step.edge && step.edge[1] === column);
+                return (
+                  <th
+                    key={label}
+                    className={`h-8 w-8 border border-[#EFEAE1] font-bold ${
+                      activeColumn ? 'bg-amber-100 text-amber-900' : 'bg-[#F8F7F4] text-[#57534E]'
+                    }`}
+                  >
+                    {label}
+                  </th>
+                );
+              })}
+              <th className="h-8 border border-[#EFEAE1] bg-[#EFF5F1] px-1.5 font-semibold text-[#3D5C4A]">
+                Σ行
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {graph.vertices.map((rowLabel, row) => {
+              const activeRow = step.current === row;
+              return (
+                <tr key={rowLabel} className={activeRow ? 'bg-amber-50' : 'bg-white'}>
+                  <th
+                    className={`h-8 w-8 border border-[#EFEAE1] font-bold ${
+                      activeRow ? 'bg-amber-100 text-amber-900' : 'bg-[#F8F7F4] text-[#57534E]'
+                    }`}
+                  >
+                    {rowLabel}
+                  </th>
+                  {graph.vertices.map((_, column) => {
+                    const value = matrix[row][column];
+                    const activeCell = Boolean(
+                      step.edge && step.edge[0] === row && step.edge[1] === column
+                    );
+                    return (
+                      <td
+                        key={`${row}-${column}`}
+                        className={`h-8 w-8 border border-[#EFEAE1] font-mono ${
+                          activeCell
+                            ? 'bg-amber-300 font-bold text-amber-950'
+                            : value
+                              ? 'font-bold text-amber-800'
+                              : 'text-[#C8BFB2]'
+                        }`}
+                      >
+                        {value}
+                      </td>
+                    );
+                  })}
+                  <td className="h-8 border border-[#EFEAE1] bg-[#F7FBF8] font-mono font-semibold text-[#3D5C4A]">
+                    {rowSums[row]}
+                  </td>
+                </tr>
+              );
+            })}
+            <tr>
+              <th className="h-8 border border-[#EFEAE1] bg-[#EFF5F1] px-1.5 font-semibold text-[#3D5C4A]">
+                Σ列
+              </th>
+              {colSums.map((sum, column) => (
+                <td
+                  key={column}
+                  className="h-8 border border-[#EFEAE1] bg-[#F7FBF8] font-mono font-semibold text-[#3D5C4A]"
+                >
+                  {sum}
+                </td>
+              ))}
+              <td className="h-8 border border-[#EFEAE1] bg-[#EFF5F1] font-mono font-bold text-[#3D5C4A]">
+                {totalDegree}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+        琥珀色行 = 当前扫描的顶点 u；深琥珀格 = 正在检查的边 (u, v)。右下角是全部行和之和：
+        {graph.directed ? `等于边数 e = ${graph.edges.length}` : `等于 2e = ${totalDegree}，本例边数 e = ${graph.edges.length}`}。
+      </p>
+    </div>
+  );
+};
+
+const AdjacencyListView: React.FC<StatusProps> = ({ graph, step }) => {
+  return (
+    <div>
+      <div className="text-sm font-bold tracking-wider text-amber-800 uppercase">邻接表链表结构</div>
+      <p className="mt-1 text-sm leading-relaxed text-[#645D57]">
+        左侧是头结点数组，右侧是每个顶点挂出的边表链表。扫描 u 时只走它自己那条链，代价是 O(deg(u))。
+      </p>
+
+      <div className="mt-3 space-y-1.5">
+        {graph.vertices.map((label, row) => {
+          const activeRow = step.current === row;
+          return (
+            <div
+              key={label}
+              className={`flex flex-wrap items-center gap-1 rounded-lg border px-2 py-1.5 transition ${
+                activeRow ? 'border-amber-400 bg-amber-50/80' : 'border-[#E8E2D9] bg-white'
+              }`}
+            >
+              <span
+                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-sm font-bold ${
+                  step.visited[row]
+                    ? 'border-[#B8D0C1] bg-[#EFF5F1] text-[#3D5C4A]'
+                    : 'border-[#D8D0C5] bg-[#F8F7F4] text-[#57534E]'
+                }`}
+              >
+                {label}
+              </span>
+              <span className="text-[#B8AFA4]">→</span>
+
+              {graph.adjacency[row].map((neighbor) => {
+                const activeEdge = Boolean(
+                  step.edge && step.edge[0] === row && step.edge[1] === neighbor
+                );
+                return (
+                  <Fragment key={neighbor}>
+                    <span
+                      className={`inline-flex h-6 min-w-6 items-center justify-center rounded border px-1.5 text-sm font-semibold ${
+                        activeEdge
+                          ? 'border-amber-500 bg-amber-200 text-amber-950'
+                          : 'border-[#D8E4DB] bg-[#F7FBF8] text-[#3D5C4A]'
+                      }`}
+                    >
+                      {graph.vertices[neighbor]}
+                    </span>
+                    <span className="text-[#C8BFB2]">→</span>
+                  </Fragment>
+                );
+              })}
+
+              <span className="text-sm text-[#9C948B]">∧</span>
+              <span className="ml-auto rounded bg-[#F3EFE8] px-1.5 py-0.5 text-sm text-[#78716C]">
+                {graph.directed ? '出度' : '度'} {graph.adjacency[row].length}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+        琥珀色头结点 = 当前顶点 u；深琥珀边结点 = 正在检查的邻接点 v。无向图的每条边会在两个链表中各出现一次。
+      </p>
+    </div>
+  );
+};
+
+interface TrackerProps {
+  graph: GraphData;
+  step: TraversalStep;
+  algorithm: Algorithm;
+}
+
+const TrackerPanel: React.FC<TrackerProps> = ({ graph, step, algorithm }) => {
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+            {algorithm === 'dfs' ? (
+              <Layers className="h-4 w-4 text-amber-700" />
+            ) : (
+              <GitBranch className="h-4 w-4 text-emerald-700" />
+            )}
+            {algorithm === 'dfs' ? '递归调用栈 Stack' : '先进先出队列 Queue'}
+          </div>
+          <span className="rounded-md bg-[#F3EFE8] px-2 py-0.5 text-sm font-mono text-[#57534E]">
+            {algorithm === 'dfs' ? `深度 ${step.stack.length}` : `长度 ${step.queue.length}`}
+          </span>
+        </div>
+
+        {algorithm === 'dfs' ? (
+          <div className="mt-2 flex min-h-[76px] flex-col justify-end gap-1 rounded-lg border border-dashed border-[#D8D0C5] bg-white p-2">
+            {step.stack.length === 0 ? (
+              <span className="py-3 text-center text-sm text-[#9C948B]">栈空 · 等待进入起点</span>
+            ) : (
+              [...step.stack].reverse().map((vertex, index) => (
+                <div
+                  key={`${vertex}-${index}`}
+                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-sm font-semibold ${
+                    index === 0
+                      ? 'border-amber-500 bg-amber-50 text-amber-900'
+                      : 'border-[#D8E4DB] bg-[#EFF5F1] text-[#3D5C4A]'
+                  }`}
+                >
+                  <span className="font-mono">dfs({graph.vertices[vertex]})</span>
+                  <span>{index === 0 ? '栈顶 · 当前' : '等待回溯'}</span>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="mt-2 rounded-lg border border-dashed border-[#D8D0C5] bg-white p-2">
+            <div className="flex min-h-[52px] flex-wrap items-center gap-1">
+              {step.queue.length === 0 ? (
+                <span className="px-2 py-3 text-sm text-[#9C948B]">队列空 · 等待入队</span>
+              ) : (
+                step.queue.map((vertex, index) => (
+                  <Fragment key={`${vertex}-${index}`}>
+                    <span
+                      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-sm font-bold ${
+                        index === 0
+                          ? 'border-amber-500 bg-amber-50 text-amber-900'
+                          : 'border-[#D8E4DB] bg-[#EFF5F1] text-[#3D5C4A]'
+                      }`}
+                    >
+                      {graph.vertices[vertex]}
+                    </span>
+                    {index < step.queue.length - 1 && (
+                      <ArrowRight className="h-3.5 w-3.5 text-[#B8AFA4]" />
+                    )}
+                  </Fragment>
+                ))
+              )}
+            </div>
+            <div className="mt-1 flex items-center justify-between text-sm text-[#8C837A]">
+              <span>← 队头出队</span>
+              <span>入队 → 队尾</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">visited[] 布尔数组</span>
+          <span className="text-sm text-[#8C837A]">
+            {step.visited.filter(Boolean).length} / {graph.vertices.length} 已访问
+          </span>
+        </div>
+        <div className="mt-2 grid grid-cols-6 gap-1">
+          {graph.vertices.map((label, index) => (
+            <div
+              key={label}
+              className={`rounded-md border px-1 py-1 text-center ${
+                step.visited[index]
+                  ? 'border-[#B8D0C1] bg-[#EFF5F1] text-[#3D5C4A]'
+                  : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#9C948B]'
+              }`}
+            >
+              <div className="text-sm font-bold">{label}</div>
+              <div className="font-mono text-sm font-semibold">{step.visited[index] ? 'T' : 'F'}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">遍历输出序列</span>
+          <span className="text-sm font-semibold text-[#57534E]">{step.order.length} 个顶点</span>
+        </div>
+        <div className="mt-2 flex min-h-[38px] flex-wrap items-center gap-1">
+          {step.order.length === 0 ? (
+            <span className="text-sm text-[#9C948B]">等待第一个顶点被访问...</span>
+          ) : (
+            step.order.map((vertex, index) => (
+              <Fragment key={`${vertex}-${index}`}>
+                <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-[#B8D0C1] bg-[#EFF5F1] px-1.5 text-sm font-bold text-[#3D5C4A]">
+                  {graph.vertices[vertex]}
+                </span>
+                {index < step.order.length - 1 && (
+                  <ArrowRight className="h-3.5 w-3.5 text-[#B8AFA4]" />
+                )}
+              </Fragment>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CodePanel: React.FC<{ algorithm: Algorithm; activeLine: number }> = ({
+  algorithm,
+  activeLine,
+}) => {
+  const code = algorithm === 'dfs' ? DFS_CODE : BFS_CODE;
+
+  return (
+    <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+      <div className="mb-2 flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+        <Code2 className="h-4 w-4 text-amber-700" />
+        课堂 Python 代码同步高亮
+      </div>
+      <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-2 font-mono text-sm leading-relaxed text-slate-200">
+        {code.map((line, index) => {
+          const lineNumber = index + 1;
+          const isActive = lineNumber === activeLine;
+          return (
+            <div
+              key={lineNumber}
+              className={`flex w-full gap-3 border-l-[3px] px-3 py-0.5 whitespace-pre transition-colors ${
+                isActive ? 'border-sky-400 bg-sky-500/25 text-white' : 'border-transparent'
+              }`}
+            >
+              <span className="w-5 shrink-0 select-none text-right text-xs text-slate-500">
+                {lineNumber}
+              </span>
+              <span>{line || ' '}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+        {algorithm === 'dfs'
+          ? 'DFS 用递归函数隐式维护调用栈：进入时压栈，邻接点穷尽后 return 出栈。'
+          : 'BFS 用 deque 维护队列：入队时立刻标记 visited，出队时记录输出并展开邻居。'}
+      </p>
+    </div>
+  );
+};
+
+const MATRIX_X = 96;
+const MATRIX_Y = 86;
+const MATRIX_CELL = 38;
+const HEAD_X = 540;
+const CHAIN_X = 620;
+const ROW_Y = 78;
+const ROW_H = 46;
+
+const StorageStructureDiagram: React.FC = () => {
+  const graph = useMemo(() => buildGraph('undirected'), []);
+  const matrix = useMemo(() => buildMatrix(graph), [graph]);
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        viewBox="0 0 980 385"
+        role="img"
+        aria-label="邻接矩阵与邻接表结构图解"
+        className="w-full min-w-[880px]"
+      >
+        <defs>
+          <marker id="struct-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M 0 0 L 7 3.5 L 0 7 z" fill="#A89E92" />
+          </marker>
+        </defs>
+
+        <text x="40" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
+          ① 邻接矩阵（数组实现）
+        </text>
+        <text x="40" y="51" fontSize="13" fill="#78716C">
+          空间 O(n²) · 稠密图首选 · 判断 (u, v) 是否有边只需 O(1)
+        </text>
+
+        {graph.vertices.map((_, column) => (
+          <text
+            key={`col-${column}`}
+            x={MATRIX_X + column * MATRIX_CELL + MATRIX_CELL / 2 - 2}
+            y={MATRIX_Y - 12}
+            textAnchor="middle"
+            fontSize="14"
+            fontWeight="700"
+            fill="#57534E"
+          >
+            {graph.vertices[column]}
+          </text>
+        ))}
+        {graph.vertices.map((label, row) => (
+          <text
+            key={`row-${row}`}
+            x={MATRIX_X - 18}
+            y={MATRIX_Y + row * MATRIX_CELL + MATRIX_CELL / 2 + 4}
+            textAnchor="middle"
+            fontSize="14"
+            fontWeight="700"
+            fill="#57534E"
+          >
+            {label}
+          </text>
+        ))}
+        <text
+          x={MATRIX_X - 18}
+          y={MATRIX_Y - 12}
+          textAnchor="middle"
+          fontSize="12"
+          fill="#A89E92"
+        >
+          i\j
+        </text>
+
+        {graph.vertices.map((_, row) =>
+          graph.vertices.map((__, column) => {
+            const value = matrix[row][column];
+            return (
+              <g key={`${row}-${column}`}>
+                <rect
+                  x={MATRIX_X + column * MATRIX_CELL}
+                  y={MATRIX_Y + row * MATRIX_CELL}
+                  width={MATRIX_CELL - 4}
+                  height={MATRIX_CELL - 4}
+                  rx="4"
+                  fill={value ? '#FAF1E6' : '#FFFFFF'}
+                  stroke={value ? '#E3C6A4' : '#EFEAE1'}
+                  strokeWidth="1"
+                />
+                <text
+                  x={MATRIX_X + column * MATRIX_CELL + (MATRIX_CELL - 4) / 2}
+                  y={MATRIX_Y + row * MATRIX_CELL + MATRIX_CELL / 2 + 3}
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontWeight={value ? '700' : '500'}
+                  fill={value ? '#8A5A22' : '#C8BFB2'}
+                >
+                  {value}
+                </text>
+              </g>
+            );
+          })
+        )}
+
+        <text x="40" y="334" fontSize="13" fill="#645D57">
+          无向图矩阵一定对称：A[i][j] = A[j][i]
+        </text>
+        <text x="40" y="356" fontSize="13" fill="#645D57">
+          有向图：第 i 行之和 = 出度，第 i 列之和 = 入度
+        </text>
+
+        <text x="520" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
+          ② 邻接表（头结点数组 + 边表链表）
+        </text>
+        <text x="520" y="51" fontSize="13" fill="#78716C">
+          空间 O(n + e) · 稀疏图首选 · 找某顶点的全部邻接点极快
+        </text>
+
+        {graph.vertices.map((label, row) => {
+          const y = ROW_Y + row * ROW_H;
+          return (
+            <g key={`chain-${row}`}>
+              <rect
+                x={HEAD_X}
+                y={y}
+                width="56"
+                height="30"
+                rx="7"
+                fill="#EFF5F1"
+                stroke="#B8D0C1"
+                strokeWidth="1.4"
+              />
+              <text
+                x={HEAD_X + 28}
+                y={y + 20}
+                textAnchor="middle"
+                fontSize="14"
+                fontWeight="700"
+                fill="#243B2E"
+              >
+                {label}
+              </text>
+              <line
+                x1={HEAD_X + 56}
+                y1={y + 15}
+                x2={CHAIN_X - 8}
+                y2={y + 15}
+                stroke="#A89E92"
+                strokeWidth="1.5"
+                markerEnd="url(#struct-arrow)"
+              />
+
+              {graph.adjacency[row].map((neighbor, index) => {
+                const x = CHAIN_X + index * 64;
+                return (
+                  <g key={neighbor}>
+                    <rect
+                      x={x}
+                      y={y + 1}
+                      width="48"
+                      height="28"
+                      rx="6"
+                      fill="#FFFCF7"
+                      stroke="#D8D0C5"
+                      strokeWidth="1.2"
+                    />
+                    <text
+                      x={x + 24}
+                      y={y + 20}
+                      textAnchor="middle"
+                      fontSize="14"
+                      fontWeight="700"
+                      fill="#4A443F"
+                    >
+                      {graph.vertices[neighbor]}
+                    </text>
+                    <line
+                      x1={x + 48}
+                      y1={y + 15}
+                      x2={x + 62}
+                      y2={y + 15}
+                      stroke="#B8AFA4"
+                      strokeWidth="1.4"
+                      markerEnd="url(#struct-arrow)"
+                    />
+                  </g>
+                );
+              })}
+
+              <text
+                x={CHAIN_X + graph.adjacency[row].length * 64 + 2}
+                y={y + 20}
+                fontSize="14"
+                fontWeight="700"
+                fill="#A89E92"
+              >
+                ∧
+              </text>
+            </g>
+          );
+        })}
+
+        <text x="520" y="356" fontSize="13" fill="#645D57">
+          无向图每条边会存两次；有向图只存出边，链长就是出度
+        </text>
+      </svg>
+    </div>
+  );
+};
+
+export const GraphTraversalSimulator: React.FC = () => {
+  const [graphType, setGraphType] = useState<GraphType>('undirected');
+  const [algorithm, setAlgorithm] = useState<Algorithm>('dfs');
+  const [storageView, setStorageView] = useState<StorageView>('matrix');
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const runRef = useRef(0);
+
+  const graph = useMemo(() => buildGraph(graphType), [graphType]);
+  const steps = useMemo(() => generateSteps(graph, algorithm), [graph, algorithm]);
+  const step = steps[Math.min(currentStep, steps.length - 1)] ?? steps[0];
+
+  const stopPlay = useCallback(() => {
+    runRef.current += 1;
+    setIsPlaying(false);
+  }, []);
+
+  const nextStep = useCallback(() => {
+    stopPlay();
+    setCurrentStep((previous) => Math.min(previous + 1, steps.length - 1));
+  }, [stopPlay, steps.length]);
+
+  const previousStep = useCallback(() => {
+    stopPlay();
+    setCurrentStep((previous) => Math.max(previous - 1, 0));
+  }, [stopPlay]);
+
+  const resetStep = useCallback(() => {
+    stopPlay();
+    setCurrentStep(0);
+  }, [stopPlay]);
+
+  const togglePlay = useCallback(() => {
+    runRef.current += 1;
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (currentStep >= steps.length - 1) setCurrentStep(0);
+    setIsPlaying(true);
+  }, [currentStep, isPlaying, steps.length]);
+
+  const switchGraph = (type: GraphType) => {
+    runRef.current += 1;
+    setIsPlaying(false);
+    setGraphType(type);
+    setCurrentStep(0);
+  };
+
+  const switchAlgorithm = (next: Algorithm) => {
+    runRef.current += 1;
+    setIsPlaying(false);
+    setAlgorithm(next);
+    setCurrentStep(0);
+  };
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const runId = runRef.current;
+    const timer = window.setInterval(() => {
+      if (runId !== runRef.current) return;
+      setCurrentStep((previous) => Math.min(previous + 1, steps.length - 1));
+    }, 820);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, steps.length]);
+
+  useEffect(() => {
+    if (isPlaying && currentStep >= steps.length - 1) setIsPlaying(false);
+  }, [currentStep, isPlaying, steps.length]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        nextStep();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        previousStep();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [nextStep, previousStep]);
+
+  const currentLabel = step.current === null ? '—' : graph.vertices[step.current];
+  const edgeLabel = step.edge
+    ? `${graph.vertices[step.edge[0]]} ${graph.directed ? '→' : '—'} ${graph.vertices[step.edge[1]]}`
+    : '—';
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 shadow-sm">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+          <div>
+            <h3 className="text-base font-bold text-[#2C2825]">图存储与 DFS / BFS 遍历交互实验室</h3>
+            <p className="mt-1 text-[15px] leading-relaxed text-[#645D57]">
+              同一张图，切换两种存储视角与两种遍历策略；左中右三栏同步高亮，看清“当前顶点、扫描行、栈 / 队列”如何一一对应。
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
+              步骤 {currentStep} / {steps.length - 1}
+            </span>
+            <span className="rounded-md bg-amber-50 px-2.5 py-1 font-mono text-sm font-semibold text-amber-800">
+              u = {currentLabel}
+            </span>
+            <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-sm font-semibold text-emerald-800">
+              边 = {edgeLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+            <div className="mb-2 flex items-center gap-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              <Network className="h-4 w-4" />
+              图类型
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => switchGraph('undirected')}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  graphType === 'undirected'
+                    ? 'border-[#6B8E78] bg-[#6B8E78] text-white shadow-sm'
+                    : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                无向图示例
+              </button>
+              <button
+                type="button"
+                onClick={() => switchGraph('directed')}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  graphType === 'directed'
+                    ? 'border-[#6B8E78] bg-[#6B8E78] text-white shadow-sm'
+                    : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                有向图示例
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+              {graphType === 'undirected'
+                ? '无向边没有箭头：A—B 与 B—A 是同一条边，矩阵对称，邻接表每条边存两次。'
+                : '有向边带箭头：A→B 不代表 B→A，矩阵不一定对称，邻接表只保存出边。'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+            <div className="mb-2 flex items-center gap-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              <GitBranch className="h-4 w-4" />
+              遍历算法
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => switchAlgorithm('dfs')}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  algorithm === 'dfs'
+                    ? 'border-[#B77932] bg-[#B77932] text-white shadow-sm'
+                    : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                DFS 深度优先遍历
+              </button>
+              <button
+                type="button"
+                onClick={() => switchAlgorithm('bfs')}
+                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  algorithm === 'bfs'
+                    ? 'border-[#B77932] bg-[#B77932] text-white shadow-sm'
+                    : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                BFS 广度优先遍历
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+              {algorithm === 'dfs'
+                ? 'DFS 沿一条路深入，撞墙后回溯；右侧追踪递归调用栈。'
+                : 'BFS 按层向外扩散；右侧追踪先进先出队列。'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#EFEAE1] pt-3">
+          <button
+            type="button"
+            onClick={previousStep}
+            disabled={currentStep === 0}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFE8] px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#E7E0D5] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            上一步
+          </button>
+          <button
+            type="button"
+            onClick={togglePlay}
+            className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+          >
+            {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {isPlaying ? '暂停' : '自动播放'}
+          </button>
+          <button
+            type="button"
+            onClick={nextStep}
+            disabled={currentStep === steps.length - 1}
+            className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            下一步
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={resetStep}
+            className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8]"
+            title="重置到第 0 步"
+          >
+            <RotateCcw className="h-4 w-4" />
+            重置
+          </button>
+          <span className="ml-auto hidden text-sm text-[#8C837A] sm:inline">
+            支持键盘 ← / → 单步控制
+          </span>
+        </div>
+      </div>
+
+      <div
+        className={`flex min-h-[54px] items-center gap-3 rounded-lg border-l-4 px-4 py-3 text-[15px] leading-relaxed text-[#2C2825] ${
+          step.phase === 'done'
+            ? 'border-emerald-700 bg-emerald-50/70'
+            : step.phase === 'skip'
+              ? 'border-[#B8AFA4] bg-[#F8F7F4]'
+              : 'border-amber-600 bg-[#FDFBF7]'
+        }`}
+      >
+        <span className="shrink-0 rounded-md bg-[#2C2825] px-2 py-0.5 text-sm font-semibold text-white">
+          {PHASE_LABEL[step.phase]}
+        </span>
+        <span>{step.desc}</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm xl:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEAE1] pb-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+              <Network className="h-4 w-4 text-amber-700" />
+              交互式 SVG 拓扑图画布
+            </div>
+            <span className="rounded-md bg-[#F3EFE8] px-2 py-0.5 font-mono text-sm text-[#57534E]">
+              {graph.directed ? '有向图' : '无向图'} · {graph.vertices.length} 顶点 / {graph.edges.length} 边
+            </span>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-[#EFEAE1] bg-[#FAF8F5] p-2">
+            <TopologyCanvas graph={graph} step={step} />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-[#FDFBF7] px-2.5 py-1 text-sm text-[#57534E]">
+              <span className="h-2.5 w-2.5 rounded-full border border-[#CFC5B8] bg-[#F3EFE8]" />
+              未访问
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-sm text-amber-900">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#F7E6C8]" />
+              当前访问
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8D0C1] bg-[#EFF5F1] px-2.5 py-1 text-sm text-[#3D5C4A]">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#7FA38D]" />
+              已访问
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-2.5 py-1 text-sm text-[#8A5A22]">
+              <span className="h-0.5 w-4 rounded bg-[#B77932]" />
+              当前探索边
+            </span>
+          </div>
+
+          <div className="rounded-lg bg-[#F8F7F4] px-3 py-2.5 text-sm leading-relaxed text-[#57534E]">
+            {graph.directed
+              ? '箭头方向就是边的方向：扫描 u 时只沿着 u 的出边前进；因此同样的顶点集合，从 A 出发不一定能回到 A。'
+              : '无向边可以双向通行：扫描 u 时，邻接表里会同时出现两个方向的邻居；回到来路时靠 visited 跳过。'}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm xl:col-span-3">
+          <div className="flex flex-col gap-2 border-b border-[#EFEAE1] pb-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+              <Table2 className="h-4 w-4 text-amber-700" />
+              存储结构实时映射
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setStorageView('matrix')}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-sm font-semibold transition ${
+                  storageView === 'matrix'
+                    ? 'border-[#B77932] bg-amber-50 text-amber-900'
+                    : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                <Table2 className="h-3.5 w-3.5" />
+                邻接矩阵二维表
+              </button>
+              <button
+                type="button"
+                onClick={() => setStorageView('list')}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-sm font-semibold transition ${
+                  storageView === 'list'
+                    ? 'border-[#B77932] bg-amber-50 text-amber-900'
+                    : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                邻接表链表结构
+              </button>
+            </div>
+          </div>
+
+          {storageView === 'matrix' ? (
+            <MatrixView graph={graph} step={step} />
+          ) : (
+            <AdjacencyListView graph={graph} step={step} />
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3 xl:col-span-4">
+          <div className="rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
+              <Layers className="h-4 w-4 text-amber-700" />
+              辅助数据结构实时追踪器
+            </div>
+            <div className="mt-3">
+              <TrackerPanel graph={graph} step={step} algorithm={algorithm} />
+            </div>
+          </div>
+
+          <CodePanel algorithm={algorithm} activeLine={step.line} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const COMPARISON_ROWS = [
+  {
+    item: '存储空间',
+    matrix: 'O(n²)：无论实际有多少条边，都要准备 n×n 个格子。',
+    list: 'O(n + e)：只保存顶点表与真实存在的边结点。',
+  },
+  {
+    item: '判断 (u, v) 是否有边',
+    matrix: 'O(1)：直接读 A[u][v]。',
+    list: 'O(deg(u))：沿 u 的边表链表逐个数。',
+  },
+  {
+    item: '枚举 u 的所有邻接点',
+    matrix: 'O(n)：必须扫完整行，即使只有少数 1。',
+    list: 'O(deg(u))：链有多长就扫多长。',
+  },
+  {
+    item: '遍历整张图',
+    matrix: 'O(n²)：每个顶点都要扫一行。',
+    list: 'O(n + e)：每条边只被检查常数次。',
+  },
+  {
+    item: '适用图型',
+    matrix: '稠密图（e 接近 n²），或需要频繁判边。',
+    list: '稀疏图（e 远小于 n²），或需要频繁枚举邻居。',
+  },
+  {
+    item: '无向图对称性',
+    matrix: '一定对称：A[i][j] = A[j][i]。',
+    list: '同一条边在两端各存一次。',
+  },
+  {
+    item: '有向图度数',
+    matrix: '第 i 行之和 = 出度；第 i 列之和 = 入度。',
+    list: '第 i 条链的长度 = 出度；入度需额外统计。',
+  },
+  {
+    item: '带权图（网）',
+    matrix: '格子存权值；无边常用 ∞ 或 0 表示。',
+    list: '边结点存 (邻接点, 权值) 二元组。',
+  },
+];
+
+const PITFALLS = [
+  {
+    title: 'visited 标记时机放错',
+    body: 'DFS 在“进入节点”时标记，BFS 必须在“入队时”标记。若 BFS 等到出队才标记，同一个顶点会被多个邻居重复入队，队列膨胀甚至死循环。',
+  },
+  {
+    title: '有向图行和、列和混用',
+    body: '邻接矩阵 A[i][j] 表示 i→j，所以第 i 行之和是出度，第 i 列之和才是入度。写反了会把“能出去多少条路”和“有多少条路进来”完全颠倒。',
+  },
+  {
+    title: '以为无向图邻接表也只存一次',
+    body: '无向图的 A—B 既可以从 A 走到 B，也可以从 B 走到 A，因此邻接表里 A 的链有 B、B 的链有 A，同一条边存两次；空间仍是 O(n + e)。',
+  },
+  {
+    title: '非连通图只从一个起点跑',
+    body: '一次 DFS / BFS 只能访问起点所在的连通分量。完整遍历必须在外层再套一层循环：对每个仍未访问的顶点重新启动一次遍历。',
+  },
+];
+
+export const GraphTraversalNote: React.FC = () => {
+  return (
+    <article className="space-y-10">
+      <header className="border-b border-[#E8E2D9] pb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-[#EFEAE1] px-3 py-1 font-medium text-[#57534E]">
+            CH.08 · 图状结构
+          </span>
+          <span className="rounded-full border border-[#E6DFD3] bg-white px-3 py-1 font-medium text-amber-800">
+            数据结构与算法
+          </span>
+          <span className="text-[#8C837A]">交互式笔记 · 约 14 分钟阅读</span>
+        </div>
+        <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
+          图论基础：邻接矩阵、邻接表与 DFS / BFS 遍历
+        </h1>
+        <p className="mt-3 text-base leading-relaxed text-[#645D57]">
+          图把“多对多”的关系装进 <strong>G = (V, E)</strong>：顶点是对象，边是联系。本笔记先用一张图讲清度、连通与带权，再把同一张图放进
+          <strong>邻接矩阵</strong>与<strong>邻接表</strong>两种容器，最后用可单步回放的实验室，把
+          <strong>DFS 的递归栈</strong>和<strong>BFS 的队列</strong>一次看透。
+        </p>
+      </header>
+
+      <section className="space-y-5">
+        <div className="flex items-center gap-2">
+          <Lightbulb className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
+            核心概念精讲：一张图，两个容器，两种走法
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              01 · 图的基本要素
+            </div>
+            <div className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
+              <p>
+                <strong>图 G = (V, E)</strong> 由顶点集 V 和边集 E 组成。边没有方向叫
+                <strong>无向图</strong>，边带箭头叫<strong>有向图</strong>；边可以重复、可以指向自己（自环），顶点也可以孤立存在。
+              </p>
+              <p>
+                <strong>度</strong>是与该顶点相连的边数；有向图进一步分成<strong>入度</strong>（指向它的边数）和
+                <strong>出度</strong>（从它出发的边数）。握手定理给出：<strong>无向图总度数 = 2e</strong>，因为每条边给两个端点各贡献 1 度。
+              </p>
+              <p>
+                <strong>连通分量</strong>是无向图中“任意两点可互相到达”的极大子图；<strong>强连通分量</strong>是有向图中“任意两点可双向到达”的极大子图。非连通图会包含多个连通分量。
+              </p>
+              <p>
+                边带数值时叫<strong>带权图（网）</strong>，权可以表示距离、费用、时间或容量；此时“边”不只是一条通路，还携带了代价信息。
+              </p>
+            </div>
+            <div className="mt-3 rounded-xl border border-[#E6DFD3] bg-white px-4 py-3 font-mono text-[15px] leading-relaxed text-[#57534E]">
+              <div>G = (V, E)</div>
+              <div>Σ deg(v) = 2e</div>
+              <div>Σ 入度 = Σ 出度 = e</div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              02 · 两大存储结构对比
+            </div>
+            <div className="space-y-3 text-[15px] leading-relaxed text-[#4A443F]">
+              <p>
+                <strong>邻接矩阵（数组实现）</strong>：用 n×n 二维数组 A 记录边，A[i][j] = 1 表示 i→j 有边。空间
+                <strong>O(n²)</strong>，适合<strong>稠密图</strong>。无向图矩阵一定<strong>对称</strong>；有向图第 i 行之和为
+                <strong>出度</strong>、第 i 列之和为<strong>入度</strong>。
+              </p>
+              <p>
+                <strong>邻接表（头结点数组 + 边表链表）</strong>：为每个顶点挂一条边表链表，只存实际存在的边。空间
+                <strong>O(n + e)</strong>，适合<strong>稀疏图</strong>；找某顶点的所有邻接点极快，代价是判断任意两点是否相邻要扫链。
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2">
+                  <div className="text-sm font-bold text-amber-900">矩阵的强项</div>
+                  <div className="mt-1 text-sm leading-relaxed text-amber-900/90">
+                    判边 O(1)，行 / 列天然对应出度 / 入度，适合 Floyd 等需要频繁查边的算法。
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#B8D0C1] bg-[#EFF5F1] px-3 py-2">
+                  <div className="text-sm font-bold text-[#3D5C4A]">邻接表的强项</div>
+                  <div className="mt-1 text-sm leading-relaxed text-[#3D5C4A]">
+                    只存真实边，遍历邻居 O(deg(u))，是 DFS / BFS 与稀疏图算法的默认选择。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              03 · DFS 与 BFS 的核心区别
+            </div>
+            <div className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
+              <p>
+                <strong>DFS（深度优先）</strong>像走迷宫：选一条路一直深入，撞到南墙再回溯到上一个岔路口。它基于
+                <strong>递归 / 栈</strong>，天然适合连通性判断、拓扑排序、环检测与回溯类搜索。
+              </p>
+              <p>
+                <strong>BFS（广度优先）</strong>像水波纹：从起点一圈一圈向外扩散，先发现的顶点先展开。它基于
+                <strong>队列 Queue</strong>，在无权图上第一次到达某个顶点时，走过的边数就是<strong>最短距离</strong>。
+              </p>
+              <p>
+                两者都必须维护 <strong>visited[]</strong> 布尔数组防止死循环；关键差异在标记时机：<strong>DFS 进入节点时标记</strong>，
+                <strong>BFS 入队时立即标记</strong>。
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              04 · 复杂度与选型结论
+            </div>
+            <div className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
+              <p>
+                设顶点数为 n、边数为 e。邻接表上 DFS / BFS 的时间都是 <strong>O(n + e)</strong>，辅助空间
+                <strong>O(n)</strong>；邻接矩阵上则要扫完整行，时间退化为 <strong>O(n²)</strong>。
+              </p>
+              <p>
+                <strong>稠密图（e ≈ n²）选矩阵</strong>，判边快、实现简单；<strong>稀疏图（e ≪ n²）选邻接表</strong>，省空间且遍历邻居快。
+                选择存储结构时，先问“图有多稠密、最常做的操作是判边还是枚举邻居”。
+              </p>
+              <p>
+                非连通图必须在外层再套一个循环，对每个仍未访问的顶点重新启动遍历；否则一次 DFS / BFS 只能覆盖起点所在的连通分量。
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Table2 className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
+            结构图解：同一张无向图，两种存法
+          </h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+          <StorageStructureDiagram />
+          <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
+            左图把“谁和谁相邻”摊成二维表，右图把每一行压成一条链表。两者记录的是同一组关系，只是用
+            <strong>空间换判边速度</strong>，或用<strong>链表省空间</strong>。
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <GitBranch className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">一张表看懂矩阵 vs 邻接表</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-[15px] leading-relaxed text-[#4A443F]">
+              <thead>
+                <tr className="border-b-2 border-[#E6DFD3] text-left">
+                  <th className="py-2 pr-4 font-bold text-[#2C2825]">对比维度</th>
+                  <th className="py-2 pr-4 font-bold text-[#2C2825]">邻接矩阵</th>
+                  <th className="py-2 font-bold text-[#2C2825]">邻接表</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.item} className="border-b border-[#EFEAE1] align-top">
+                    <td className="py-2.5 pr-4 font-bold text-amber-800">{row.item}</td>
+                    <td className="py-2.5 pr-4">{row.matrix}</td>
+                    <td className="py-2.5">{row.list}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Sparkles className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
+            图存储与 DFS / BFS 遍历交互实验室
+          </h2>
+        </div>
+        <p className="text-[15px] leading-relaxed text-[#57534E]">
+          默认从顶点 <strong>A</strong> 出发。切换图类型或算法会重新生成步骤；单步时重点观察左图当前顶点、中间存储高亮位置、右侧栈 / 队列三者如何同步变化。
+        </p>
+        <GraphTraversalSimulator />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <AlertTriangle className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">四个常见误区</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {PITFALLS.map((item) => (
+            <div key={item.title} className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+              <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+                {item.title}
+              </div>
+              <p className="text-[15px] leading-relaxed text-[#4A443F]">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
+          <Check className="h-5 w-5 text-amber-700" />
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">一句口诀收尾</h2>
+        </div>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">图论速记</div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">
+            <strong>矩阵看行列出入度，邻接表顺链找邻居；DFS 栈里走到黑，BFS 队列一圈圈。</strong>
+            存储结构决定“查边快还是遍历邻居快”，遍历策略决定“先深入还是先铺开”；两者都离不开
+            <strong>visited[]</strong> 这把防循环的锁。
+          </p>
+        </div>
+      </section>
+    </article>
+  );
+};
+
+export default GraphTraversalNote;
+
