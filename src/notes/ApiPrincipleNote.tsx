@@ -110,7 +110,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 
 export const ApiRequestLab: React.FC = () => {
   const [model, setModel] = useState<ModelId>('deepseek-v4-flash');
-  const [apiFormat] = useState<ApiFormat>('openai');
+  const [apiFormat, setApiFormat] = useState<ApiFormat>('openai');
   const [stream, setStream] = useState<boolean>(true);
   const [question, setQuestion] = useState<string>('云端 GPU 是如何把大模型推理结果传回本地的？');
   const [tab, setTab] = useState<CodeTab>('json');
@@ -147,6 +147,8 @@ export const ApiRequestLab: React.FC = () => {
       max_tokens: 2048,
     };
   }, [model, effectiveQuestion, stream, apiFormat]);
+
+  const endpointPath = apiFormat === 'openai' ? '/v1/chat/completions' : '/v1/messages';
 
   const prettyBody = useMemo(() => JSON.stringify(bodyObject, null, 2), [bodyObject]);
 
@@ -414,7 +416,7 @@ ${stream
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
-            /v1/chat/completions
+            {endpointPath}
           </span>
           <span
             className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
@@ -604,7 +606,7 @@ ${stream
                 tab === 'sdk' ? 'bg-[#2C2825] text-[#FAF8F5]' : 'bg-[#F3EFE8] text-[#57534E] hover:bg-[#E7E0D5]'
               }`}
             >
-              openai SDK
+              {apiFormat === 'openai' ? 'openai SDK' : 'anthropic SDK'}
             </button>
           </div>
 
@@ -617,8 +619,7 @@ ${stream
               <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
               观察要点
             </div>
-            <strong>stream</strong> 开关不仅改变请求体中的 <strong>stream</strong> 字段，也决定 Python 走{' '}
-            <strong>iter_lines()</strong> 逐行读取还是 <strong>resp.json()</strong> 一次性解析。
+            <strong>stream</strong> 开关与<strong>API 格式</strong>共同决定请求体结构；切换至 Anthropic 格式时可对比 <strong>system</strong> 字段独立与 <strong>thinking</strong> 块的差异。
           </div>
         </div>
 
@@ -686,7 +687,13 @@ ${stream
           <div className="flex min-h-[86px] flex-col rounded-xl border border-[#EFEAE1] bg-[#F8F7F4] p-3">
             <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-[#78716C]">
               <Sparkles className="h-3 w-3 text-amber-600" />
-              {stream ? 'SSE 流式响应 (choices[0].delta)' : '完整响应 (choices[0].message)'}
+              {apiFormat === 'openai'
+                ? stream
+                  ? 'SSE 流式响应 (choices[0].delta)'
+                  : '完整响应 (choices[0].message)'
+                : stream
+                  ? 'SSE 流式响应 (content_block_delta.text)'
+                  : '完整响应 (content[0].text)'}
             </div>
             {phase === 'error' ? (
               <div className="text-sm leading-relaxed text-rose-700">
@@ -758,7 +765,7 @@ export const ApiPrincipleNote: React.FC = () => {
           <span className="rounded-full border border-[#E6DFD3] bg-white px-3 py-1 font-medium text-amber-800">
             AI原理
           </span>
-          <span className="text-[#8C837A]">交互式笔记 · 约 9 分钟阅读</span>
+          <span className="text-[#8C837A]">交互式笔记 · 约 12 分钟阅读</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
           API 接口协议：本地程序如何远程调用云端算力
@@ -1049,14 +1056,17 @@ export const ApiPrincipleNote: React.FC = () => {
         </div>
       </section>
 
-      {/* 下半部分：OpenAI 兼容 API 请求构造与流式调试台 */}
+      {/* 下半部分：API 请求构造与流式调试台 */}
       <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <Sparkles className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            OpenAI 兼容 API 请求构造与流式调试台
+            API 请求构造与流式调试台
           </h2>
         </div>
+        <p className="text-[15px] leading-relaxed text-[#57534E]">
+          下面你可以在 <strong>OpenAI</strong> 与 <strong>Anthropic</strong> 两种接口格式之间切换，观察请求体构造方式、鉴权头与响应字段的差异。
+        </p>
         <ApiRequestLab />
       </section>
     </article>
