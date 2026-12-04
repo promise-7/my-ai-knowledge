@@ -393,30 +393,155 @@ const AGENT_ENTRIES: Entry[] = [
     tech: ['多 API 统一调度', '本地 RAG', 'MCP 工具链'],
     icon: CherryStudioColor,
   },
+];
+
+/* ── 底层协议标准基石（Protocol Standards）─ */
+interface Protocol {
+  id: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  keyPoints: string[];
+  icon: BrandIcon | null;
+}
+
+const PROTOCOLS: Protocol[] = [
+  {
+    id: 'openai-api',
+    name: 'OpenAI 接口规范（/v1/chat/completions）',
+    subtitle: '行业事实通用标准',
+    description: 'DeepSeek、Qwen、Kimi 等几乎所有国产与开源模型均兼容此格式。',
+    keyPoints: [
+      '统一的 messages 数组格式，支持 system / user / assistant 角色',
+      'Stream 与 SSE 流式响应，可实时输出 token',
+      'Function Calling / Tool 调用绑定，模型自动选择是否触发',
+    ],
+    icon: OpenAIMono,
+  },
+  {
+    id: 'anthropic-api',
+    name: 'Anthropic 接口规范（/v1/messages）',
+    subtitle: 'Claude 原生协议',
+    description: '独立隔离 system 指令、原生支持深度思考块（Thinking）与 Prompt 缓存，是 Claude Code 等高端编码 Agent 的核心接口。',
+    keyPoints: [
+      'system 指令独立于 conversation，不会被上下文冲刷',
+      '原生 Thinking 深度推理块，输出中间推理过程',
+      'Prompt Caching 降低长上下文延迟与成本',
+    ],
+    icon: ClaudeColor,
+  },
   {
     id: 'mcp',
-    name: 'MCP（Model Context Protocol）与多 Agent 协同模式',
-    badge: '协议标准',
-    subtitle: '智能体连接外部世界的标准协议',
-    sceneTags: ['多模型客户端', '主 Agent 沟通规划'],
-    scenes: ['多模型客户端', '主 Agent 沟通规划'],
-    strength: '标准化连接数据库、浏览器调试器与 GitHub 等外部工具。',
-    pros: '主 Agent 规划加子 Agent 并发执行的流水线靠它打通。',
-    cons: '挂载过多工具会挤占系统提示词上下文，描述冗长时消耗推理空间。',
-    scenarios: [
-      '标准化连接本地数据库、浏览器调试器与 GitHub 仓库',
-      '主 Agent 规划、子 Agent 并发执行的流水线搭建',
-      '把私有工具封装为可被多客户端复用的能力',
-      '在 IDE、终端与桌面客户端之间共享同一套工具',
+    name: 'MCP（Model Context Protocol）',
+    subtitle: '智能体连接外部工具的"USB-C 标准"',
+    description: '统一接入数据库、本地文件、GitHub、浏览器等外部工具。由 Anthropic 提出并开源，已成为 IDE Agent 与桌面客户端的标配。',
+    keyPoints: [
+      '标准化 Tools 声明格式，多客户端可复用同一套工具',
+      '支持资源（Resource）、工具（Tool）、提示词（Prompt）三大原语',
+      '当前已有超过 2000+ 社区服务器覆盖各类业务场景',
     ],
-    limits: [
-      '挂载过多 MCP 工具会占用大量系统提示词上下文。',
-      '按需启用最稳定，工具描述冗长时容易挤占推理空间。',
-    ],
-    tech: ['MCP 协议', '多 Agent 协同', '外部工具接入'],
     icon: MCPMono,
   },
+  {
+    id: 'a2a',
+    name: 'A2A（Agent-to-Agent Protocol）',
+    subtitle: '多智能体跨系统协作协议',
+    description: '由 Google 于 2025 年发起的 Agent 间发现、任务分包与状态同步标准。与 MCP 互补：MCP 管工具，A2A 管 Agent 之间如何协作。',
+    keyPoints: [
+      'Agent Card 能力发现：Agent 自动广播自己能做什么',
+      '任务分包与状态跟踪：主 Agent 拆解任务，子 Agent 逐级汇报',
+      '跨系统身份认证与安全通信设计',
+    ],
+    icon: null,
+  },
 ];
+
+const ProtocolSection: React.FC = () => (
+  <div className="space-y-5">
+    <div>
+      <p className="text-sm font-bold tracking-wider text-amber-800 uppercase">Protocol Standards</p>
+      <h3 className="mt-0.5 text-xl font-bold text-[#2C2825]">底层协议标准基石</h3>
+      <p className="mt-1 text-[15px] leading-relaxed text-[#645D57]">
+        协议层分两大类：<strong>模型调用 API 接口规范</strong>决定软件如何与大模型通信；
+        <strong>Agent 外部连接与协作协议</strong>决定智能体如何连工具与找队友。两者共同构成现代 AI Agent 系统的底座。
+      </p>
+    </div>
+
+    {/* 第一类：模型调用 API 接口规范 */}
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="rounded-md bg-[#FAF1E6] px-3 py-1 text-sm font-bold text-amber-900">① 模型调用 API 接口规范</span>
+        <span className="text-sm text-[#8C837A]">决定软件如何与大模型通信</span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {PROTOCOLS.filter((p) => p.id === 'openai-api' || p.id === 'anthropic-api').map((protocol) => (
+          <div
+            key={protocol.id}
+            className="flex flex-col gap-3 rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5"
+          >
+            <div className="flex items-center gap-3">
+              {protocol.icon && (
+                <protocol.icon size={28} aria-hidden />
+              )}
+              <div>
+                <div className="text-[15px] font-bold text-[#2C2825]">{protocol.name}</div>
+                <div className="mt-0.5 text-sm font-semibold text-amber-800">{protocol.subtitle}</div>
+              </div>
+            </div>
+            <p className="text-[15px] leading-relaxed text-[#4A443F]">{protocol.description}</p>
+            <ul className="space-y-1.5 text-[15px] leading-relaxed text-[#57534E]">
+              {protocol.keyPoints.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* 第二类：Agent 外部连接与协作协议 */}
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="rounded-md bg-[#EFF5F1] px-3 py-1 text-sm font-bold text-emerald-900">② Agent 外部连接与协作协议</span>
+        <span className="text-sm text-[#8C837A]">决定智能体如何连工具与找队友</span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {PROTOCOLS.filter((p) => p.id === 'mcp' || p.id === 'a2a').map((protocol) => (
+          <div
+            key={protocol.id}
+            className="flex flex-col gap-3 rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5"
+          >
+            <div className="flex items-center gap-3">
+              {protocol.icon ? (
+                <protocol.icon size={28} aria-hidden />
+              ) : (
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#EFEAE1] text-sm font-bold text-[#57534E]">
+                  A²
+                </span>
+              )}
+              <div>
+                <div className="text-[15px] font-bold text-[#2C2825]">{protocol.name}</div>
+                <div className="mt-0.5 text-sm font-semibold text-emerald-800">{protocol.subtitle}</div>
+              </div>
+            </div>
+            <p className="text-[15px] leading-relaxed text-[#4A443F]">{protocol.description}</p>
+            <ul className="space-y-1.5 text-[15px] leading-relaxed text-[#57534E]">
+              {protocol.keyPoints.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-600" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
 
 const TABS: { id: 'all' | Group; label: string }[] = [
   { id: 'all', label: '全部展示' },
@@ -667,6 +792,11 @@ export const AiModelsAndAgentsNote: React.FC = () => {
             <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
               工具调用通常包含读写文件、执行终端命令与浏览器操控；没有工具闭环的对话窗口，仍只是“会说话的底座”。
             </p>
+          </div>
+
+          {/* ── 底层协议标准基石 ── */}
+          <div className="border-t border-[#E6DFD3] pt-5">
+            <ProtocolSection />
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
