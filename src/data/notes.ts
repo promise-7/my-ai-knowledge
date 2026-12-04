@@ -150,7 +150,7 @@ export const NOTES: NoteMeta[] = [
     id: 'linked-list',
     chapter: 'CH.08 · 线性表',
     category: '数据结构与算法',
-    title: '线性表的代码实现：顺序表与带头结点单链表建表、查找与插入实战',
+    title: '线性表实战：顺序表与带头结点单链表',
     summary:
       '从顺序表 SqList 类实现出发，对比单链表的尾插法与头插法建表代码，再用三阶递进方式拆解带头结点单链表的按位查找与指定位置插入指针动画。',
     readTime: '14 min',

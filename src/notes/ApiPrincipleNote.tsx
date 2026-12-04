@@ -20,8 +20,11 @@ import {
   WifiOff,
   XCircle,
 } from 'lucide-react';
+import ClaudeColor from '@lobehub/icons/es/Claude/components/Color.js';
+import OpenAIMono from '@lobehub/icons/es/OpenAI/components/Mono.js';
 
 type ModelId = 'deepseek-v4-flash' | 'Qwen3.8-27B';
+type ApiFormat = 'openai' | 'anthropic';
 
 const MODELS: Array<{ id: ModelId; label: string; note: string }> = [
   { id: 'deepseek-v4-flash', label: 'deepseek-v4-flash', note: '低延迟 · 通用对话' },
@@ -107,6 +110,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 
 export const ApiRequestLab: React.FC = () => {
   const [model, setModel] = useState<ModelId>('deepseek-v4-flash');
+  const [apiFormat] = useState<ApiFormat>('openai');
   const [stream, setStream] = useState<boolean>(true);
   const [question, setQuestion] = useState<string>('云端 GPU 是如何把大模型推理结果传回本地的？');
   const [tab, setTab] = useState<CodeTab>('json');
@@ -121,32 +125,43 @@ export const ApiRequestLab: React.FC = () => {
   const effectiveQuestion = question.trim() || '请用一句话介绍你自己。';
   const isRunning = phase === 'auth' || phase === 'sending' || phase === 'headers' || phase === 'streaming';
 
-  const bodyObject = useMemo(
-    () => ({
+  const bodyObject = useMemo(() => {
+    if (apiFormat === 'openai') {
+      return {
+        model,
+        messages: [
+          { role: 'system', content: '你是一个严谨、乐于助人的 AI 助手。' },
+          { role: 'user', content: effectiveQuestion },
+        ],
+        stream,
+        temperature: 0.7,
+      };
+    }
+    return {
       model,
+      system: '你是一个严谨、乐于助人的 AI 助手。',
       messages: [
-        { role: 'system', content: '你是一个严谨、乐于助人的 AI 助手。' },
         { role: 'user', content: effectiveQuestion },
       ],
       stream,
-      temperature: 0.7,
-    }),
-    [model, effectiveQuestion, stream]
-  );
+      max_tokens: 2048,
+    };
+  }, [model, effectiveQuestion, stream, apiFormat]);
 
   const prettyBody = useMemo(() => JSON.stringify(bodyObject, null, 2), [bodyObject]);
 
   const jsonCode = prettyBody;
 
   const requestsCode = useMemo(() => {
-    const tail = stream
-      ? `for line in resp.iter_lines():
+    if (apiFormat === 'openai') {
+      const tail = stream
+        ? `for line in resp.iter_lines():
     if line:
         print(line.decode("utf-8"))`
-      : `data = resp.json()
+        : `data = resp.json()
 print(data["choices"][0]["message"]["content"])`;
 
-    return `import requests
+      return `import requests
 
 headers = {
     "Authorization": "Bearer sk-YOUR_API_KEY",
@@ -164,17 +179,47 @@ resp = requests.post(
 
 resp.raise_for_status()
 ${tail}`;
-  }, [prettyBody, stream]);
+    }
+
+    const tail = stream
+      ? `with resp:
+    for line in resp.iter_lines():
+        if line:
+            print(line.decode("utf-8"))`
+      : `data = resp.json()
+print(data["content"][0]["text"])`;
+
+    return `import requests
+
+headers = {
+    "x-api-key": "sk-ant-YOUR_API_KEY",
+    "anthropic-version": "2023-06-01",
+    "Content-Type": "application/json",
+}
+
+payload = ${prettyBody}
+
+resp = requests.post(
+    "https://api.anthropic.com/v1/messages",
+    headers=headers,
+    json=payload,
+    timeout=60,${stream ? '\n    stream=True,' : ''}
+)
+
+resp.raise_for_status()
+${tail}`;
+  }, [prettyBody, stream, apiFormat]);
 
   const sdkCode = useMemo(() => {
-    const tail = stream
-      ? `for chunk in resp:
+    if (apiFormat === 'openai') {
+      const tail = stream
+        ? `for chunk in resp:
     delta = chunk.choices[0].delta.content
     if delta:
         print(delta, end="")`
-      : `print(resp.choices[0].message.content)`;
+        : `print(resp.choices[0].message.content)`;
 
-    return `from openai import OpenAI
+      return `from openai import OpenAI
 
 client = OpenAI(
     base_url="https://api.example.com/v1",
@@ -190,7 +235,29 @@ resp = client.chat.completions.create(
     stream=${stream ? 'True' : 'False'},
 )
 ${tail}`;
-  }, [effectiveQuestion, model, stream]);
+    }
+
+    return `from anthropic import Anthropic
+
+client = Anthropic(
+    api_key="sk-ant-YOUR_API_KEY",
+)
+
+resp = client.messages.create(
+    model="${model}",
+    system="你是一个严谨、乐于助人的 AI 助手。",
+    messages=[
+        {"role": "user", "content": ${JSON.stringify(effectiveQuestion)}},
+    ],
+    max_tokens=2048,
+    stream=${stream ? 'True' : 'False'},
+)
+${stream
+  ? `for chunk in resp:
+    if chunk.type == "content_block_delta" and chunk.delta.text:
+        print(chunk.delta.text, end="")`
+  : `print(resp.content[0].text)`}`;
+  }, [effectiveQuestion, model, stream, apiFormat]);
 
   const answer = useMemo(
     () =>
@@ -250,8 +317,9 @@ ${tail}`;
 
     pushLog('✓ 鉴权通过');
     setPhase('sending');
+    const logEndpoint = apiFormat === 'openai' ? '/v1/chat/completions' : '/v1/messages';
     pushLog(
-      `→ 2. POST https://api.example.com/v1/chat/completions（model=${model}, stream=${stream}）`
+      `→ 2. POST https://api.example.com${logEndpoint}（model=${model}, stream=${stream}）`
     );
     await sleep(650);
     if (stale()) return;
@@ -339,14 +407,14 @@ ${tail}`;
       {/* 顶部说明与快捷错误模拟 */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-base font-bold text-[#2C2825]">OpenAI 兼容 API 请求构造与流式调试台</h3>
+          <h3 className="text-base font-bold text-[#2C2825]">模型接口请求构造与流式调试台</h3>
           <p className="text-sm text-[#78716C]">
-            调整左侧参数 → 中间代码实时更新 → 点击发送观察鉴权、传输、状态码与流式拼接全过程
+            切换上方分类卡片的协议 → 调整左侧参数 → 中间代码实时更新 → 点击发送观察鉴权、传输、状态码与流式拼接全过程
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-xs font-semibold text-[#57534E]">
-            POST /v1/chat/completions
+            {endpointPath}
           </span>
           <span
             className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
@@ -722,6 +790,94 @@ export const ApiPrincipleNote: React.FC = () => {
               分块推送 <strong>data: chunk</strong>，前端实时拼接，于是文字就像打字机一样
               <strong>逐字蹦出来</strong>。
             </p>
+          </div>
+        </div>
+
+        {/* ── OpenAI vs Anthropic 接口规范对比 ── */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center gap-2 pb-3">
+            <Code2 className="h-5 w-5 text-amber-700" />
+            <h2 className="font-serif-book text-xl font-bold text-[#2C2825]">
+              两大主流模型调用接口规范对比
+            </h2>
+            <span className="rounded-md bg-[#F3EFE8] px-2.5 py-0.5 font-mono text-sm text-[#645D57]">
+              Protocol Standards
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* OpenAI 接口规范 */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+              <div className="flex items-center gap-2.5">
+                <OpenAIMono size={28} aria-hidden />
+                <div>
+                  <div className="text-[15px] font-bold text-[#2C2825]">OpenAI 接口规范</div>
+                  <div className="text-sm font-semibold text-amber-800">/v1/chat/completions</div>
+                </div>
+                <span className="ml-auto rounded-full bg-[#FAF1E6] px-2.5 py-0.5 text-sm font-bold text-amber-900">
+                  行业事实标准
+                </span>
+              </div>
+              <p className="text-[15px] leading-relaxed text-[#4A443F]">
+                这是目前使用最广泛的 LLM API 格式。<strong>DeepSeek、Qwen、Kimi</strong> 等几乎所有国产与开源模型均兼容此接口，
+                使得多模型切换无需修改代码，只需更换 <strong>base_url</strong> 与 <strong>API Key</strong>。
+                <strong>它解决了什么？</strong>多模型接入与切换的 <strong>兼容成本</strong>——一套代码调遍所有模型。
+              </p>
+              <ul className="space-y-1.5 text-[15px] leading-relaxed text-[#57534E]">
+                <li className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span><strong>messages</strong> 数组：<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">system</code> / <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">user</code> / <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">assistant</code> 三种角色组成对话历史。</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span><strong>Stream</strong> 流式输出：<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">stream: true</code> 开启 SSE，实时返回 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">choices[0].delta</code>。</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span><strong>Tool / Function Calling</strong>：模型自主判断何时调用外部工具并返回结构化参数。</span>
+                </li>
+              </ul>
+              <div className="mt-auto rounded-lg border border-[#E6DFD3] bg-white px-3 py-2 font-mono text-[15px] leading-relaxed text-[#2C2825]">
+                POST /v1/chat/completions
+              </div>
+            </div>
+
+            {/* Anthropic 接口规范 */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+              <div className="flex items-center gap-2.5">
+                <ClaudeColor size={28} aria-hidden />
+                <div>
+                  <div className="text-[15px] font-bold text-[#2C2825]">Anthropic 接口规范</div>
+                  <div className="text-sm font-semibold text-amber-800">/v1/messages</div>
+                </div>
+                <span className="ml-auto rounded-full bg-[#EFF5F1] px-2.5 py-0.5 text-sm font-bold text-emerald-800">
+                  Claude 原生协议
+                </span>
+              </div>
+              <p className="text-[15px] leading-relaxed text-[#4A443F]">
+                Claude 系列模型的原生接口，与 OpenAI 格式有显著差异。<strong>system</strong> 指令作为顶级参数独立于 messages 数组，
+                不会被上下文冲刷；原生支持<strong>深度思考块（Thinking）</strong>输出中间推理过程；
+                <strong>Prompt Caching</strong> 自动复用未变的前缀内容以降低长上下文延迟与成本。
+                <strong>它解决了什么？</strong>长上下文与编码 Agent 场景下的<strong>指令稳定性</strong>、<strong>思考过程透出</strong>与<strong>重复上下文成本</strong>。
+              </p>
+              <ul className="space-y-1.5 text-[15px] leading-relaxed text-[#57534E]">
+                <li className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span><strong>system 独立隔离</strong>：<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">system</code> 是请求顶层字段，不混入 messages 数组，对抗长上下文冲刷。</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span><strong>Thinking 深度推理</strong>：模型可输出 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">thinking</code> 块，展示完整中间推理链。</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+                  <span><strong>Prompt Caching</strong>：对 system + 长上下文前缀自动缓存，后续请求仅传输增量内容，降低延迟与成本。</span>
+                </li>
+              </ul>
+              <div className="mt-auto rounded-lg border border-[#E6DFD3] bg-white px-3 py-2 font-mono text-[15px] leading-relaxed text-[#2C2825]">
+                POST /v1/messages
+              </div>
+            </div>
           </div>
         </div>
 

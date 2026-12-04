@@ -1326,7 +1326,7 @@ export const LinkedListNote: React.FC = () => {
           <span className="text-[#8C837A]">交互式笔记 · 约 14 分钟阅读</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          线性表的代码实现：顺序表与带头结点单链表建表、查找与插入实战
+          线性表实战：顺序表与带头结点单链表
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[#645D57]">
           本笔记按三阶递进展开：<strong>① 顺序表与单链表建表代码</strong> →
