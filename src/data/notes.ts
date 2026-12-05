@@ -6,6 +6,8 @@ import { BinaryTreePreorderNote } from '../notes/BinaryTreePreorderNote';
 import { BubbleSortNote } from '../notes/BubbleSortNote';
 import { DoublyCircularListNote } from '../notes/DoublyCircularListNote';
 import { DsAlgoMindMapNote } from '../notes/DsAlgoMindMapNote';
+import { OsMindMapNote } from '../notes/OsMindMapNote';
+import { OsMechanismNote } from '../notes/OsMechanismNote';
 import { FineTuneQuantNote } from '../notes/FineTuneQuantNote';
 import { GraphTraversalNote } from '../notes/GraphTraversalNote';
 import { HeapSortNote } from '../notes/HeapSortNote';
@@ -22,7 +24,7 @@ import { ShellSortNote } from '../notes/ShellSortNote';
 import { StackQueueNote } from '../notes/StackQueueNote';
 import type { NoteCategory, NoteMeta } from '../types/note';
 
-export const CATEGORIES: NoteCategory[] = ['全部', '数据结构与算法', 'AI原理', '计算机基础'];
+export const CATEGORIES: NoteCategory[] = ['全部', '数据结构与算法', 'AI原理', '计算机基础', '操作系统'];
 
 export const NOTES: NoteMeta[] = [
   {
@@ -45,6 +47,27 @@ export const NOTES: NoteMeta[] = [
     updatedAt: '2026-11-28',
     component: DsAlgoMindMapNote,
   },
+  {
+    id: 'os-mechanism',
+    chapter: 'OS.01 · 概述与机制',
+    category: '操作系统',
+    title: '操作系统运行机制：内核态切换、中断与系统调用',
+    summary: '用四层穿越图与三类典型场景，单步观察用户态/内核态切换、PC/PSW 变化、中断向量与系统调用返回过程。',
+    readTime: '10 min',
+    updatedAt: '2026-12-05',
+    component: OsMechanismNote,
+  },
+  {
+    id: 'os-mindmap',
+    chapter: 'OS.00 · 全景导图',
+    category: '操作系统',
+    title: '操作系统全景思维导图（核心知识导航）',
+    summary: '以四大板块串联操作系统核心知识：运行机制、进程与线程管理、内存管理、文件与I/O，支持折叠展开与节点速查。',
+    readTime: '8 min',
+    updatedAt: '2026-12-05',
+    component: OsMindMapNote,
+  },
+
   {
     id: 'shell-sort',
     chapter: 'Ch.01 · 排序算法',

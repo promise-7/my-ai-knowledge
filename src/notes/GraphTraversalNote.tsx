@@ -1544,16 +1544,16 @@ const BuildGraphModule: React.FC = () => {
   const [tab, setTab] = useState<'adj' | 'matrix'>('adj');
 
   return (
-    <section className="space-y-5">
-      <div className="flex items-center gap-2 pt-2">
+    <section className="space-y-8">
+      <div className="flex items-center gap-2">
         <Code2 className="h-5 w-5 text-amber-700" />
         <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-          第二阶：先用 Python 代码把图存下来
+          第二幕：用 Python 定义图的数据结构
         </h2>
       </div>
       <p className="text-[15px] leading-relaxed text-[#57534E]">
-        看懂数据结构之后，最关键的一步是<strong>在代码里把图真正创建出来</strong>。下面用 5 个顶点（编号 0–4）、6 条边的无向图为例，分别演示两种最常见的建图方式。
-        切到哪个 Tab，下面就是对应的完整可运行 Python 代码。
+        讲完了数据结构之后，关键的第一步是<strong>在内存中把图这种抽象概念搭建起来</strong>。以下面这个拥有 5 个顶点（编号 0–4）、6 条边的无向图为例，分别展示两种最常用的建图方式。
+        点击下方的 Tab，可以查看对应表示方式下的完整 Python 代码。
       </p>
 
       {/* Tab 切换按钮 */}
@@ -1589,38 +1589,38 @@ const BuildGraphModule: React.FC = () => {
       </div>
 
       {/* Tab 内容 */}
-      <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 md:p-7 shadow-sm">
         {tab === 'adj' ? (
           <>
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              邻接表实现 — 最常用的建图方式
+              邻接表实现 · 省空间的链式结构
             </div>
             <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
               <strong>adj</strong> 是一个长度为 n 的 Python 列表，<strong>adj[u].append(v)</strong> 就是把 v 记录为 u 的邻居。
-              无向图中对每条边 (u, v) 调用两次 append，确保双向可达。实践中{' '}
-              <strong>for neighbor in adj[u]</strong> 就能枚举 u 的全部邻居，DFS / BFS 遍历的代码完全基于这个结构。
+              无向图对每条边 (u, v) 要追加两次 append，确保双向可达。实际中{' '}
+              <strong>for neighbor in adj[u]</strong> 就能枚举 u 的全部邻居，DFS / BFS 里的代码完全依赖这种结构。
             </p>
             <CodeBlock lines={BUILD_ADJ_CODE} lang="Python · 邻接表" />
             <div className="mt-3 rounded-lg border-l-4 border-amber-600 bg-amber-50/80 px-4 py-3 text-[15px] leading-relaxed text-[#2C2825]">
-              <strong>衔接提示：</strong>看懂了 <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">adj[u]</code>{' '}
-              存的是顶点 u 的所有邻居，下面 DFS / BFS 遍历里的{' '}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">for v in adj[u]:</code> 就完全水到渠成了！
+              <strong>解读提示：</strong>打印 <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">adj[u]</code>{' '}
+              就能看到顶点 u 的所有邻居，后面 DFS / BFS 的循环里{' '}
+              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">for v in adj[u]:</code> 就是完全水到渠成了！
             </div>
           </>
         ) : (
           <>
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              邻接矩阵实现 — 紧凑的二维数组
+              邻接矩阵实现 · 严谨的二维数组
             </div>
             <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
-              用一个 <strong>n × n</strong> 的二维列表（全 0 初始化）记录边：<strong>matrix[u][v] = 1</strong> 表示 u→v 有边。
-              因为是无向图，<strong>matrix[v][u]</strong> 也应设为 1，保证对称性。判断两点是否相邻只需{' '}
+              建一个 <strong>n × n</strong> 的二维列表（全 0 起始）。遇到新边则：<strong>matrix[u][v] = 1</strong> 表示 u→v 有边。
+              因为是无向图，<strong>matrix[v][u]</strong> 也应改为 1，保证对称性。判断两个点是否连通只需{' '}
               <strong>O(1)</strong>：直接读 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">if matrix[u][v] == 1</code> 即可。
             </p>
             <CodeBlock lines={BUILD_MATRIX_CODE} lang="Python · 邻接矩阵" />
             <div className="mt-3 rounded-lg border-l-4 border-amber-600 bg-amber-50/80 px-4 py-3 text-[15px] leading-relaxed text-[#2C2825]">
               <strong>一句话总结：</strong><code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">matrix[u][v] == 1</code>{' '}
-              是 O(1) 判边利器，适合 Floyd 等需要频繁查边的算法；但遍历 u 的所有邻居需要扫一整行，实际枚举时间 O(n)。
+              就 O(1) 判边是否连通，适合 Floyd 这类需要频繁查边的算法；而遍历 u 的所有邻居则需要扫描一整行，实际枚举时间 O(n)。
             </div>
           </>
         )}
@@ -1745,35 +1745,35 @@ export const GraphTraversalNote: React.FC = () => {
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               01 · 图的基本要素
             </div>
-            <ul className="space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
+            <ul className="space-y-3.5 text-[15px] leading-relaxed text-[#4A443F]">
               <li><strong>图 G = (V, E)</strong>：一组顶点 V + 一组边 E。边<strong>无方向</strong>叫<strong>无向图</strong>，带<strong>箭头</strong>叫<strong>有向图</strong>。</li>
               <li><strong>度（Degree）</strong>：与一个顶点相连的边数。有向图分<strong>入度</strong>与<strong>出度</strong>。</li>
               <li><strong>握手定理</strong>：无向图<strong>Σ deg(v) = 2e</strong>；有向图<strong>Σ 入度 = Σ 出度 = e</strong>。</li>
               <li><strong>连通分量</strong>：无向图中任意两点可互相到达的极大子图。有向图中叫<strong>强连通分量</strong>。</li>
               <li><strong>带权图（网）</strong>：边上有数值，表示距离、费用或容量。</li>
             </ul>
-            <div className="mt-3 rounded-xl border border-[#E6DFD3] bg-white px-4 py-3 font-mono text-[15px] leading-relaxed text-[#57534E]">
+            <div className="mt-4 rounded-xl border border-[#E6DFD3] bg-white px-5 py-4 font-mono text-[15px] leading-relaxed text-[#57534E]">
               <div>G = (V, E)&nbsp;&nbsp;&nbsp;Σ deg(v) = 2e&nbsp;&nbsp;&nbsp;Σ 入度 = Σ 出度 = e</div>
             </div>
           </div>
 
           {/* 卡片 2 — 稠密 vs 稀疏 + 存储选型 */}
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6 md:p-7">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               02 · 稠密 vs 稀疏 — 选哪个容器？
             </div>
-            <ul className="space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
+            <ul className="space-y-3.5 text-[15px] leading-relaxed text-[#4A443F]">
               <li><strong>邻接矩阵</strong>：n×n 二维数组，空间 <strong>O(n²)</strong>。判边 O(1)，适合<strong>稠密图</strong>（e ≈ n²）。</li>
               <li><strong>邻接表</strong>：每个顶点挂一条邻居列表，只存真实边，空间 <strong>O(n + e)</strong>。枚举邻居 O(deg(u))，适合<strong>稀疏图</strong>（e ≪ n²）。</li>
               <li>无向图的矩阵<strong>一定对称</strong>；有向图第 i 行之和 = <strong>出度</strong>，第 i 列之和 = <strong>入度</strong>。</li>
               <li>选型口诀：<strong>图有多稠密？常判边还是常枚举邻居？</strong></li>
             </ul>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2.5">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3">
                 <div className="text-sm font-bold text-amber-900">矩阵的强项</div>
                 <div className="mt-1 text-sm leading-relaxed text-amber-900/90">判边 O(1)，Floyd 等需频繁查边的算法首选。</div>
               </div>
-              <div className="rounded-lg border border-[#B8D0C1] bg-[#EFF5F1] px-3 py-2.5">
+              <div className="rounded-lg border border-[#B8D0C1] bg-[#EFF5F1] px-4 py-3">
                 <div className="text-sm font-bold text-[#3D5C4A]">邻接表的强项</div>
                 <div className="mt-1 text-sm leading-relaxed text-[#3D5C4A]">只存真实边、遍历邻居快，DFS / BFS 与稀疏图默认选择。</div>
               </div>
@@ -1781,27 +1781,27 @@ export const GraphTraversalNote: React.FC = () => {
           </div>
 
           {/* 卡片 3 — DFS 与 BFS 速览预告 */}
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6 md:p-7">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               03 · 两种遍历思路速览
             </div>
-            <ul className="space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
+            <ul className="space-y-3.5 text-[15px] leading-relaxed text-[#4A443F]">
               <li><strong>DFS（深度优先）</strong>像走迷宫：一条路走到底，撞墙再回溯。基于<strong>递归 / 栈</strong>。</li>
               <li><strong>BFS（广度优先）</strong>像水波纹：一圈一圈向外扩散，先到的先展开。基于<strong>队列 Queue</strong>。</li>
               <li>两者都需 <strong>visited[]</strong> 防止死循环：<strong>DFS 进入节点时标记</strong>，<strong>BFS 入队时立即标记</strong>。</li>
               <li>邻接表上二者时间均为 <strong>O(n + e)</strong>，辅助空间 <strong>O(n)</strong>。</li>
             </ul>
-            <div className="mt-3 rounded-lg border border-[#E6DFD3] bg-white px-4 py-2.5 text-[15px] leading-relaxed text-[#57534E]">
+            <div className="mt-4 rounded-lg border border-[#E6DFD3] bg-white px-5 py-3 text-[15px] leading-relaxed text-[#57534E]">
               <strong>预告</strong>：具体代码在第三阶展开，先确保第二阶把"图怎么存"写好再说。
             </div>
           </div>
 
           {/* 卡片 4 — 非连通图与常见边界 */}
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
+          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6 md:p-7">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               04 · 边界与选型贴士
             </div>
-            <ul className="space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
+            <ul className="space-y-3.5 text-[15px] leading-relaxed text-[#4A443F]">
               <li><strong>非连通图</strong>：一次 DFS / BFS 只能遍历起点所在的连通分量。完整遍历需在外层再套一个循环，检测仍有未访问顶点就重新启动。</li>
               <li><strong>自环与重边</strong>：邻接矩阵处理自环只需 A[i][i] = 1；邻接表则根据题目要求决定是否去重。</li>
               <li><strong>性能直觉</strong>：稠密图（e ≈ n²）选矩阵；稀疏图（e ≪ n²）必选邻接表，否则遍历矩阵每行都要扫 n 个格子，白白浪费。</li>

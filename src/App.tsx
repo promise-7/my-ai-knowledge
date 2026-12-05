@@ -3,9 +3,11 @@ import { HashRouter, Route, Routes, useNavigate, useParams } from 'react-router-
 import { ArrowLeft, BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { CATEGORIES, NOTES } from './data/notes';
 import { DsAlgoMindMap } from './notes/DsAlgoMindMapNote';
+import { OsMindMap } from './notes/OsMindMapNote';
 import type { NoteCategory, NoteMeta } from './types/note';
 
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
+const OS_MINDMAP_NOTE_ID = 'os-mindmap';
 const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
 const OVERVIEW_NOTE_ID = 'ai-models-agents';
 const LLM_ECOSYSTEM = ['Claude', 'GPT / o 系列', 'Gemini', 'DeepSeek', 'Kimi', 'Qwen', 'GLM', 'Grok'];
@@ -130,14 +132,22 @@ function ShelfPage({
 
   const showFeatured =
     !searchQuery.trim() && selectedCategory === '数据结构与算法';
+  const showOsMindMap =
+    !searchQuery.trim() && selectedCategory === '操作系统';
 
-  const visibleNotes = useMemo(
-    () =>
-      showFeatured
-        ? filteredNotes.filter((note) => note.id !== FEATURED_NOTE_ID)
-        : filteredNotes,
-    [filteredNotes, showFeatured]
-  );
+  const visibleNotes = useMemo(() => {
+    let notes = filteredNotes;
+    if (selectedCategory === '全部' && !searchQuery.trim()) {
+      notes = notes.filter((note) => note.id !== FEATURED_NOTE_ID && note.id !== OS_MINDMAP_NOTE_ID);
+    }
+    if (showFeatured) {
+      notes = notes.filter((note) => note.id !== FEATURED_NOTE_ID);
+    }
+    if (showOsMindMap) {
+      notes = notes.filter((note) => note.id !== OS_MINDMAP_NOTE_ID);
+    }
+    return notes;
+  }, [filteredNotes, showFeatured, showOsMindMap, selectedCategory, searchQuery]);
 
   const groupedNotes = useMemo(() => groupNotes(visibleNotes), [visibleNotes]);
 
@@ -246,9 +256,10 @@ function ShelfPage({
           </div>
         )}
 
-        {visibleNotes.length > 0 || showFeatured ? (
+        {visibleNotes.length > 0 || showFeatured || showOsMindMap ? (
           <main className="space-y-10">
             {showFeatured && <DsAlgoMindMap />}
+            {showOsMindMap && <OsMindMap />}
 
             {groupedNotes.map((group) => (
               <section key={group.id} className="space-y-4">

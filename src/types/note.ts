@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-export type NoteCategory = '全部' | '数据结构与算法' | 'AI原理' | '计算机基础';
+export type NoteCategory = '全部' | '数据结构与算法' | 'AI原理' | '计算机基础' | '操作系统';
 
 export interface NoteMeta {
   id: string;
