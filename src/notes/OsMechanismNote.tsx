@@ -319,6 +319,50 @@ const ConcurrencyParallelismSvg: React.FC = () => (
   </svg>
 );
 
+const OsLayeringSvg: React.FC = () => (
+  <svg viewBox="0 0 920 420" className="w-full" role="img" aria-label="操作系统分层架构图：应用程序层、操作系统层、硬件层">
+    <defs>
+      <marker id="arrLayer" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8C837A" />
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="920" height="420" rx="18" fill="#FAF8F5" stroke="#E8E2D9" />
+    <text x="460" y="32" textAnchor="middle" fontSize="17" fontWeight="700" fill="#2C2825">分层架构：应用程序 → 操作系统 → 硬件</text>
+    <text x="460" y="54" textAnchor="middle" fontSize="12" fill="#78716C">越往下越“贴近裸机”，也越需要特权；应用永远隔着操作系统摸硬件</text>
+
+    {/* Application layer */}
+    <rect x="120" y="72" width="680" height="70" rx="14" fill="#EFF5F1" stroke="#B8D0C1" strokeWidth="1.5" />
+    <text x="140" y="100" fontSize="14" fontWeight="700" fill="#2F5D45">应用程序层（用户程序）</text>
+    <text x="140" y="122" fontSize="12" fill="#4A5D52">浏览器 · 微信 · 游戏 · 编辑器 · 你写的 APP …… 只向下请求服务，不碰裸硬件</text>
+
+    {/* OS layer */}
+    <rect x="120" y="170" width="680" height="130" rx="14" fill="#FAF1E6" stroke="#E3C6A4" strokeWidth="1.5" />
+    <text x="140" y="198" fontSize="14" fontWeight="700" fill="#7A4A25">操作系统层（超级大管家）</text>
+    <rect x="140" y="214" width="200" height="74" rx="8" fill="#FFFFFF" stroke="#E3C6A4" />
+    <text x="240" y="244" textAnchor="middle" fontSize="13" fontWeight="600" fill="#5C3D22">用户接口 / 外壳</text>
+    <text x="240" y="266" textAnchor="middle" fontSize="12" fill="#7A5C3D">shell / 图形界面</text>
+    <rect x="360" y="214" width="420" height="74" rx="8" fill="#FFFFFF" stroke="#E3C6A4" />
+    <text x="570" y="240" textAnchor="middle" fontSize="13" fontWeight="600" fill="#5C3D22">内核 Kernel</text>
+    <text x="570" y="262" textAnchor="middle" fontSize="12" fill="#7A5C3D">进程/线程管理 · 内存管理 · 文件系统</text>
+    <text x="570" y="280" textAnchor="middle" fontSize="12" fill="#7A5C3D">设备驱动 · 中断处理 · 安全保护</text>
+
+    {/* Hardware layer */}
+    <rect x="120" y="330" width="680" height="64" rx="14" fill="#F3EFE8" stroke="#D8D0C5" strokeWidth="1.5" />
+    <text x="140" y="358" fontSize="14" fontWeight="700" fill="#4A443F">硬件层</text>
+    <text x="300" y="358" fontSize="12" fill="#57534E">CPU（多核 / 特权级 / 中断控制器）</text>
+    <text x="300" y="378" fontSize="12" fill="#57534E">内存（MMU / 页表）</text>
+    <text x="560" y="358" fontSize="12" fill="#57534E">硬盘 / SSD</text>
+    <text x="560" y="378" fontSize="12" fill="#57534E">网卡 · 键盘 · 时钟 · 显卡</text>
+
+    {/* arrows */}
+    <path d="M460 142 L460 170" stroke="#8C837A" strokeWidth="2" markerEnd="url(#arrLayer)" />
+    <path d="M430 300 L430 330" stroke="#8C837A" strokeWidth="2" markerEnd="url(#arrLayer)" />
+    <text x="470" y="158" fontSize="12" fill="#5F6F65">发出请求 / 系统调用</text>
+    <text x="450" y="318" fontSize="12" fill="#5F6F65">代为访问硬件</text>
+    <text x="818" y="205" fontSize="12" fill="#5F6F65" textAnchor="end">结果返回</text>
+  </svg>
+);
+
 const ArchitectureSvg: React.FC = () => (
   <svg viewBox="0 0 920 430" className="w-full" role="img" aria-label="用户态与内核态四层穿越路径图">
     <defs>
@@ -608,7 +652,7 @@ const SyscallLab: React.FC = () => {
 
 export const OsMechanismNote: React.FC = () => {
   return (
-    <article className="mx-auto max-w-6xl space-y-10 px-4 py-6">
+    <article className="space-y-10">
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full border border-[#E6DFD3] bg-[#FAF8F5] px-3 py-1 text-sm font-semibold tracking-wide text-[#57534E]">
@@ -629,76 +673,313 @@ export const OsMechanismNote: React.FC = () => {
         </p>
       </header>
 
-      <section className="space-y-5">
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-            <div className="mb-3 flex items-center gap-2">
-              <Zap className="h-5 w-5 text-amber-700" />
-              <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">并发 vs 并行</h2>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>并发（Concurrency）</strong>指多个任务在同一时间段内都在推进。单核 CPU 上它们并不真正同时运行，
-              而是通过快速切换（调度）交替占用 CPU，宏观上看像“同时”。
+      <section className="space-y-6">
+        {/* ============ (a) 操作系统到底是什么？ ============ */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Lightbulb className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">操作系统到底是什么？</h2>
+          </div>
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              你可能以为“操作系统”就是 Windows / macOS / Linux 那个桌面和图标，但它真正干的事比“好看的界面”深得多。
+              我们换个角度来想：把一台电脑想象成一家<strong>餐厅</strong>。先把这个画面在脑子里搭好，后面所有术语都会顺。
             </p>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>并行（Parallelism）</strong>指多个任务在同一时刻真的同时执行，通常需要多核/多 CPU 等硬件支持。
-              并行一定意味着并发，但并发不要求并行。
+            <p>
+              在这家餐厅里，<strong>CPU</strong> 是<strong>后厨厨师</strong>——只管一刀一火、照单做菜，但厨师很“死板”：
+              你不能随便让他做一道他没接到单的菜，也不能让一百个顾客同时挤进后厨抢锅；<strong>内存</strong>是<strong>就餐区的座位</strong>，
+              能同时摆多少盘菜、能坐多少桌有限；<strong>硬盘</strong>是<strong>储藏室仓库</strong>，能存得多，但东西得先搬到后厨才能用。
+              这些“厨师、座位、仓库”统称<strong>硬件</strong>。
+            </p>
+            <p>
+              普通 APP（微信、浏览器、游戏、你自己写的程序）就是<strong>普通顾客</strong>。顾客想吃饭、想点菜、想上洗手间，
+              但顾客<strong>不能自己炒菜</strong>、<strong>不能改菜单</strong>、<strong>不能直接冲进储藏室翻食材</strong>、
+              更<strong>不能跑进后厨把锅碗瓢盆砸了</strong>。顾客只能在<strong>柜台</strong>下单、等叫号。
+              如果没人协调，一千个顾客同时冲柜台，餐厅立刻乱成一锅粥。
+            </p>
+            <p>
+              <strong>操作系统（Operating System，OS）就是这家餐厅的“超级大管家”。</strong>
+              它坐在柜台和后厨之间，替所有顾客做三件事：
+            </p>
+            <ul className="ml-1 list-disc space-y-2 pl-5">
+              <li>
+                <strong>制定排队规则</strong>——谁先用 CPU、谁先用打印机、谁等谁，避免一拥而上。这就是“调度”。
+              </li>
+              <li>
+                <strong>分配座位与资源</strong>——给每个程序分内存、文件、磁盘块、打印机，用完还要回收复用，不能让两个程序抢同一块地。
+              </li>
+              <li>
+                <strong>设卡把关</strong>——普通顾客只能在大厅/展厅活动，不能直接摸后厨的锅，更不能砸硬件；想用硬件，只能走“柜台点单”。
+              </li>
+            </ul>
+            <p>
+              一句话记住：<strong>硬件是后厨和柜台，普通 APP 是普通顾客，操作系统是那位既懂后厨又懂排队、还握着后厨钥匙的超级大管家。</strong>
+              硬件只负责“执行”，操作系统负责“管理与保护”；它不替顾客吃饭，但它决定谁能点什么、什么时候轮到你、谁不能冲进后厨。
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-            <div className="mb-3 flex items-center gap-2">
-              <Shield className="h-5 w-5 text-amber-700" />
-              <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">用户态 vs 内核态</h2>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>用户态（目态）</strong>权限受限，只能执行普通指令，不能直接访问硬件或关键内核数据结构；
-              应用程序平时就运行在这里，出错也更容易被隔离。
+          <div className="mt-5 rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">分层架构 SVG：应用程序 → 操作系统 → 硬件</div>
+            <p className="mb-4 text-[15px] leading-relaxed text-[#57534E]">
+              越往下越“贴近裸机”，也越需要特权。应用永远不直接碰硬件，而是把请求交给操作系统这个中间层，
+              由它代为访问硬件，再把结果安全返回。
             </p>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>内核态（管态）</strong>拥有最高权限，可执行特权指令（如关中断、修改页表、启动 I/O）。
-              内核态代码由操作系统掌控，负责资源管理与安全保护。
+            <div className="overflow-x-auto">
+              <div className="min-w-[820px]">
+                <OsLayeringSvg />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ============ (b) 并发 vs 并行 ============ */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">并发（Concurrency）vs 并行（Parallelism）：谁在“同时”？</h2>
+          </div>
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              零基础最容易晕的就是这两个词，因为日常口语把“同时”用得太宽。我们换成咖啡店来看，一眼就能分清。
+            </p>
+            <p>
+              <strong>一个咖啡师的并发（Concurrency）：</strong>店里只有一个咖啡师、只有一双手，但他很会“交替”——
+              先给杯 A 磨豆，趁 A 在萃取时顺手给杯 B 打奶、封口，再回头检查 A……你站在店外看，好像两杯咖啡在“同时做”；
+              但任意一个确切的瞬间，他只在做一件事。<strong>并发</strong>的意思就是：
+              <strong>多个任务在同一段时间里都在推进、交替穿插；宏观看像同时，微观看其实轮流。</strong>
+            </p>
+            <p>
+              <strong>两个咖啡师的并行（Parallelism）：</strong>店里有两个咖啡师、两台机器，各自同时给一杯咖啡磨豆、萃取、打奶。
+              任意一个瞬间，确实有两件事在<strong>物理上同时发生</strong>。<strong>并行</strong>的意思就是：
+              <strong>多个任务在同一时刻真正同时执行，靠多核 / 多 CPU 这样的硬件支持。</strong>
+            </p>
+            <p>
+              把“一个咖啡师”对应<strong>单核 CPU</strong>，把“两个咖啡师”对应<strong>多核 CPU</strong>。
+              单核再快也只有一双手，它能做到并发（疯狂交替切换，让你感觉一边下载一边听歌都在进行），
+              但做不到真正的多任务并行；多核才有多双手。判断关键就问一句：
+              <strong>“此刻真的有两件事同时在算，还是只是快速轮流？”</strong>前者是并行，后者是并发。
+            </p>
+            <p>
+              两者关系：<strong>并行一定包含并发</strong>（同时做的多个任务必然也在同一时间段推进），但<strong>并发不要求并行</strong>。
+              操作系统靠<strong>调度</strong>在单核上制造“并发”的错觉，又利用多核实现真正的并行。
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-            <div className="mb-3 flex items-center gap-2">
-              <HardDrive className="h-5 w-5 text-amber-700" />
-              <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">内中断（异常/陷入）</h2>
+          <div className="mt-5 rounded-2xl border border-[#EFEAE1] bg-white p-5">
+            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">并发 / 并行直观对比</div>
+            <div className="overflow-x-auto">
+              <div className="min-w-[760px]">
+                <ConcurrencyParallelismSvg />
+              </div>
             </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>内中断</strong>来自 CPU 内部、与当前指令执行相关，通常是同步的。典型包括：
-              <strong>陷入（Trap）</strong>如系统调用（主动请求内核）、
-              <strong>故障（Fault）</strong>如缺页（可能修复后重试）、
-              <strong>终止（Abort）</strong>如严重硬件错误。
+          </div>
+        </div>
+
+        {/* ============ (c) 用户态 vs 内核态 ============ */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Shield className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">用户态（目态）vs 内核态（管态）：为什么要有两套权限？</h2>
+          </div>
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              餐厅里普通顾客可以在大厅看菜单、点菜、在餐桌吃饭，但<strong>不能进后厨砸锅</strong>、<strong>不能改菜单</strong>、
+              <strong>不能直接从储藏室搬食材</strong>。博物馆也是：<strong>普通游客只能在展厅看展（用户态），
+              只有持特级钥匙的馆长才能进文物库房调档案（内核态）。</strong>
+              CPU 也一样——它不区分“你是好软件还是流氓软件”，只认一个标志位：现在是<strong>用户态</strong>还是<strong>内核态</strong>。
+            </p>
+            <p>
+              <strong>用户态（User Mode，目态）：</strong>普通应用平时跑在这里。权限受限，只能执行普通的算术、逻辑运算，
+              访问<strong>自己被分配的那块内存</strong>，调用系统给你的库；<strong>不能</strong>直接碰硬件寄存器、
+              <strong>不能</strong>读别的进程的内存、<strong>不能</strong>关中断、<strong>不能</strong>改页表、<strong>不能</strong>直接发磁盘指令。
+              出错也更容易被隔离——你崩了，不会把整个系统拖下水。
+            </p>
+            <p>
+              <strong>内核态（Kernel Mode，管态）：</strong>只有操作系统内核代码跑在这里，拥有最高权限，
+              能执行<strong>特权指令</strong>（关中断、修改页表、启动 I/O、访问任意内存、切换进程）。
+              所有“能砸锅的危险操作”都收在这里，由这个可信的大管家代劳。
+            </p>
+            <p>
+              <strong>为什么要分两套权限？</strong>如果每个 APP 都能直接碰硬件，那一个 bug 或一个<strong>流氓软件</strong>就能——
+              把整块硬盘<strong>格式化</strong>、读走你微信的聊天记录和密码、篡改别的程序、让整个系统崩溃。
+              <strong>权限隔离</strong>就是把“危险按钮”锁在后厨，只把安全的“点菜窗口”（系统调用）开给普通程序。
+            </p>
+            <p>
+              用户态和内核态之间<strong>不能随便翻</strong>，只能通过<strong>受控的门</strong>过去：
+              发起<strong>系统调用</strong>、遇到<strong>中断 / 异常</strong>、或内核主动返回。
+              切到内核态时硬件会保存现场、换内核栈、提升特权级；回去时恢复现场、降回用户态。
+              这扇门只开一条缝，且只允许走内核预先挂好的<strong>合法入口</strong>，谁也没法偷偷绕进后厨。
+            </p>
+          </div>
+        </div>
+
+        {/* ============ (d) 中断与异常 ============ */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <HardDrive className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">中断与异常：CPU 放下手头工作的唯一方式</h2>
+          </div>
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              CPU 平时一个劲儿地“取指 → 执行 → 取指 → 执行”，一路狂奔。可现实里，它必须随时被打断——
+              键盘敲了一下、时钟到点了、磁盘把数据搬好了、网卡收到一个数据包、当前指令算错了……
+              <strong>“中断 / 异常”是 CPU 放下手头工作、转去处理别的事的唯一方式。</strong>
+              没有它，CPU 要么死等外设，要么碰到错误照样往下乱跑。
+            </p>
+            <p>
+              <strong>外中断（External Interrupt，IRQ）：</strong>来自 <strong>CPU 外部</strong>的设备或时钟，
+              和“此刻正在执行哪条指令”<strong>无关</strong>，是<strong>异步</strong>的——什么时候来你事先不知道。典型例子：
+              <strong>时钟滴答</strong>（每隔固定时间一次，用来做进程调度）、<strong>键盘敲击</strong>（你按了一个键）、
+              <strong>网卡收到数据</strong>、磁盘 I/O 完成通知。CPU 一般在<strong>指令边界</strong>检查中断信号再响应，
+              先把手头这条指令收尾。
+            </p>
+            <p>
+              <strong>内中断 / 异常（Internal Interrupt / Exception）：</strong>来自 <strong>CPU 内部</strong>，
+              由<strong>当前指令的执行</strong>引发，是<strong>同步</strong>的——同样的代码、同样的状态，会在同一个地方再次触发。典型例子：
+              <strong><code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">1/0</code> 除零错误</strong>（除数为 0，CPU 发出除零异常）、
+              <strong>缺页异常</strong>（要访问的页不在内存，内核调页后可重试）、地址越界、非法指令、
+              <strong>主动发起 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">Trap</code> 陷入指令</strong>。
+            </p>
+            <p>
+              其中<strong>陷入（Trap）</strong>很特别：它是“内中断”，但不是“出错”，而是<strong>软件主动</strong>
+              执行一条特殊指令（<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">syscall</code> /
+              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">int 0x80</code> /
+              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">ecall</code>）<strong>礼貌地请求内核</strong>做事。
+              一句话区分三者：<strong>外中断 = 外设异步敲门；内异常 = 自己这条指令出了事；陷入 = 自己主动敲内核的门。</strong>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
             <div className="mb-3 flex items-center gap-2">
               <Cpu className="h-5 w-5 text-amber-700" />
-              <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">外中断（I/O 中断）</h2>
+              <div className="text-sm font-bold tracking-wider text-amber-900 uppercase">每次遇到中断，CPU 的完整心跳循环</div>
             </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>外中断</strong>来自 CPU 外部设备，与当前正在执行的指令无关，通常是异步的。
-              例如时钟中断、键盘输入、磁盘 I/O 完成通知。CPU 一般在指令边界检查中断信号并响应。
+            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
+              不管是哪种中断/异常，CPU 都按同一套“心跳”处理，这样才能处理完又一字不差地回来：
+            </p>
+            <ol className="ml-1 list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-[#4A443F]">
+              <li>
+                <strong>保存现场（save context）。</strong>把当前
+                <strong>PC（程序计数器：下一条 / 出错那条指令的地址）</strong>、
+                <strong>PSW（状态字：用户/内核态、中断开关、条件码等）</strong>、通用寄存器等压到<strong>内核栈</strong>，
+                记下中断原因号。好比打断你做事前，先把你桌上所有东西摆好备忘，待会儿才能原样接着来。
+              </li>
+              <li>
+                <strong>查中断向量表（interrupt vector table）。</strong>用<strong>中断向量号</strong>
+                （异常号 / IRQ 号 / 系统调用号）去查一张表，得到对应<strong>处理程序的入口地址</strong>，跳过去。
+                这张表是内核预先布置好的“合法入口清单”，普通软件没法私自加一条。
+              </li>
+              <li>
+                <strong>执行处理程序（handler）。</strong>切到内核态、内核栈，运行内核代码——
+                时钟中断就更新时间、做调度；键盘中断就读键盘缓冲；除零就发信号 / 终止进程；
+                系统调用就替你读盘、分内存；缺页就调页。好比大管家接单后真正去办事。
+              </li>
+              <li>
+                <strong>恢复现场（restore context）。</strong>处理完，把保存的 <strong>PC / PSW / 寄存器</strong> 弹回来，
+                用 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">iret</code> /
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">sret</code> 这类返回指令
+                <strong>回到原来的地方、原来的权限级</strong>，CPU 继续像什么都没发生一样往下走
+                （或按内核决定切到另一个进程 / 信号处理）。好比办完事把你的桌子原样还给你。
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        {/* ============ (e) 系统调用全过程 ============ */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <ArrowRight className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">系统调用（System Call）全过程：<code className="font-mono">read(fd, buf, len)</code> 的完整 6 步之旅</h2>
+          </div>
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              用户程序不能直接碰硬盘，但你每天都在“读文件”。中间隔着一层<strong>系统调用</strong>：应用请求，内核代劳。
+              就像普通顾客不能进后厨，只能在柜台喊“我要一份这个”，由大管家去后厨取、再端回来。
+              下面用一段<strong>具体代码</strong>，把连零基础都能看懂的完整流程走一遍。
+            </p>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-[#E6DFD3] bg-[#0F172A] p-4">
+                <div className="mb-2 text-sm font-bold tracking-wider text-[#D6C7A1] uppercase">C 语言（read 系统调用）</div>
+                <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[15px] leading-relaxed text-slate-100">{`#include <unistd.h>
+char buf[128];                 /* 你准备好的缓冲区 */
+/* fd 通常由 open() 拿到的文件描述符 */
+ssize_t n = read(fd, buf, sizeof buf);  /* 系统调用 */
+/* 返回后，buf 里就有 n 个字节 */`}</pre>
+              </div>
+              <div className="rounded-xl border border-[#E6DFD3] bg-[#0F172A] p-4">
+                <div className="mb-2 text-sm font-bold tracking-wider text-[#D6C7A1] uppercase">Python（底层仍是系统调用）</div>
+                <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[15px] leading-relaxed text-slate-100">{`n = os.read(fd, 128)   # 返回一个 bytes 对象
+# Python 的 open(...).read() 更上层
+# 但底层最终仍靠 read 系统调用去读文件`}</pre>
+              </div>
+            </div>
+
+            <p>
+              C 的 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read(fd, buf, len)</code> 三个参数意思很直白：
+              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">fd</code> 是“第几号点单票据”（文件描述符，指向你 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">open</code> 过的文件），
+              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 是“把东西放到我这块内存地址”，
+              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">len</code> 是“最多取多少字节”。下面是从下单到上菜的<strong>完整 6 步流程</strong>：
+            </p>
+
+            <ol className="ml-1 list-decimal space-y-3 pl-5">
+              <li>
+                <strong>调用库函数封装。</strong>你写 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read(fd, buf, len)</code>，
+                其实先调到 C 库（glibc）或语言运行时里的<strong>封装函数</strong>。它替你把参数摆好、最后去发那条“陷入指令”。
+                你不必知道机器细节——就像点菜时不必知道后厨怎么炒。
+              </li>
+              <li>
+                <strong>寄存器传参。</strong>封装函数把<strong>系统调用号</strong>
+                （<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read</code> 对应哪个号，<strong>以具体系统 / 架构为准</strong>）
+                放进约定的寄存器，把三个参数 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">fd</code>、
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 的<strong>内存地址</strong>、
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">len</code> 也放进约定好的寄存器 / 栈。这是“把单子填好递给柜台”。
+              </li>
+              <li>
+                <strong>执行 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">syscall</code> /
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">int 0x80</code> 陷入内核。</strong>
+                执行一条<strong>陷入指令</strong>——x86-64 常见 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">syscall</code>，
+                旧式 x86 用 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">int 0x80</code>，
+                RISC-V 用 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">ecall</code>。
+                硬件检测到“陷入”，<strong>保存现场、切到内核态、换内核栈、检查权限</strong>，跳到内核入口。
+                这一步就是<strong>主动翻进后厨的那扇受控小门</strong>。
+              </li>
+              <li>
+                <strong>内核查表分发 + 驱动读取磁盘。</strong>内核按<strong>系统调用号</strong>查<strong>系统调用表</strong>，
+                跳到 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">sys_read</code>；它走
+                <strong>VFS（虚拟文件系统）→ 具体文件系统 → 设备驱动</strong>，检查你有没有读权限、定位文件数据块，
+                对硬盘 / SSD 发起读取；数据还没就绪时，<strong>把当前进程阻塞</strong>，调度器先跑别的进程，I/O 完成后再回来。
+                大管家真的去后厨把菜做出来了。
+              </li>
+              <li>
+                <strong>拷贝数据回用户缓冲区。</strong>内核把从磁盘读到的内容<strong>拷贝进你传进来的
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 所在的用户内存</strong>
+                （中途做安全检查，确保地址合法、不越界、不写到你不该碰的地方），并把<strong>返回值</strong>
+                （实际读到的字节数；出错时是错误码）放好。菜端到了你的餐桌 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code>。
+              </li>
+              <li>
+                <strong>恢复现场返回用户态。</strong>内核把保存的 <strong>PC / PSW / 寄存器</strong> 恢复，
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">iret</code> /
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">sret</code> <strong>切回用户态</strong>，
+                你的代码从 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read(...)</code> 后面那一行继续执行；
+                这时 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">n</code> 就是读到的字节数，
+                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 里已是文件内容。你接着点下一道菜，完全不知道后厨经历了多少波折。
+              </li>
+            </ol>
+
+            <p>
+              记住宏观一句话：<strong>应用只“下单”，内核“代办 + 把关”，硬件“干活”，最后原路安全返回。</strong>
+              系统调用 = 用户态通往内核态的<strong>合法、可控入口</strong>；它和中断 / 异常共用同一套
+              “保存现场 → 查向量表 → 处理 → 恢复现场”的心跳。
             </p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-          <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">并发 / 并行直观对比</div>
-          <div className="overflow-x-auto">
-            <div className="min-w-[760px]">
-              <ConcurrencyParallelismSvg />
-            </div>
-          </div>
-        </div>
-
+        {/* ============ 四层穿越路径（保留并增强） ============ */}
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
           <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">四层穿越路径（用户空间 ↔ 内核空间 ↔ 硬件）</div>
           <p className="mb-4 text-[15px] leading-relaxed text-[#57534E]">
-            用户程序不能直接操作硬件；当它需要读文件、申请内存或遇到异常/中断时，会通过<strong>系统调用接口/中断门</strong>
+            用户程序不能直接操作硬件；当它需要读文件、申请内存或遇到异常 / 中断时，会通过<strong>系统调用接口 / 中断门</strong>
             进入内核，由内核代表它访问硬件，完成后再安全返回用户态。
           </p>
           <div className="overflow-x-auto">
