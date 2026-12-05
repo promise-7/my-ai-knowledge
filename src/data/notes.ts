@@ -8,6 +8,7 @@ import { DoublyCircularListNote } from '../notes/DoublyCircularListNote';
 import { DsAlgoMindMapNote } from '../notes/DsAlgoMindMapNote';
 import { OsMindMapNote } from '../notes/OsMindMapNote';
 import { OsMechanismNote } from '../notes/OsMechanismNote';
+import { ProcessSchedulingNote } from '../notes/ProcessSchedulingNote';
 import { FineTuneQuantNote } from '../notes/FineTuneQuantNote';
 import { GraphTraversalNote } from '../notes/GraphTraversalNote';
 import { HeapSortNote } from '../notes/HeapSortNote';
@@ -46,6 +47,16 @@ export const NOTES: NoteMeta[] = [
     readTime: '6 min',
     updatedAt: '2026-11-28',
     component: DsAlgoMindMapNote,
+  },
+  {
+    id: 'process-scheduling',
+    chapter: 'OS.02 · 进程管理',
+    category: '操作系统',
+    title: 'CPU 进程调度：五大经典算法与甘特图计算实验室',
+    summary: '五状态转换 + 周转/带权周转公式，支持 FCFS/SJF/SRTF/RR 单步推演、就绪队列可视化与动态甘特图统计。',
+    readTime: '12 min',
+    updatedAt: '2026-12-06',
+    component: ProcessSchedulingNote,
   },
   {
     id: 'os-mechanism',

@@ -152,6 +152,7 @@ const processMgmt = branchNode(
       'amber',
       [
         leaf('sched-metrics', '调度评价指标', 'amber', {
+          noteId: 'process-scheduling',
           idea: '用周转、等待、响应等指标衡量调度好坏。',
           complexity: '计算为 O(1) 指标公式。',
           use: '比较不同调度算法的适用场景。',
@@ -161,6 +162,7 @@ const processMgmt = branchNode(
           code: `turnaround = finish - arrival\nweighted = turnaround / service\nwaiting = turnaround - service`
         }),
         leaf('fcfs-sjf', 'FCFS与SJF', 'amber', {
+          noteId: 'process-scheduling',
           idea: 'FCFS 按到达先后，SJF 按作业长短优先。',
           complexity: '选择/排序开销 O(n log n)（按实现）。',
           use: '批处理系统的基础调度策略。',
