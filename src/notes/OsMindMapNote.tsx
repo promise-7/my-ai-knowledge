@@ -334,6 +334,7 @@ const memoryMgmt = branchNode(
       'green',
       [
         leaf('paging', '基本分页与快表TLB', 'green', {
+          noteId: 'virtual-memory',
           idea: '把进程和内存划分为固定大小页/页框，离散分配。',
           complexity: '无 TLB 两次访存；命中 TLB 后近似一次访存。',
           use: '现代 OS 主流内存管理基础。',
@@ -362,6 +363,7 @@ const memoryMgmt = branchNode(
         }),
       ],
       {
+        noteId: 'virtual-memory',
         idea: '非连续分配允许进程分散装入内存。',
         complexity: '以地址变换开销换取更高内存利用率。',
         use: '现代通用操作系统的标准方案。',
@@ -377,6 +379,7 @@ const memoryMgmt = branchNode(
       'green',
       [
         leaf('locality', '局部性原理与请求分页', 'green', {
+          noteId: 'virtual-memory',
           idea: '利用局部性，只把当前需要的页调入内存。',
           complexity: '缺页时有磁盘 I/O 开销，远高于内存访问。',
           use: '让程序“看起来”拥有比物理内存更大的地址空间。',
@@ -386,6 +389,7 @@ const memoryMgmt = branchNode(
           code: `# demand paging\nif not page_table[p].present:\n    page_fault()\n    load_page_from_disk(p)\n    update_page_table(p)`
         }),
         leaf('replacement', '页面置换算法', 'green', {
+          noteId: 'virtual-memory',
           idea: '缺页且无空闲页框时，决定淘汰哪一页。',
           complexity: 'FIFO/Clock O(1) 决策，LRU 精确实现成本更高。',
           use: '降低缺页率，提升虚拟内存性能。',
@@ -395,6 +399,7 @@ const memoryMgmt = branchNode(
           code: `# common policies\nOPT:   evict farthest future use\nFIFO:  evict oldest loaded\nLRU:   evict least recently used\nClock: second chance by ref bit`
         }),
         leaf('thrashing', '抖动与工作集', 'green', {
+          noteId: 'virtual-memory',
           idea: '抖动是频繁换页导致 CPU 利用率骤降的现象。',
           complexity: '本质是缺页率与并发度失衡问题。',
           use: '指导多道程序度与内存驻留集控制。',
@@ -405,6 +410,7 @@ const memoryMgmt = branchNode(
         }),
       ],
       {
+        noteId: 'virtual-memory',
         idea: '虚拟内存用“部分装入+按需调页”扩展逻辑地址空间。',
         complexity: '性能取决于缺页率与置换策略。',
         use: '运行大程序、提高多道程序度。',
@@ -471,7 +477,8 @@ const fileIo = branchNode(
         mechanism: '通过目录、FCB/inode、分配结构与空闲管理把裸盘块组织成可用文件接口。',
         complexityDetail: '随机小 I/O、深路径查找、碎片化会显著降低性能。',
         traits: '边界：一致性（崩溃后）、权限、命名冲突与空间回收。',
-        code: `# file system layers\nname -> metadata -> data blocks -> disk`
+        code: `# file system layers\nname -> metadata -> data blocks -> disk`,
+        noteId: 'file-disk-schedule',
       }
     ),
     branchNode(
@@ -539,7 +546,8 @@ const fileIo = branchNode(
         mechanism: '通过缓冲、SPOOLing、调度与驱动分层协调设备与 CPU 的速度差异。',
         complexityDetail: '磁盘调度优化寻道；缓冲/SPOOLing 优化等待与并发。',
         traits: '边界：设备类型不同策略不同；机械盘与 SSD 的优化重点不同。',
-        code: `# device mgmt\nabstract -> buffer/spool -> schedule -> driver`
+        code: `# device mgmt\nabstract -> buffer/spool -> schedule -> driver`,
+        noteId: 'file-disk-schedule',
       }
     ),
   ],
@@ -550,7 +558,8 @@ const fileIo = branchNode(
     mechanism: '文件系统管理命名与磁盘块映射，I/O 子系统管理控制方式与设备调度。',
     complexityDetail: '关键成本是磁盘寻道/缺页 I/O/中断与数据拷贝。',
     traits: '边界：一致性、可靠性、设备异构与速度差异。',
-    code: `# fs + io\nfiles: name->inode->blocks\nio:    cpu<->controller<->device`
+    code: `# fs + io\nfiles: name->inode->blocks\nio:    cpu<->controller<->device`,
+    noteId: 'file-disk-schedule',
   }
 );
 

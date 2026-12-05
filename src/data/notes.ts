@@ -6,6 +6,7 @@ import { BinaryTreePreorderNote } from '../notes/BinaryTreePreorderNote';
 import { BubbleSortNote } from '../notes/BubbleSortNote';
 import { DoublyCircularListNote } from '../notes/DoublyCircularListNote';
 import { DsAlgoMindMapNote } from '../notes/DsAlgoMindMapNote';
+import { FileDiskScheduleNote } from '../notes/FileDiskScheduleNote';
 import { OsMindMapNote } from '../notes/OsMindMapNote';
 import { OsMechanismNote } from '../notes/OsMechanismNote';
 import { ProcessSchedulingNote } from '../notes/ProcessSchedulingNote';
@@ -23,6 +24,7 @@ import { RagPrincipleNote } from '../notes/RagPrincipleNote';
 import { SelectSortNote } from '../notes/SelectSortNote';
 import { ShellSortNote } from '../notes/ShellSortNote';
 import { StackQueueNote } from '../notes/StackQueueNote';
+import { VirtualMemoryNote } from '../notes/VirtualMemoryNote';
 import type { NoteCategory, NoteMeta } from '../types/note';
 
 export const CATEGORIES: NoteCategory[] = ['全部', '数据结构与算法', 'AI原理', '计算机基础', '操作系统'];
@@ -77,6 +79,27 @@ export const NOTES: NoteMeta[] = [
     readTime: '8 min',
     updatedAt: '2026-12-05',
     component: OsMindMapNote,
+  },
+  {
+    id: 'virtual-memory',
+    chapter: 'OS.03 · 内存管理',
+    category: '操作系统',
+    title: '虚拟内存管理：TLB 快表地址变换与页面置换实验室',
+    summary: '从局部性原理与逻辑地址拆分讲到 TLB 命中/缺失和缺页中断，并用 OPT/FIFO/LRU/Clock 单步推演 3/4 帧的命中、淘汰与缺页率。',
+    readTime: '14 min',
+    updatedAt: '2026-12-06',
+    component: VirtualMemoryNote,
+  },
+  {
+    id: 'file-disk-schedule',
+    chapter: 'OS.04 · 文件与I/O',
+    category: '操作系统',
+    title: '文件与磁盘管理：inode 混合索引与磁头调度实验室',
+    summary:
+      '对比连续、链接与索引三种物理分配，逐层推导 UNIX inode 混合索引的最大文件容量，并在 0~199 磁道画布上单步观察 FCFS / SSTF / SCAN / C-SCAN 的寻道折线与平均寻道长度。',
+    readTime: '15 min',
+    updatedAt: '2026-12-06',
+    component: FileDiskScheduleNote,
   },
 
   {
