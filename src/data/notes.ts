@@ -86,8 +86,9 @@ export const NOTES: NoteMeta[] = [
     chapter: 'OS.03 · 内存管理',
     category: '操作系统',
     title: '虚拟内存管理：TLB 快表地址变换与页面置换实验室',
-    summary: '从局部性原理与逻辑地址拆分讲到 TLB 命中/缺失和缺页中断，并用 OPT/FIFO/LRU/Clock 单步推演 3/4 帧的命中、淘汰与缺页率。',
-    readTime: '14 min',
+    summary:
+      '从“8 GB 内存为何能跑 30 GB 游戏”讲起，用手算 0x2345 → 0x5345 拆透页号与偏移、TLB 命中路径与缺页中断，再用 OPT/FIFO/LRU/Clock 单步对比 3/4 帧的淘汰与 Belady 异常。',
+    readTime: '30 min',
     updatedAt: '2026-12-06',
     component: VirtualMemoryNote,
   },
