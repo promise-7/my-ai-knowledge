@@ -55,8 +55,9 @@ export const NOTES: NoteMeta[] = [
     chapter: 'OS.02 · 进程管理',
     category: '操作系统',
     title: 'CPU 进程调度：五大经典算法与甘特图计算实验室',
-    summary: '五状态转换 + 周转/带权周转公式，支持 FCFS/SJF/SRTF/RR 单步推演、就绪队列可视化与动态甘特图统计。',
-    readTime: '12 min',
+    summary:
+      '从菜谱 / 厨房 / 帮工讲透程序、进程、线程与 PCB，拆解五状态转换和周转时间公式，手算 FCFS / SJF / SRTF / RR / MLFQ，并用单步模拟器与动态甘特图验证。',
+    readTime: '30 min',
     updatedAt: '2026-12-06',
     component: ProcessSchedulingNote,
   },
