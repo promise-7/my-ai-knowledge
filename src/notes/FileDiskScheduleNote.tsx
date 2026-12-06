@@ -1,29 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
-  ArrowRight,
   Calculator,
   Check,
   ChevronLeft,
   ChevronRight,
-  Database,
-  Disc3,
-  FileText,
-  Film,
-  Gauge,
-  HardDrive,
-  Layers,
+  Cpu,
   Lightbulb,
   ListOrdered,
-  Map,
-  MoveHorizontal,
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
-  Target,
-  Timer,
+  Shield,
+  Zap,
 } from 'lucide-react';
 
 const DEFAULT_HEAD = 53;
@@ -186,241 +175,13 @@ function describeStep(sim: DiskSim, step: number, algo: DiskAlgo): string {
   return `第 ${step} 步：磁头从 ${prev.track} 号磁道移到 ${pt.track} 号磁道，寻道距离 |${pt.track} − ${prev.track}| = ${pt.distance}，累计 ${pt.total}。目标 ${pt.track} 号请求完成服务。`;
 }
 
-const ALLOCATIONS = [
-  {
-    name: '连续分配',
-    tag: '目录记「起始块 + 块数」',
-    idea: '给文件分配一段物理上连续的盘块，像电影院里买下一整排连号座位。',
-    pros: '顺序访问与随机访问都能 O(1) 定位，磁头移动少，吞吐量高。',
-    cons: '反复增删后产生外部碎片；文件长大往往要整体搬家；预留空间难估计。',
-    fit: '只读、大小固定的镜像与媒体文件。',
-  },
-  {
-    name: '链接分配 / FAT',
-    tag: '每块末尾藏下一块指针',
-    idea: '盘块可以散落各处，用指针把它们串成一条链；把指针集中成 FAT 表就是显式链接。',
-    pros: '没有外部碎片，文件可随时在尾部追加新块；FAT 常驻内存后随机访问明显改善。',
-    cons: '隐式链接只能顺序访问；指针占空间、断链会丢数据；FAT 表本身要占内存。',
-    fit: 'U 盘 FAT32、早期文件系统。',
-  },
-  {
-    name: '索引分配',
-    tag: '索引块集中存放块号',
-    idea: '给文件配一张“块号目录”，所有数据块号集中写在索引块里，要找第 i 块直接查表。',
-    pros: '支持随机访问，没有外部碎片，块号集中便于管理与扩展。',
-    cons: '每个文件至少一个索引块开销；超大文件需要多级索引，访问深层块要多次读盘。',
-    fit: 'UNIX inode、ext 系列文件系统。',
-  },
-];
 
-const ALLOCATION_ROWS = [
-  {
-    dim: '随机访问',
-    contiguous: 'O(1)：起始块 + 逻辑块号',
-    linked: '隐式 O(i)；FAT 查表近似 O(1)',
-    indexed: 'O(1) 查索引块，再读数据块',
-  },
-  {
-    dim: '外部碎片',
-    contiguous: '有，且需要紧凑整理',
-    linked: '没有，块可以散落',
-    indexed: '没有，块可以散落',
-  },
-  {
-    dim: '文件扩展',
-    contiguous: '困难，常需整体搬迁',
-    linked: '容易，尾部追加新块',
-    indexed: '容易，增加索引块或数据块',
-  },
-  {
-    dim: '额外空间',
-    contiguous: '几乎为零',
-    linked: '每块一个指针；FAT 常驻内存',
-    indexed: '每个文件至少一个索引块',
-  },
-  {
-    dim: '可靠性',
-    contiguous: '较高，结构简单',
-    linked: '指针损坏可能丢失整条链',
-    indexed: '索引块损坏影响面较大',
-  },
-];
 
-const INODE_TIERS = [
-  { name: '直接地址', range: '0 – 9', blocks: '10', bytes: '40 KB', derive: '10 × 4KB' },
-  { name: '一级间址', range: '10 – 1,033', blocks: '1,024', bytes: '4 MB', derive: '1024 × 4KB' },
-  {
-    name: '二级间址',
-    range: '1,034 – 1,049,609',
-    blocks: '1,048,576',
-    bytes: '4 GB',
-    derive: '1024² × 4KB',
-  },
-  {
-    name: '三级间址',
-    range: '1,049,610 – 1,074,791,433',
-    blocks: '1,073,741,824',
-    bytes: '4 TB',
-    derive: '1024³ × 4KB',
-  },
-];
 
-const PITFALLS = [
-  {
-    title: '把 inode 当成“文件内容 + 文件名”',
-    body: 'inode 只存元数据与数据块指针，不存文件名。文件名放在目录项里，目录项保存“名字 → inode 号”的映射；硬链接让多个名字共享同一个 inode。',
-  },
-  {
-    title: '以为三级间址总会被用到',
-    body: '混合索引是“按需爬楼”：逻辑块号落在哪一段，就走哪一级。小文件只用到直接地址项，根本不会为它建立三级索引块。',
-  },
-  {
-    title: '把 13 个地址项都当成数据块',
-    body: '只有 10 个直接项直接指向数据块；一级、二级、三级项指向的是索引块，索引块里才存放数据块号。容量必须按“指针的指针”逐层乘开。',
-  },
-  {
-    title: '把 4KB 盘块算成 1KB，或忘记先算“每块地址数”',
-    body: '4KB ÷ 4B = 1024，不是 256。每块能放 1024 个地址，所以三级间址是 1024³ 块、约 4TB；若题目改成 1KB 块，才会回到 256 与约 16GB 的旧结论。',
-  },
-  {
-    title: '漏算索引块自身的磁盘 I/O',
-    body: 'inode 在内存时，读直接块要 1 次读盘；一级间址要读索引块再读数据块，共 2 次；二级 3 次；三级 4 次。层级越深，随机访问越慢。',
-  },
-  {
-    title: '把 SSTF 的平均寻道最短当成最好',
-    body: 'SSTF 是局部贪心，平均寻道通常最小，但远端请求可能一直等不到磁头，形成饥饿。SCAN / C-SCAN 用“扫一遍”的规则换取公平与可预测性。',
-  },
-  {
-    title: 'SCAN 与 LOOK、C-SCAN 回程口径混淆',
-    body: 'SCAN 扫到 199 端点才折返，LOOK 扫到最远请求就折返；C-SCAN 到 199 后回到 0。回程磁道是否计入总寻道要看题目口径，本实验室明确计入。',
-  },
-  {
-    title: '把旋转延迟当成“转一整圈”',
-    body: '平均旋转延迟按“半圈”估算：7200 RPM 转一圈约 8.33 ms，平均等待约 4.17 ms。只有题目明确给出“目标扇区刚好在磁头下”时才是 0。',
-  },
-];
 
-const SCHEDULE_ROWS = [
-  {
-    dim: '选谁下一个',
-    fcfs: '按请求到达顺序，排到谁就是谁',
-    sstf: '离当前磁头最近的请求',
-    scan: '沿一个方向扫，遇到就服务，到头折返',
-    cscan: '只沿一个方向扫，到头回到起点再扫',
-  },
-  {
-    dim: '平均寻道',
-    fcfs: '通常最大，磁头来回横跳',
-    sstf: '通常最小，但只是局部贪心',
-    scan: '较小且稳定，介于 SSTF 与 FCFS 之间',
-    cscan: '略大于 SCAN，回程空跑要算成本',
-  },
-  {
-    dim: '公平性',
-    fcfs: '最公平，先来先得',
-    sstf: '差，远端请求可能长期饥饿',
-    scan: '较好，但中间磁道会被反复优先',
-    cscan: '最好，各磁道等待时间更均匀',
-  },
-  {
-    dim: '一句话直觉',
-    fcfs: '排队买奶茶，不管队伍多绕',
-    sstf: '打车总接最近的单，远处乘客等不到车',
-    scan: '电梯先上到顶，再一路向下接人',
-    cscan: '电梯只向上载客，到顶后空车回一楼',
-  },
-  {
-    dim: '典型代价',
-    fcfs: '寻道距离大，吞吐量低',
-    sstf: '饥饿 + 可能被新请求不断插队',
-    scan: '两端磁道刚扫过就要等一整趟',
-    cscan: '回程完全空跑，浪费一段寻道',
-  },
-];
 
-const SCHEDULE_CARDS = [
-  {
-    id: 'FCFS',
-    title: 'FCFS 先来先服务',
-    analogy: '排队买奶茶：谁先到，谁先做',
-    body: '完全按请求到达的先后顺序服务。实现最简单，也不会饿死任何人，但磁头会被牵着在盘面两端来回横跳。',
-    pros: '公平、直观、不会饥饿',
-    cons: '平均寻道通常最大，吞吐量低',
-  },
-  {
-    id: 'SSTF',
-    title: 'SSTF 最短寻道优先',
-    analogy: '打车只接最近的单：远处乘客永远等不到',
-    body: '每一步都挑离当前磁头最近的请求，像贪心算法。磁头走的“下一步”最短，但全局不一定最优。',
-    pros: '平均寻道通常最小，响应快',
-    cons: '远端请求可能长期饥饿；新请求可不断插队',
-  },
-  {
-    id: 'SCAN',
-    title: 'SCAN 电梯算法',
-    analogy: '电梯一路向上接人，到顶再掉头向下',
-    body: '磁头沿一个方向扫到端点，沿途遇到请求就服务；到端点后掉头反向，像电梯一样往返。',
-    pros: '寻道较稳定，兼顾吞吐与公平',
-    cons: '中间磁道被反复优先，两端刚扫过要等整趟',
-  },
-  {
-    id: 'C-SCAN',
-    title: 'C-SCAN 循环扫描',
-    analogy: '单向电梯：只向上载客，到顶空车回一楼',
-    body: '只在一个方向上服务请求，扫到端点后直接跳回起点，回程不接客，再从头开始同一方向扫描。',
-    pros: '各磁道等待时间最均匀，公平性最好',
-    cons: '回程空跑一段，平均寻道略高于 SCAN',
-  },
-];
 
-const Callout: React.FC<{
-  tone?: 'amber' | 'rose' | 'emerald' | 'sky';
-  title: React.ReactNode;
-  children: React.ReactNode;
-}> = ({ tone = 'amber', title, children }) => {
-  const box =
-    tone === 'rose'
-      ? 'border-rose-200 bg-rose-50/70'
-      : tone === 'emerald'
-        ? 'border-emerald-200 bg-emerald-50/70'
-        : tone === 'sky'
-          ? 'border-sky-200 bg-sky-50/70'
-          : 'border-amber-200 bg-amber-50/70';
-  const titleColor =
-    tone === 'rose'
-      ? 'text-rose-900'
-      : tone === 'emerald'
-        ? 'text-emerald-900'
-        : tone === 'sky'
-          ? 'text-sky-900'
-          : 'text-amber-900';
-  const bodyColor =
-    tone === 'rose'
-      ? 'text-[#6B4A4A]'
-      : tone === 'emerald'
-        ? 'text-[#3F5B4A]'
-        : tone === 'sky'
-          ? 'text-[#3F506B]'
-          : 'text-[#5A4A36]';
-  return (
-    <div className={`rounded-2xl border p-5 ${box}`}>
-      <div className={`text-sm font-bold tracking-wider uppercase ${titleColor}`}>{title}</div>
-      <div className={`mt-2 space-y-2 text-[15px] leading-relaxed ${bodyColor}`}>{children}</div>
-    </div>
-  );
-};
 
-const StepCard: React.FC<{ step: string; title: string; children: React.ReactNode }> = ({ step, title, children }) => (
-  <div className="rounded-xl border border-[#EFEAE1] bg-white p-4">
-    <div className="flex items-center gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-800">
-        {step}
-      </span>
-      <div className="text-[15px] font-bold text-[#2C2825]">{title}</div>
-    </div>
-    <div className="mt-2 space-y-2 text-[15px] leading-relaxed text-[#57534E]">{children}</div>
-  </div>
-);
 
 const AllocationDiagram: React.FC = () => {
   const blockX = (index: number) => 230 + index * 64;
@@ -1592,665 +1353,322 @@ export const FileDiskScheduleNote: React.FC = () => {
       <header className="space-y-4 border-b border-[#E8E2D9] pb-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full border border-[#E6DFD3] bg-[#FAF8F5] px-3 py-1 text-sm font-semibold tracking-wide text-[#57534E]">
-            OS.04 · 文件与I/O
+            OS.04 · 文件与 I/O
           </span>
           <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold tracking-wide text-amber-800">
             操作系统
           </span>
-          <span className="text-sm text-[#78716C]">交互式笔记 · 阅读约 30 分钟</span>
+          <span className="text-sm text-[#78716C]">阅读约 30 分钟</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          文件与磁盘管理：从 inode 混合索引到磁头调度
+          文件系统与磁盘调度：FCB / Inode 混合索引推导、磁盘访问时间与磁头调度算法
         </h1>
         <p className="max-w-4xl text-[15px] leading-relaxed text-[#57534E]">
-          一个 4GB 的电影，为什么能塞进一堆并不连续的磁盘块里，还能被秒开？操作系统其实只做了两件事：先用
-          <strong className="text-[#2C2825]">“块 + 指针 + 索引”</strong>把文件在磁盘上安放好，再用
-          <strong className="text-[#2C2825]">“少走路”</strong>的规则安排磁头去取。这篇从零开始，把三种物理分配、inode
-          混合索引的手算、机械硬盘的三段时间和四种调度算法一次讲透，最后在磁道坐标上逐帧看磁头怎么跑。
+          本篇详解<strong>FCB 与索引节点 Inode 结构</strong>，推导<strong>Unix 混合索引最大文件字节数</strong>，
+          解析<strong>磁盘访问时间</strong>（寻道+旋转+传输）公式，并给出四大磁头调度算法的完整对比与手算例题。
         </p>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
-          <div className="text-sm font-bold tracking-wider text-amber-900 uppercase">一句话答案</div>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#5A4A36]">
-            文件在磁盘上不是一个连续的整体，而是<strong>一组盘块 + 一张记录块号的表</strong>；inode 把 10
-            个直接项和三级间址拼起来，用 4KB 的小块撑起约 4TB 的大文件；磁头调度则决定先服务哪个请求，
-            目标只有一个——<strong>减少磁头折返</strong>。
-          </p>
-        </div>
       </header>
 
-      <section className="space-y-5">
-        <div className="flex items-center gap-2">
-          <Layers className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">文件到底怎么放进磁盘？</h2>
-        </div>
-
-        <p className="text-[15px] leading-relaxed text-[#57534E]">
-          先建立一个最小心智模型：磁盘并不是按字节随手读写，而是被切成一个个固定大小的
-          <strong className="text-[#2C2825]">盘块</strong>（常见 4KB）。文件系统分配空间时，只能以块为单位发放。
-          所以真正的问题不是“文件占多少字节”，而是<strong className="text-[#2C2825]">这些块要不要挨在一起、怎么找到下一块</strong>。
-          三种经典方案，正好对应三个生活画面。
-        </p>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex items-start gap-3 rounded-xl border border-[#E3C6A4] bg-[#FAF1E6] p-4">
-            <Film className="mt-0.5 h-5 w-5 shrink-0 text-[#A65E35]" />
-            <div>
-              <div className="text-[15px] font-bold text-[#7A4A1C]">连续分配 = 电影院连座</div>
-              <p className="mt-1 text-sm leading-relaxed text-[#8A6A48]">买下一整排连号座位，找第 i 个座位直接数过去。</p>
-            </div>
+      <section className="space-y-6">
+        <div className="rounded-2xl border border-[#E3C6A4] bg-[#FFF8EE] p-5">
+          <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-[#8A5A2B] uppercase">
+            <Lightbulb className="h-4 w-4" /> 直觉破冰（仅此一段类比）
           </div>
-          <div className="flex items-start gap-3 rounded-xl border border-[#B8D0C1] bg-[#EFF5F1] p-4">
-            <Map className="mt-0.5 h-5 w-5 shrink-0 text-[#4F7B63]" />
-            <div>
-              <div className="text-[15px] font-bold text-[#2F5A43]">链接分配 = 寻宝图</div>
-              <p className="mt-1 text-sm leading-relaxed text-[#4F7A63]">每张纸条写着下一张藏在哪里，块可以散落各处。</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-xl border border-[#C7D3E6] bg-[#EEF2FA] p-4">
-            <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#4E648F]" />
-            <div>
-              <div className="text-[15px] font-bold text-[#3B527E]">索引分配 = 目录索引卡</div>
-              <p className="mt-1 text-sm leading-relaxed text-[#4E648F]">所有块号集中写在一张卡片上，查第 i 块直接翻卡。</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-bold text-[#2C2825]">同一个 5 块文件，三种摆法</h3>
-            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
-              磁盘块 0 – 9 · 彩色块 = 文件占用
-            </span>
-          </div>
-          <AllocationDiagram />
-          <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
-            看图时只盯一个区别：<strong className="text-[#2C2825]">连续分配靠“位置”算地址</strong>，块号 = 起始块 +
-            逻辑块号；<strong className="text-[#2C2825]">链接分配靠“指针”跳转</strong>，必须顺着链子一块块走；
-            <strong className="text-[#2C2825]">索引分配靠“查表”定位</strong>，先读索引块拿到块号，再去读数据块。
+          <p className="mt-2 text-[15px] leading-relaxed text-[#7A4A25]">
+            大文件存储在磁盘上不是连续一整块，而是分散的盘块，通过<strong>索引结构</strong>串联。
+            读取文件时，磁头需要到各个磁道上去取块，<strong>磁头调度算法</strong>决定服务的顺序。
+            以下全部使用标准术语与定量分析。
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {ALLOCATIONS.map((item, index) => (
-            <div key={item.name} className="flex flex-col rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 font-mono text-sm font-bold text-amber-900">
-                  {index + 1}
-                </span>
-                <span className="text-base font-bold text-[#2C2825]">{item.name}</span>
-              </div>
-              <div className="mb-2 text-sm font-semibold text-amber-800">{item.tag}</div>
-              <p className="text-[15px] leading-relaxed text-[#4A443F]">{item.idea}</p>
-              <div className="mt-3 space-y-2 border-t border-dashed border-[#E2DBD0] pt-3">
-                <p className="text-[15px] leading-relaxed text-[#3F5E4A]">
-                  <strong>优势：</strong>
-                  {item.pros}
-                </p>
-                <p className="text-[15px] leading-relaxed text-[#7A4E1D]">
-                  <strong>代价：</strong>
-                  {item.cons}
-                </p>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-[#8C837A]">典型场景：{item.fit}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
-          <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">三种方式横向对比</div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-[15px] leading-relaxed text-[#4A443F]">
-              <thead>
-                <tr className="border-b-2 border-[#E6DFD3] text-left">
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">维度</th>
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">连续分配</th>
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">链接分配 / FAT</th>
-                  <th className="py-2 font-bold text-[#2C2825]">索引分配</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ALLOCATION_ROWS.map((row) => (
-                  <tr key={row.dim} className="border-b border-[#EFEAE1] align-top">
-                    <td className="py-2.5 pr-4 font-bold whitespace-nowrap text-amber-800">{row.dim}</td>
-                    <td className="py-2.5 pr-4">{row.contiguous}</td>
-                    <td className="py-2.5 pr-4">{row.linked}</td>
-                    <td className="py-2.5">{row.indexed}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Cpu className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 1 · 核心概念与严谨定义</h2>
           </div>
-        </div>
-
-        <Callout tone="sky" title="既然各有缺点，现实文件系统怎么选？">
-          <p>
-            <strong>答案是“混着用”。</strong>UNIX / Linux 的 ext 系列用 inode
-            做索引分配：小文件只吃十几个直接指针，几乎没有额外开销；大文件再逐级挂上索引块。这样既保留了索引分配的
-            <strong>随机访问</strong>与<strong>无外部碎片</strong>，又避免了“每个小文件都浪费一整个索引块”的问题。
-          </p>
-          <p className="text-sm text-[#4E648F]">
-            一句话：连续分配赢在速度，链接分配赢在灵活，索引分配赢在随机访问；inode 想把三者折中。
-          </p>
-        </Callout>
-      </section>
-
-      <section className="space-y-5">
-        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
-          <Database className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            UNIX inode 混合索引：小文件走直线，大文件爬楼梯
-          </h2>
-        </div>
-
-        <p className="text-[15px] leading-relaxed text-[#57534E]">
-          索引分配很好，但每个文件都配一个索引块太浪费——一个 10 字节的说明文件也占 4KB 索引块。UNIX 的解法是
-          <strong className="text-[#2C2825]">混合索引</strong>：在 inode 里放 13 个地址项，前 10 个直接指向数据块，
-          后 3 个分别指向一级、二级、三级索引块。小文件只走前几个直接项，大文件才逐层“爬楼梯”。
-        </p>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
-          <div className="mb-3 flex items-center gap-1.5 text-sm font-bold tracking-wider text-amber-800 uppercase">
-            <Calculator className="h-4 w-4" />
-            手把手算一遍：4KB 块能撑起多大的文件？
-          </div>
-          <p className="mb-4 text-[15px] leading-relaxed text-[#57534E]">
-            题目给定：盘块大小 <strong className="text-[#2C2825]">4KB</strong>，每个块地址占
-            <strong className="text-[#2C2825]"> 4B</strong>，inode 有 <strong className="text-[#2C2825]">10 个直接项</strong>
-            + 1 个一级间址 + 1 个二级间址 + 1 个三级间址。按下面四步走，不要跳步。
-          </p>
-
-          <div className="grid gap-3 md:grid-cols-2">
-            <StepCard step="1" title="一个索引块能装多少个块地址？">
-              <p>
-                索引块本身也是一个 4KB 盘块，里面密密麻麻全是 4B 的地址：
-              </p>
-              <p className="rounded-lg bg-[#F6F1E8] px-3 py-2 font-mono text-[15px] font-semibold text-[#4A3219]">
-                4KB ÷ 4B = 4096 ÷ 4 = 1024 个
-              </p>
-              <p className="text-sm text-[#8C837A]">这个 1024，就是后面每一层要乘的“放大倍数”。</p>
-            </StepCard>
-
-            <StepCard step="2" title="10 个直接项能装多少？">
-              <p>每个直接项指向一个 4KB 数据块，10 个直接项就是 10 块：</p>
-              <p className="rounded-lg bg-[#FAF1E6] px-3 py-2 font-mono text-[15px] font-semibold text-[#7A4A1C]">
-                10 × 4KB = 40KB
-              </p>
-              <p className="text-sm text-[#8C837A]">逻辑块 0 ~ 9 走这里，小于 40KB 的小文件完全不需要索引块。</p>
-            </StepCard>
-
-            <StepCard step="3" title="三级间址逐层放大 1024 倍">
-              <p>
-                一级索引块里有 1024 个地址，每个指向一个数据块：
-              </p>
-              <p className="rounded-lg bg-[#EFF5F1] px-3 py-2 font-mono text-[15px] font-semibold text-[#2F5A43]">
-                一级：1024 × 4KB = 4MB
-                <br />
-                二级：1024 × 4MB = 1024² × 4KB = 4GB
-                <br />
-                三级：1024 × 4GB = 1024³ × 4KB = 4TB
-              </p>
-              <p className="text-sm text-[#4F7A63]">每多一级，容量乘 1024，但读数据前也要多读一层索引块。</p>
-            </StepCard>
-
-            <StepCard step="4" title="四段相加，得到最大文件">
-              <p>把直接、一级、二级、三级四段容量加起来：</p>
-              <p className="rounded-lg bg-amber-50 px-3 py-2 font-mono text-[15px] font-semibold text-amber-900">
-                40KB + 4MB + 4GB + 4TB
-                <br />= 4,402,345,713,664 B
-                <br />≈ 4.004 TiB ≈ 4.4 TB（十进制）
-              </p>
-              <p className="text-sm text-[#8A6A48]">
-                最大逻辑块号约为 10.7 亿；考试写“约 4TB”即可，但要能说清是按 1024 进制还是十进制。
-              </p>
-            </StepCard>
-          </div>
-
-          <div className="mt-4 rounded-xl border border-[#E3C6A4] bg-[#FAF1E6] px-4 py-3">
-            <p className="text-[15px] leading-relaxed text-[#5A4A36]">
-              <strong>为什么小文件秒开？</strong>因为它只用到 a[0] ~ a[9]，inode 在内存里时，读数据只要 1 次磁盘
-              I/O。<strong>为什么几 TB 大文件也能存？</strong>因为三级间址把 1024³ 个块地址串了起来，容量足够覆盖
-              4TB。代价是访问文件末尾时要多读 3 层索引块。
+          <div className="text-[15px] leading-relaxed text-[#4A443F]">
+            <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">1.1 FCB 与索引节点（Inode）</h3>
+            <p>
+              每个文件对应一个<strong>文件控制块（FCB）</strong>。在 Unix 中称为<strong>索引节点（Inode）</strong>，存储全部元信息：
             </p>
-          </div>
-        </div>
+            <ul className="ml-1 list-disc space-y-1.5 pl-5">
+              <li><strong>inode 编号</strong>：文件系统内唯一</li>
+              <li><strong>文件类型与权限位</strong>：普通文件/目录/设备，rwx 位</li>
+              <li>硬链接计数、属主 UID/GID</li>
+              <li>文件大小（字节数）、时间戳（atime/mtime/ctime）</li>
+              <li><strong>数据块指针数组</strong>：指向实际数据块存储位置</li>
+            </ul>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              为什么叫“混合”索引
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#4A443F]">
-              inode 里预留 <strong>13 个地址项</strong>：前 10 个是<strong>直接地址项</strong>，直接指向数据块；后 3
-              个分别是<strong>一级、二级、三级间址项</strong>，指向索引块，索引块里再放数据块号或下一级索引块号。
-              小文件只吃直接项，几乎零额外开销；大文件才逐层“爬楼梯”扩展容量。
+            <h3 className="pt-4 font-serif-book text-xl font-bold text-[#2C2825]">1.2 Unix 混合索引</h3>
+            <p>
+              典型 32 位版本：10 个直接块指针 + 1 个一级间接 + 1 个二级间接 + 1 个三级间接。
+              设块大小 4 KB，指针 4 字节，每块可存 P = 4096 / 4 = 1024 个指针。
+              直接块→10 × 4 KB = 40 KB；一级间址→1024 × 4 KB = 4 MB；二级间址→1024² × 4 KB = 4 GB；三级间址→1024³ × 4 KB = 4 TB。
+              最大文件 ≈ 4.004 TB。
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="rounded-md bg-[#FAF1E6] px-2.5 py-1 font-mono text-sm font-semibold text-[#7A4E1D]">
-                10 × 直接
-              </span>
-              <span className="rounded-md bg-[#EFF5F1] px-2.5 py-1 font-mono text-sm font-semibold text-[#2F5741]">
-                1 × 一级间址
-              </span>
-              <span className="rounded-md bg-[#EFF5F1] px-2.5 py-1 font-mono text-sm font-semibold text-[#2F5741]">
-                1 × 二级间址
-              </span>
-              <span className="rounded-md bg-[#EFF5F1] px-2.5 py-1 font-mono text-sm font-semibold text-[#2F5741]">
-                1 × 三级间址
-              </span>
-            </div>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
-              inode 本身只存元数据与指针，<strong className="text-[#2C2825]">不存文件名</strong>；文件名放在目录项里，
-              目录项保存“文件名 → inode 号”的映射。
-            </p>
-          </div>
 
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 flex items-center gap-1.5 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              <Gauge className="h-4 w-4" />
-              记住这四个数就够了
+            <div className="mt-4 rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <InodeDiagram />
             </div>
+
+            <h3 className="pt-4 font-serif-book text-xl font-bold text-[#2C2825]">1.3 磁盘访问时间公式</h3>
+            <div className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+              T_access = T_seek + T_rotation + T_transfer
+            </div>
+            <ul className="ml-1 list-disc space-y-1.5 pl-5">
+              <li><strong>T_seek（寻道时间）</strong>：磁头移到目标磁道，平均 4–10 ms</li>
+              <li><strong>T_rotation（旋转延迟）</strong>：目标扇区转到磁头下，平均 = 60 / (2 × RPM) s，7200 RPM 约 4.17 ms</li>
+              <li><strong>T_transfer（传输时间）</strong>：数据从磁盘到总线，4 KB / 200 MB/s ≈ 0.02 ms</li>
+            </ul>
+            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
+              <strong>关键：</strong>寻道 + 旋转占一次访问时间的 95% 以上，优化核心是减少寻道距离。
+            </p>
+
+            <div className="mt-4 rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <DiskMechanicsSvg />
+            </div>
+
+            <h3 className="pt-4 font-serif-book text-xl font-bold text-[#2C2825]">1.4 磁盘物理分配方式</h3>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[360px] border-collapse text-[15px] leading-relaxed text-[#4A443F]">
-                <tbody>
-                  <tr className="border-b border-[#EFEAE1]">
-                    <td className="py-2 pr-3 text-[#8C837A]">盘块大小</td>
-                    <td className="py-2 text-right font-mono font-semibold">4KB</td>
-                  </tr>
-                  <tr className="border-b border-[#EFEAE1]">
-                    <td className="py-2 pr-3 text-[#8C837A]">每个地址</td>
-                    <td className="py-2 text-right font-mono font-semibold">4B</td>
-                  </tr>
-                  <tr className="border-b border-[#EFEAE1]">
-                    <td className="py-2 pr-3 text-[#8C837A]">每块地址数</td>
-                    <td className="py-2 text-right font-mono font-semibold">1024</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-3 text-[#8C837A]">地址项总数</td>
-                    <td className="py-2 text-right font-mono font-semibold">10 + 3</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-[#8C837A]">
-              题目一换数字，方法不变：先把“每块地址数”算出来，再逐级乘方、乘块大小。
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-[#2C2825]">
-              <HardDrive className="h-5 w-5 text-amber-700" />
-              inode 混合索引树形指针图解
-            </h3>
-            <span className="rounded-md bg-[#F3EFE8] px-3 py-1 font-mono text-sm text-[#645D57]">
-              4KB 盘块 · 4B 地址 · 10 直接 + 3 间址
-            </span>
-          </div>
-          <InodeDiagram />
-          <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
-            看图的顺序：左边 inode 的 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">a[0] ~ a[9]</code>{' '}
-            是 10 条直连数据块的“直达电梯”；<code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">a[10]</code> 需要先进一级索引块，
-            <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">a[11]</code> 要先进二级、再进一级，
-            <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">a[12]</code> 则要连下三级索引块才摸到数据块。
-            层级越深，容量越大，但单次随机访问的磁盘 I/O 次数也越多。
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
-            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              逻辑块号落在哪一级
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] border-collapse text-[15px] leading-relaxed text-[#4A443F]">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
                 <thead>
-                  <tr className="border-b-2 border-[#E6DFD3] text-left">
-                    <th className="py-2 pr-3 font-bold text-[#2C2825]">层级</th>
-                    <th className="py-2 pr-3 font-bold text-[#2C2825]">逻辑块号范围</th>
-                    <th className="py-2 pr-3 text-right font-bold text-[#2C2825]">覆盖块数</th>
-                    <th className="py-2 text-right font-bold text-[#2C2825]">容量</th>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2 pr-4 font-semibold">分配方式</th>
+                    <th className="py-2 pr-4 font-semibold">连续分配</th>
+                    <th className="py-2 pr-4 font-semibold">链式分配</th>
+                    <th className="py-2 font-semibold">索引分配</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {INODE_TIERS.map((tier) => (
-                    <tr key={tier.name} className="border-b border-[#EFEAE1]">
-                      <td className="py-2.5 pr-3 font-bold text-amber-800">{tier.name}</td>
-                      <td className="py-2.5 pr-3 font-mono text-sm">{tier.range}</td>
-                      <td className="py-2.5 pr-3 text-right font-mono">{tier.blocks}</td>
-                      <td className="py-2.5 text-right font-mono font-semibold">{tier.bytes}</td>
-                    </tr>
-                  ))}
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">读取第 n 块</td><td className="py-2 pr-4">O(1)</td><td className="py-2 pr-4">O(n)</td><td className="py-2">O(1)</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">外碎片</td><td className="py-2 pr-4">多</td><td className="py-2 pr-4">无</td><td className="py-2">无</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">扩容</td><td className="py-2 pr-4">难</td><td className="py-2 pr-4">易</td><td className="py-2">易</td></tr>
+                  <tr><td className="py-2 pr-4 font-semibold">小文件效率</td><td className="py-2 pr-4">好</td><td className="py-2 pr-4">中</td><td className="py-2">好（混合直接块）</td></tr>
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-[#8C837A]">
-              逻辑块号从 0 开始编号；直接项覆盖 0 ~ 9，一级间址接棒 10 ~ 1,033，依此类推。
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
-            <div className="mb-2 flex items-center gap-1.5 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              <ArrowRight className="h-4 w-4" />
-              逻辑块号 → 地址路径（伪代码）
+            <div className="mt-4 rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <AllocationDiagram />
             </div>
-            <pre className="overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
-              <code>{`if (b < 10)          return inode.addr[b];
-b -= 10;
-if (b < 1024)        return single[b];
-b -= 1024;
-if (b < 1024 * 1024) return double[b / 1024][b % 1024];
-b -= 1024 * 1024;
-return triple[b / (1024 * 1024)]
-              [(b / 1024) % 1024]
-              [b % 1024];`}</code>
-            </pre>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
-              同一份文件可能同时用到四种路径：前 40KB 走直接项，接下来的 4MB 走一级，再往上是 4GB、4TB。
-              索引层次不是“文件的属性”，而是“逻辑块号落在哪一段”决定的。
-            </p>
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-amber-300 bg-[#FAF1E6] px-5 py-4">
-          <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold tracking-wider text-amber-900 uppercase">
-            <Lightbulb className="h-4 w-4" />
-            一句话记忆
-          </div>
-          <p className="text-[15px] leading-relaxed text-[#4A3219]">
-            小文件走直线（直接项），40KB 以内零间接；跨过 10 块进一级，一级能装 1024 块；再往上二级、三级，
-            容量按 1024 倍逐层放大。计算时永远记住：<strong>间接项指向的是“指针表”，不是数据本身</strong>。
-          </p>
-        </div>
-      </section>
-
-      <section className="space-y-5">
-        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
-          <Disc3 className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            机械硬盘：为什么“少走路”比“算得快”更重要
-          </h2>
-        </div>
-
-        <p className="text-[15px] leading-relaxed text-[#57534E]">
-          把机械硬盘想成一台老式唱片机：<strong className="text-[#2C2825]">盘片一直在转</strong>，上面一圈圈同心圆叫
-          <strong className="text-[#2C2825]">磁道</strong>；<strong className="text-[#2C2825]">磁头（唱针）悬在盘片上方</strong>，
-          靠磁臂沿半径方向摆动去换磁道。它不接触盘面，但机械运动有惯性，换一次磁道要花实打实的时间。
-        </p>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
-          <DiskMechanicsSvg />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#E3C6A4] bg-[#FAF1E6] p-5">
-            <div className="mb-2 flex items-center gap-2">
-              <MoveHorizontal className="h-5 w-5 text-[#A65E35]" />
-              <span className="text-base font-bold text-[#7A4A1C]">① 寻道时间</span>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#5A4A36]">
-              磁臂把磁头从当前磁道移动到目标磁道所需的时间。典型值约 <strong>9 ms</strong>，是三者中最贵的一段，
-              也是调度算法唯一能大幅优化的部分。
-            </p>
-            <p className="mt-2 text-sm text-[#8A6A48]">类比：唱针从唱片外圈挪到内圈，胳膊要真的动过去。</p>
-          </div>
-
-          <div className="rounded-2xl border border-[#B8D0C1] bg-[#EFF5F1] p-5">
-            <div className="mb-2 flex items-center gap-2">
-              <Timer className="h-5 w-5 text-[#4F7B63]" />
-              <span className="text-base font-bold text-[#2F5A43]">② 旋转延迟</span>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#3F5B4A]">
-              磁头到位后，还得等目标扇区随盘片转到磁头下方。7200 RPM 的盘转一圈约 8.33 ms，
-              平均要等<strong>半圈</strong>，约 <strong>4.17 ms</strong>。
-            </p>
-            <p className="mt-2 text-sm text-[#4F7A63]">类比：唱针放好了，还得等唱片把那段旋律转过来。</p>
-          </div>
-
-          <div className="rounded-2xl border border-[#C7D3E6] bg-[#EEF2FA] p-5">
-            <div className="mb-2 flex items-center gap-2">
-              <Gauge className="h-5 w-5 text-[#4E648F]" />
-              <span className="text-base font-bold text-[#3B527E]">③ 传输时间</span>
-            </div>
-            <p className="text-[15px] leading-relaxed text-[#3F506B]">
-              数据从磁头下真正流过的瞬间。4KB 数据在 128MB/s 下只需约 <strong>0.03 ms</strong>，
-              和寻道、旋转相比几乎可以忽略。
-            </p>
-            <p className="mt-2 text-sm text-[#4E648F]">类比：旋律已经转到针下，录下来只是一眨眼。</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-amber-300 bg-[#FAF1E6] px-5 py-4">
-          <div className="text-sm font-bold tracking-wider text-amber-900 uppercase">一次 4KB 随机读的时间账</div>
-          <p className="mt-2 font-mono text-[15px] font-semibold text-[#4A3219]">
-            T ≈ 寻道 9 ms + 旋转 4.17 ms + 传输 0.03 ms ≈ 13.2 ms
-          </p>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#5A4A36]">
-            寻道占了约 <strong>68%</strong>，旋转占约 32%，传输不到 1%。所以磁盘调度的主战场不是“传得更快”，
-            而是<strong>让磁头少折返、少空跑</strong>——这正是 FCFS / SSTF / SCAN / C-SCAN 要解决的问题。
-          </p>
-        </div>
-      </section>
-
-      <section className="space-y-5">
-        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
-          <Activity className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            四种磁头调度算法：先服务谁，才能少走路？
-          </h2>
-        </div>
-
-        <p className="text-[15px] leading-relaxed text-[#57534E]">
-          所有调度算法都在回答同一个问题：<strong className="text-[#2C2825]">当前磁头在 53 号磁道，桌上还有一堆请求，
-          下一个该去哪个？</strong>规则不同，磁头走出的折线就完全不同，总寻道距离也差出几倍。
-        </p>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {SCHEDULE_CARDS.map((item, index) => (
-            <div key={item.id} className="flex flex-col rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-              <div className="mb-1 flex items-center gap-2">
-                <span className="inline-flex h-6 items-center justify-center rounded-md bg-amber-100 px-2 font-mono text-sm font-bold text-amber-900">
-                  {item.id}
-                </span>
-                <span className="text-base font-bold text-[#2C2825]">{item.title}</span>
-                {index === 1 ? (
-                  <span className="ml-auto rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
-                    可能饥饿
-                  </span>
-                ) : null}
-              </div>
-              <div className="mb-2 text-sm font-semibold text-amber-800">{item.analogy}</div>
-              <p className="text-[15px] leading-relaxed text-[#4A443F]">{item.body}</p>
-              <div className="mt-3 space-y-1.5 border-t border-dashed border-[#E2DBD0] pt-3">
-                <p className="text-[15px] leading-relaxed text-[#3F5E4A]">
-                  <strong>优点：</strong>
-                  {item.pros}
-                </p>
-                <p className="text-[15px] leading-relaxed text-[#7A4E1D]">
-                  <strong>代价：</strong>
-                  {item.cons}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
-          <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">四种算法横向对比</div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-[15px] leading-relaxed text-[#4A443F]">
-              <thead>
-                <tr className="border-b-2 border-[#E6DFD3] text-left">
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">维度</th>
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">FCFS</th>
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">SSTF</th>
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">SCAN</th>
-                  <th className="py-2 font-bold text-[#2C2825]">C-SCAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SCHEDULE_ROWS.map((row) => (
-                  <tr key={row.dim} className="border-b border-[#EFEAE1] align-top">
-                    <td className="py-2.5 pr-4 font-bold whitespace-nowrap text-amber-800">{row.dim}</td>
-                    <td className="py-2.5 pr-4">{row.fcfs}</td>
-                    <td className="py-2.5 pr-4">{row.sstf}</td>
-                    <td className="py-2.5 pr-4">{row.scan}</td>
-                    <td className="py-2.5">{row.cscan}</td>
+            <h3 className="pt-4 font-serif-book text-xl font-bold text-[#2C2825]">1.5 四大磁头调度算法</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2 pr-4 font-semibold">算法</th>
+                    <th className="py-2 pr-4 font-semibold">规则</th>
+                    <th className="py-2 pr-4 font-semibold">寻道</th>
+                    <th className="py-2 pr-4 font-semibold">饥饿</th>
+                    <th className="py-2 font-semibold">特点</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <Callout tone="emerald" title="SSTF 平均最短，为什么考试不总选它？">
-          <p>
-            因为<strong>平均最短 ≠ 每个请求都及时</strong>。假设磁头正忙着服务中间连续的请求，最远端的 183
-            号可能一直排不上；只要有新请求不断落在磁头附近，远端请求就会被无限插队，形成
-            <strong>饥饿</strong>。SCAN / C-SCAN 用“扫一遍”的规则，牺牲一点平均寻道，换来可预测的等待上限。
-          </p>
-          <p className="text-sm text-[#3F5B4A]">
-            考场口诀：FCFS 最公平但最慢，SSTF 最快但会饿，SCAN 像电梯两头跑，C-SCAN 单向循环最均匀。
-          </p>
-        </Callout>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
-          <Sparkles className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">磁盘磁头寻道调度实验室</h2>
-        </div>
-        <p className="text-[15px] leading-relaxed text-[#57534E]">
-          默认磁头在 <strong>53 号磁道</strong>，请求序列为{' '}
-          <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">98, 183, 37, 122, 14, 124, 65, 67</code>。
-          切换算法后，用“上一步 / 下一步 / 自动播放 / 重置”逐段观察：<strong>折线是在来回横跳，还是被压成一条平缓的扫掠线</strong>。
-        </p>
-
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm">
-          <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">
-            默认序列下四种算法的结果（本实验室口径）
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] border-collapse text-[15px] leading-relaxed text-[#4A443F]">
-              <thead>
-                <tr className="border-b-2 border-[#E6DFD3] text-left">
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">算法</th>
-                  <th className="py-2 pr-4 font-bold text-[#2C2825]">服务顺序</th>
-                  <th className="py-2 pr-4 text-right font-bold text-[#2C2825]">总寻道</th>
-                  <th className="py-2 text-right font-bold text-[#2C2825]">平均寻道</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-[#EFEAE1]">
-                  <td className="py-2.5 pr-4 font-bold text-amber-800">FCFS</td>
-                  <td className="py-2.5 pr-4 font-mono text-sm">98 → 183 → 37 → 122 → 14 → 124 → 65 → 67</td>
-                  <td className="py-2.5 pr-4 text-right font-mono font-semibold">640</td>
-                  <td className="py-2.5 text-right font-mono">80.00</td>
-                </tr>
-                <tr className="border-b border-[#EFEAE1]">
-                  <td className="py-2.5 pr-4 font-bold text-amber-800">SSTF</td>
-                  <td className="py-2.5 pr-4 font-mono text-sm">65 → 67 → 37 → 14 → 98 → 122 → 124 → 183</td>
-                  <td className="py-2.5 pr-4 text-right font-mono font-semibold">236</td>
-                  <td className="py-2.5 text-right font-mono">29.50</td>
-                </tr>
-                <tr className="border-b border-[#EFEAE1]">
-                  <td className="py-2.5 pr-4 font-bold text-amber-800">SCAN</td>
-                  <td className="py-2.5 pr-4 font-mono text-sm">65 → 67 → 98 → 122 → 124 → 183 → 199 → 37 → 14</td>
-                  <td className="py-2.5 pr-4 text-right font-mono font-semibold">331</td>
-                  <td className="py-2.5 text-right font-mono">41.38</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 pr-4 font-bold text-amber-800">C-SCAN</td>
-                  <td className="py-2.5 pr-4 font-mono text-sm">65 → 67 → 98 → 122 → 124 → 183 → 199 → 0 → 14 → 37</td>
-                  <td className="py-2.5 pr-4 text-right font-mono font-semibold">382</td>
-                  <td className="py-2.5 text-right font-mono">47.75</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-[#8C837A]">
-            注意口径：SCAN 与 C-SCAN 都把“扫到端点”和“回程/复位”的距离计入总寻道；若题目不计回程，结果会不同。
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-4">
-            <div className="text-[15px] font-bold text-[#2C2825]">① 看折线形状</div>
-            <p className="mt-1 text-sm leading-relaxed text-[#57534E]">FCFS 来回横跳，SCAN 是一条扫掠线，C-SCAN 还有一段虚线回程。</p>
-          </div>
-          <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-4">
-            <div className="text-[15px] font-bold text-[#2C2825]">② 看累计距离</div>
-            <p className="mt-1 text-sm leading-relaxed text-[#57534E]">每走一步把 |新磁道 − 旧磁道| 累加，数字涨得越快，磁头越累。</p>
-          </div>
-          <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-4">
-            <div className="text-[15px] font-bold text-[#2C2825]">③ 算平均寻道</div>
-            <p className="mt-1 text-sm leading-relaxed text-[#57534E]">平均寻道 = 总寻道 ÷ 请求数；端点和回程算距离，但不算“被服务的请求”。</p>
-          </div>
-        </div>
-
-        <DiskScheduleSimulator />
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
-          <AlertTriangle className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">高频误区与考场口径</h2>
-        </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {PITFALLS.map((item) => (
-            <div key={item.title} className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-              <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">{item.title}</div>
-              <p className="text-[15px] leading-relaxed text-[#4A443F]">{item.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
-          <Target className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">一页速记：容量与调度</h2>
-        </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">混合索引容量</div>
-            <div className="space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
-              <p>
-                每索引块指针数 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">P = 块大小 ÷ 地址长度</code>。
-              </p>
-              <p>
-                最大块数 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">d + P + P² + P³</code>，再乘块大小。
-              </p>
-              <p>
-                4KB 块、4B 地址、10 直接项：<strong className="text-[#2C2825]">≈ 4.004 TiB ≈ 4.4 TB</strong>；
-                若题目改成 12 直接项，只多 2 块、8KB，结果几乎不变。
-              </p>
-              <p>
-                访问一次数据块的磁盘读次数：直接 1 次，一级 2 次，二级 3 次，三级 4 次（inode 已在内存时）。
-              </p>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">FCFS</td><td className="py-2 pr-4">到达顺序</td><td className="py-2 pr-4">较大</td><td className="py-2 pr-4">无</td><td className="py-2">公平，磁头折返多</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">SSTF</td><td className="py-2 pr-4">距当前头最近</td><td className="py-2 pr-4">较小</td><td className="py-2 pr-4">有（边缘）</td><td className="py-2">平均小，边缘饥饿</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">SCAN（电梯）</td><td className="py-2 pr-4">单向到端掉头</td><td className="py-2 pr-4">均匀</td><td className="py-2 pr-4">无</td><td className="py-2">两端等待久</td></tr>
+                  <tr><td className="py-2 pr-4 font-semibold">C-SCAN</td><td className="py-2 pr-4">单向到端，快速回 0</td><td className="py-2 pr-4">更均匀</td><td className="py-2 pr-4">无</td><td className="py-2">各道等待最公平</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
+        </div>
 
-          <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5">
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">四种磁盘调度</div>
-            <div className="space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
-              <p>
-                <strong>FCFS：</strong>按到达顺序，公平但折返多，平均寻道通常最大。
-              </p>
-              <p>
-                <strong>SSTF：</strong>每次挑最近，平均寻道通常最小，但可能饿死远端请求。
-              </p>
-              <p>
-                <strong>SCAN：</strong>像电梯扫到端点再折返，寻道平稳，中间磁道更容易被优先服务。
-              </p>
-              <p>
-                <strong>C-SCAN：</strong>单向服务，到端点后回到 0 再扫，等待更均匀，代价是多走回程。
-              </p>
-              <p className="border-t border-dashed border-[#E2DBD0] pt-2 text-sm text-[#8C837A]">
-                算总寻道时先把“访问顺序”写出来，再逐段求相邻差的绝对值并累加；不要漏掉端点和回程。
-              </p>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Shield className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 2 · 核心公式与数学推导</h2>
+          </div>
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-3 pr-4 font-semibold">量</th>
+                    <th className="py-3 pr-4 font-semibold">表达式</th>
+                    <th className="py-3 font-semibold">说明</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-3 pr-4 font-semibold">磁盘访问时间</td><td className="py-3 pr-4 font-mono text-sm">T = T_s + T_r + T_t</td><td className="py-3">T_s 寻道，T_r 旋转，T_t 传输</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-3 pr-4 font-semibold">平均旋转延迟</td><td className="py-3 pr-4 font-mono text-sm">T_r_avg = 60 / (2 × RPM) s</td><td className="py-3">7200 RPM 约 4.17 ms</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-3 pr-4 font-semibold">传输时间</td><td className="py-3 pr-4 font-mono text-sm">T_t = block_size / transfer_rate</td><td className="py-3">4 KB / 200 MB/s ≈ 0.02 ms</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-3 pr-4 font-semibold">混合索引最大文件</td><td className="py-3 pr-4 font-mono text-sm">Max = D · (10 + P + P² + P³)</td><td className="py-3">D = 块大小，P = 每块指针数 = D / 4</td></tr>
+                  <tr><td className="py-3 pr-4 font-semibold">平均寻道距离（SCAN）</td><td className="py-3 pr-4 font-mono text-sm">{'上界 ≈ 总磁道数 / 2'}</td><td className="py-3">单向扫描端点折返</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 3 · 易混概念深度对比</h2>
+          </div>
+          <div className="space-y-5 text-[15px] leading-relaxed text-[#4A443F]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[980px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2 pr-4 font-semibold">维度</th><th className="py-2 pr-4 font-semibold">FCFS</th><th className="py-2 pr-4 font-semibold">SSTF</th><th className="py-2 pr-4 font-semibold">SCAN（电梯）</th><th className="py-2 font-semibold">C-SCAN</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">选请求策略</td><td className="py-2 pr-4">队列顺序</td><td className="py-2 pr-4">最短寻道</td><td className="py-2 pr-4">当前方向最近</td><td className="py-2">单向最近，到端回 0</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">平均寻道</td><td className="py-2 pr-4">最差</td><td className="py-2 pr-4">好</td><td className="py-2 pr-4">较好</td><td className="py-2">较好（更均匀）</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">饥饿风险</td><td className="py-2 pr-4">无</td><td className="py-2 pr-4">有</td><td className="py-2 pr-4">无</td><td className="py-2">无</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">等待方差</td><td className="py-2 pr-4">大</td><td className="py-2 pr-4">较大</td><td className="py-2 pr-4">中（两端偏大）</td><td className="py-2">小（最均匀）</td></tr>
+                  <tr><td className="py-2 pr-4 font-semibold">适用场景</td><td className="py-2 pr-4">请求少</td><td className="py-2 pr-4">嵌入式/简单</td><td className="py-2 pr-4">通用磁盘</td><td className="py-2">现代磁盘/SSD</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2 pr-4 font-semibold">对比项</th><th className="py-2 pr-4 font-semibold">FCB（文件控制块）</th><th className="py-2 font-semibold">目录项（Directory Entry）</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">存储内容</td><td className="py-2 pr-4">全部元数据（inode）</td><td className="py-2">文件名 + inode 编号</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">位置</td><td className="py-2 pr-4">inode 表区（磁盘固定区域）</td><td className="py-2">目录文件的数据区</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">硬链接</td><td className="py-2 pr-4">多个目录项共享同一 inode</td><td className="py-2">每个目录项指向一个 inode</td></tr>
+                  <tr><td className="py-2 pr-4 font-semibold">文件删除</td><td className="py-2 pr-4">链接计数归零时回收</td><td className="py-2">仅删除目录项（unlink）</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2 pr-4 font-semibold">对比项</th><th className="py-2 pr-4 font-semibold">寻道 T_seek</th><th className="py-2 pr-4 font-semibold">旋转 T_rotation</th><th className="py-2 font-semibold">传输 T_transfer</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">物理动作</td><td className="py-2 pr-4">磁头臂移动</td><td className="py-2 pr-4">盘片旋转</td><td className="py-2">电磁读写 + 总线</td></tr>
+                  <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4 font-semibold">典型耗时</td><td className="py-2 pr-4">4–10 ms</td><td className="py-2 pr-4">2–5 ms</td><td className="py-2">0.01–0.1 ms</td></tr>
+                  <tr><td className="py-2 pr-4 font-semibold">优化方式</td><td className="py-2 pr-4">调度算法</td><td className="py-2 pr-4">提高 RPM</td><td className="py-2">提高接口带宽</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Shield className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 4 · 典型计算例题与分步解析</h2>
+          </div>
+          <div className="space-y-6 text-[15px] leading-relaxed text-[#4A443F]">
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 1：磁盘访问时间计算</h3>
+              <p className="mt-2">
+                磁盘 7200 RPM，平均寻道 5 ms，传输率 200 MB/s，块大小 4 KB。求一次随机读的平均访问时间。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                T_seek = 5 ms<br />
+                T_rotation = 60 / (2 × 7200) ≈ 4.167 ms<br />
+                T_transfer = 4096 / (200 × 10⁶) ≈ 0.0205 ms<br />
+                T_access = 5.0 + 4.167 + 0.0205 ≈ <strong>9.19 ms</strong>
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                连续读 16 块（相邻扇区）：仅一次寻道 + 一次旋转 + 16×传输 = 9.50 ms，平均每块 0.59 ms——顺序读比随机读快 15 倍。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 2：混合索引最大文件字节数推导</h3>
+              <p className="mt-2">
+                块大小 4 KB，指针 4 字节，inode 含 10 直接 + 1 一级 + 1 二级 + 1 三级间接。求最大文件大小。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                P = 4096 / 4 = 1024<br /><br />
+                直接块：10 × 4 KB = 40 KB<br />
+                一级间址：1024 × 4 KB = 4 MB<br />
+                二级间址：1024² × 4 KB = 4 GB<br />
+                三级间址：1024³ × 4 KB = 4 TB<br /><br />
+                最大文件 ≈ <strong>4.004 TB</strong>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 3：FCFS / SSTF / SCAN / C-SCAN 手算</h3>
+              <p className="mt-2">
+                磁头初始位置 <strong>53</strong>，请求序列：<strong>[98, 183, 37, 122, 14, 124, 65, 67]</strong>，磁道 0–199。
+                SCAN 和 C-SCAN 初始方向向外（向 0）。
+              </p>
+
+              <h4 className="pt-3 font-serif-book text-lg font-bold text-[#2C2825]">FCFS</h4>
+              <div className="mt-2 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                |53−98|=45 → |98−183|=85 → |183−37|=146 → |37−122|=85 → |122−14|=108<br />
+                → |14−124|=110 → |124−65|=59 → |65−67|=2<br />
+                总寻道 = 45+85+146+85+108+110+59+2 = <strong>640</strong>
+              </div>
+
+              <h4 className="pt-3 font-serif-book text-lg font-bold text-[#2C2825]">SSTF</h4>
+              <div className="mt-2 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                53→65(12)→67(2)→37(30)→14(23)→98(84)→122(24)→124(2)→183(59)<br />
+                总寻道 = 12+2+30+23+84+24+2+59 = <strong>236</strong>
+              </div>
+
+              <h4 className="pt-3 font-serif-book text-lg font-bold text-[#2C2825]">SCAN（向 0）</h4>
+              <div className="mt-2 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                ←: 53→37(16)→14(23)→0(14) 掉头<br />
+                →: 0→65(65)→67(2)→98(31)→122(24)→124(2)→183(59)<br />
+                总寻道 = 16+23+14+65+2+31+24+2+59 = <strong>236</strong>
+              </div>
+
+              <h4 className="pt-3 font-serif-book text-lg font-bold text-[#2C2825]">C-SCAN（向 0）</h4>
+              <div className="mt-2 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                ←: 53→37(16)→14(23)→0(14) 快速回 199<br />
+                →: 199→65(134)→67(2)→98(31)→122(24)→124(2)→183(59)<br />
+                总寻道 = 16+23+14+134+2+31+24+2+59 = <strong>305</strong>
+              </div>
+
+              <h4 className="pt-3 font-serif-book text-lg font-bold text-[#2C2825]">对比汇总</h4>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[600px] border-collapse text-left text-[15px]">
+                  <thead><tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]"><th className="py-2 pr-4 font-semibold">算法</th><th className="py-2 pr-4 font-semibold">总寻道</th><th className="py-2 font-semibold">平均每请求</th></tr></thead>
+                  <tbody className="text-[#4A443F]">
+                    <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4">FCFS</td><td className="py-2 pr-4 font-bold text-red-700">640</td><td className="py-2">80.0</td></tr>
+                    <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4">SSTF</td><td className="py-2 pr-4 font-bold text-green-700">236</td><td className="py-2">29.5</td></tr>
+                    <tr className="border-b border-[#EFEAE1]"><td className="py-2 pr-4">SCAN</td><td className="py-2 pr-4 font-bold text-green-700">236</td><td className="py-2">29.5</td></tr>
+                    <tr><td className="py-2 pr-4">C-SCAN</td><td className="py-2 pr-4 font-bold text-amber-700">305</td><td className="py-2">38.1</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">SSTF 与 SCAN 在此数据中总寻道相同（236），但 SSTF 使外侧 183 被延迟，存在边缘饥饿。C-SCAN 略高（305）但各磁道等待时间更均匀。</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Cpu className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">速查：磁盘物理分配与机械结构图</h2>
+          </div>
+          <div className="mt-5 space-y-6">
+            <div className="overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <DiskMechanicsSvg />
+            </div>
+            <div className="overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <AllocationDiagram />
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">实验室：磁头调度四算法单步模拟器</h2>
+          </div>
+          <div className="mb-5 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>调整初始位置与请求序列，切换 FCFS / SSTF / SCAN / C-SCAN，单步观察磁头路径与累计寻道距离。</p>
+          </div>
+          <DiskScheduleSimulator />
         </div>
       </section>
     </article>

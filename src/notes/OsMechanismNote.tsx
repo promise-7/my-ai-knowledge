@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Cpu,
-  HardDrive,
   Lightbulb,
   Pause,
   Play,
@@ -661,345 +660,379 @@ export const OsMechanismNote: React.FC = () => {
           <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold tracking-wide text-amber-800">
             操作系统
           </span>
-          <span className="text-sm text-[#78716C]">阅读约 10 分钟</span>
+          <span className="text-sm text-[#78716C]">阅读约 28 分钟</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          操作系统运行机制：内核态切换、中断与系统调用
+          操作系统内核机制：用户态 / 内核态切换、中断异常分类与系统调用传参
         </h1>
         <p className="max-w-4xl text-[15px] leading-relaxed text-[#57534E]">
-          操作系统之所以能“管住”硬件、又“服务”应用，核心在于运行机制：CPU 在
-          <strong>用户态</strong>与<strong>内核态</strong>之间受控切换，通过<strong>中断/异常/系统调用</strong>
-          进入内核，由内核统一完成特权操作并安全返回。
+          本篇从硬件视角给出内核态与用户态的<strong>PSW 模式位与栈指针切换</strong>细节、
+          <strong>Trap / Fault / Abort</strong> 三类内中断的精确语义区分、
+          外中断的完整响应流程、以及系统调用参数传递的规范约定。
         </p>
       </header>
 
       <section className="space-y-6">
-        {/* ============ (a) 操作系统到底是什么？ ============ */}
+        <div className="rounded-2xl border border-[#E3C6A4] bg-[#FFF8EE] p-5">
+          <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-[#8A5A2B] uppercase">
+            <Lightbulb className="h-4 w-4" /> 直觉破冰（仅此一段类比）
+          </div>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#7A4A25]">
+            操作系统充当硬件资源管理壳层的角色：CPU 提供两种特权级（内核态与用户态），
+            普通应用运行在受限的用户态，当应用需要分配内存、读写文件或创建进程时，
+            通过<strong>陷入（Trap）</strong>指令请求内核代为完成。以下全部使用标准术语。
+          </p>
+        </div>
+
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
           <div className="mb-4 flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-amber-700" />
-            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">操作系统到底是什么？</h2>
+            <Cpu className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 1 · 核心概念与严谨定义</h2>
           </div>
-          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+          <div className="text-[15px] leading-relaxed text-[#4A443F]">
             <p>
-              你可能以为“操作系统”就是 Windows / macOS / Linux 那个桌面和图标，但它真正干的事比“好看的界面”深得多。
-              我们换个角度来想：把一台电脑想象成一家<strong>餐厅</strong>。先把这个画面在脑子里搭好，后面所有术语都会顺。
-            </p>
-            <p>
-              在这家餐厅里，<strong>CPU</strong> 是<strong>后厨厨师</strong>——只管一刀一火、照单做菜，但厨师很“死板”：
-              你不能随便让他做一道他没接到单的菜，也不能让一百个顾客同时挤进后厨抢锅；<strong>内存</strong>是<strong>就餐区的座位</strong>，
-              能同时摆多少盘菜、能坐多少桌有限；<strong>硬盘</strong>是<strong>储藏室仓库</strong>，能存得多，但东西得先搬到后厨才能用。
-              这些“厨师、座位、仓库”统称<strong>硬件</strong>。
-            </p>
-            <p>
-              普通 APP（微信、浏览器、游戏、你自己写的程序）就是<strong>普通顾客</strong>。顾客想吃饭、想点菜、想上洗手间，
-              但顾客<strong>不能自己炒菜</strong>、<strong>不能改菜单</strong>、<strong>不能直接冲进储藏室翻食材</strong>、
-              更<strong>不能跑进后厨把锅碗瓢盆砸了</strong>。顾客只能在<strong>柜台</strong>下单、等叫号。
-              如果没人协调，一千个顾客同时冲柜台，餐厅立刻乱成一锅粥。
-            </p>
-            <p>
-              <strong>操作系统（Operating System，OS）就是这家餐厅的“超级大管家”。</strong>
-              它坐在柜台和后厨之间，替所有顾客做三件事：
+              <strong>内核态（Kernel Mode / Supervisor Mode）</strong>与<strong>用户态（User Mode）</strong>
+              是 CPU 提供的两种（或更多）硬件特权级。x86 使用 R0（内核）~ R3（用户）四级特权环，
+              ARM 使用 PL0（用户）~ PL2（虚拟机监视器）；RISC-V 使用 M/S/U 三级。模式位存储于
+              <strong>PSW（Program Status Word）</strong>或等效的<strong>状态寄存器（如 x86 RFLAGS / CR0.PE）</strong>中。
             </p>
             <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>制定排队规则</strong>——谁先用 CPU、谁先用打印机、谁等谁，避免一拥而上。这就是“调度”。
-              </li>
-              <li>
-                <strong>分配座位与资源</strong>——给每个程序分内存、文件、磁盘块、打印机，用完还要回收复用，不能让两个程序抢同一块地。
-              </li>
-              <li>
-                <strong>设卡把关</strong>——普通顾客只能在大厅/展厅活动，不能直接摸后厨的锅，更不能砸硬件；想用硬件，只能走“柜台点单”。
-              </li>
+              <li><strong>用户态</strong>：禁止执行特权指令（如 LIDT、LGDT、IN/OUT、HLT）、禁止直接修改页表；
+                只能访问用户空间虚拟地址（0x0~0x7FFF...等），任何对内核空间地址的访问立即触发<strong>段错误</strong>。</li>
+              <li><strong>内核态</strong>：可执行全部指令、访问全部地址空间、修改页表与中断描述符表（IDT）。
+                设备驱动与文件系统等核心逻辑运行在此层级。</li>
             </ul>
-            <p>
-              一句话记住：<strong>硬件是后厨和柜台，普通 APP 是普通顾客，操作系统是那位既懂后厨又懂排队、还握着后厨钥匙的超级大管家。</strong>
-              硬件只负责“执行”，操作系统负责“管理与保护”；它不替顾客吃饭，但它决定谁能点什么、什么时候轮到你、谁不能冲进后厨。
-            </p>
-          </div>
 
-          <div className="mt-5 rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">分层架构 SVG：应用程序 → 操作系统 → 硬件</div>
-            <p className="mb-4 text-[15px] leading-relaxed text-[#57534E]">
-              越往下越“贴近裸机”，也越需要特权。应用永远不直接碰硬件，而是把请求交给操作系统这个中间层，
-              由它代为访问硬件，再把结果安全返回。
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">用户态 ↔ 内核态切换时的硬件动作</h3>
+            <p>
+              当用户态代码执行 <span className="font-mono text-sm">trap / syscall / int 0x80 / ecall</span> 指令
+              时，CPU 在一条指令边界内自动完成以下操作：
             </p>
+            <ol className="ml-1 list-decimal space-y-1.5 pl-5">
+              <li><strong>读取中断描述符 / trap 处理程序入口</strong>：根据向量号查 IDT 或直接读 stvec 寄存器。</li>
+              <li><strong>切换栈指针</strong>：自动将 SP 切换到内核栈（从 TSS / MSR 中读取内核栈指针），
+                用户态栈指针保存到内核栈中。</li>
+              <li><strong>保存现场</strong>：把用户态的 PC / PSW / 通用寄存器压入内核栈。</li>
+              <li><strong>修改特权级</strong>：PSW 中的模式位置为内核态（UM=0 / PL=0），
+                同时<strong>关中断</strong>（将全局中断允许位 IF 清零，防止嵌套破坏现场）。</li>
+              <li><strong>设置新 PC</strong>：将程序计数器设为内核处理程序的入口地址，
+                下一个取指周期即从内核代码开始执行。</li>
+            </ol>
+            <p>
+              返回用户态时，执行 <span className="font-mono text-sm">iret / rfi / mret / sret</span> 指令，
+              硬件从内核栈恢复用户态的 PC / PSW / 通用寄存器，SP 切回用户栈，模式位恢复为用户态。
+              整个过程由硬件在几个周期内一次性完成，不是由软件模拟。
+            </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">内中断（异常）的三种细分</h3>
             <div className="overflow-x-auto">
-              <div className="min-w-[820px]">
-                <OsLayeringSvg />
-              </div>
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">类别</th>
+                    <th className="py-2.5 pr-4 font-semibold">英文</th>
+                    <th className="py-2.5 pr-4 font-semibold">触发条件</th>
+                    <th className="py-2.5 pr-4 font-semibold">断点位置</th>
+                    <th className="py-2.5 font-semibold">示例</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">陷入</td>
+                    <td className="py-3 pr-4">Trap</td>
+                    <td className="py-3 pr-4">软件主动执行 syscall / trap 指令请求内核服务</td>
+                    <td className="py-3 pr-4"><strong>返回 trap 指令的下一条</strong></td>
+                    <td className="py-3">read()、write()、fork()</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">故障</td>
+                    <td className="py-3 pr-4">Fault</td>
+                    <td className="py-3 pr-4">执行指令时出现可恢复的错误条件</td>
+                    <td className="py-3 pr-4"><strong>返回发生故障的指令本身</strong>（修复后重新执行）</td>
+                    <td className="py-3">缺页（Page Fault）、除零未捕获</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">终止</td>
+                    <td className="py-3 pr-4">Abort</td>
+                    <td className="py-3 pr-4">严重的不可恢复硬件错误</td>
+                    <td className="py-3 pr-4"><strong>不返回</strong>，进程被强制终止</td>
+                    <td className="py-3">双位错误、总线错误、断言失败</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">外中断的完整处理流程</h3>
+            <ol className="ml-1 list-decimal space-y-1.5 pl-5">
+              <li><strong>设备申请</strong>：外设（如磁盘控制器、网卡）通过中断请求线 IRQ 向中断控制器（如 8259A / APIC）发送信号。</li>
+              <li><strong>中断仲裁</strong>：中断控制器按优先级排序，将最高优先级的向量号经数据总线发给 CPU。</li>
+              <li><strong>CPU 判优</strong>：CPU 在执行完当前指令后检查 IF 标志；仅当 IF=1 且无更高优先级 NMI 时响应。</li>
+              <li><strong>隐指令（硬件完成）</strong>：关中断（IF←0）、保护断点（PC/PSW 入内核栈）、根据向量号查 IDT 转服务程序。</li>
+              <li><strong>服务程序</strong>：保存现场→开中断（允许嵌套）→处理设备→关中断→恢复现场→iret。</li>
+            </ol>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">系统调用的参数传递约定</h3>
+            <p>
+              系统调用的传参方式由 ABI（Application Binary Interface）规定，典型约定如下：
+            </p>
+            <ul className="ml-1 list-disc space-y-2 pl-5">
+              <li><strong>系统调用号</strong>：放在固定寄存器中，如 x86-64 的 <span className="font-mono text-sm">rax</span>、ARM64 的 <span className="font-mono text-sm">x8</span>。</li>
+              <li><strong>参数</strong>：Linux x86-64 使用 <span className="font-mono text-sm">rdi, rsi, rdx, r10, r8, r9</span> 最多 6 个参数；超过时参数打包在用户栈中传递（指针送入寄存器）。</li>
+              <li><strong>返回</strong>：内核将返回值写入 <span className="font-mono text-sm">rax</span>；错误码写入 <span className="font-mono text-sm">rax</span>（负值）或独立错误寄存器 errno。</li>
+              <li><strong>同步保证</strong>：系统调用是同步操作——用户程序阻塞等待内核完成后再继续执行。异步 I/O 通过信号或回调实现，不属于系统调用的基本语义。</li>
+            </ul>
+            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
+              <strong>易混点：</strong>系统调用的"陷入"属于 Trap——断点指向 trap 指令的下一条；
+              而缺页属于 Fault——断点指向触发的指令本身，因此缺页处理后能从原指令重新执行。
+              Abort 不返回，没有"恢复"语义。
+            </p>
           </div>
         </div>
 
-        {/* ============ (b) 并发 vs 并行 ============ */}
-        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-          <div className="mb-4 flex items-center gap-2">
-            <Zap className="h-5 w-5 text-amber-700" />
-            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">并发（Concurrency）vs 并行（Parallelism）：谁在“同时”？</h2>
-          </div>
-          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
-            <p>
-              零基础最容易晕的就是这两个词，因为日常口语把“同时”用得太宽。我们换成咖啡店来看，一眼就能分清。
-            </p>
-            <p>
-              <strong>一个咖啡师的并发（Concurrency）：</strong>店里只有一个咖啡师、只有一双手，但他很会“交替”——
-              先给杯 A 磨豆，趁 A 在萃取时顺手给杯 B 打奶、封口，再回头检查 A……你站在店外看，好像两杯咖啡在“同时做”；
-              但任意一个确切的瞬间，他只在做一件事。<strong>并发</strong>的意思就是：
-              <strong>多个任务在同一段时间里都在推进、交替穿插；宏观看像同时，微观看其实轮流。</strong>
-            </p>
-            <p>
-              <strong>两个咖啡师的并行（Parallelism）：</strong>店里有两个咖啡师、两台机器，各自同时给一杯咖啡磨豆、萃取、打奶。
-              任意一个瞬间，确实有两件事在<strong>物理上同时发生</strong>。<strong>并行</strong>的意思就是：
-              <strong>多个任务在同一时刻真正同时执行，靠多核 / 多 CPU 这样的硬件支持。</strong>
-            </p>
-            <p>
-              把“一个咖啡师”对应<strong>单核 CPU</strong>，把“两个咖啡师”对应<strong>多核 CPU</strong>。
-              单核再快也只有一双手，它能做到并发（疯狂交替切换，让你感觉一边下载一边听歌都在进行），
-              但做不到真正的多任务并行；多核才有多双手。判断关键就问一句：
-              <strong>“此刻真的有两件事同时在算，还是只是快速轮流？”</strong>前者是并行，后者是并发。
-            </p>
-            <p>
-              两者关系：<strong>并行一定包含并发</strong>（同时做的多个任务必然也在同一时间段推进），但<strong>并发不要求并行</strong>。
-              操作系统靠<strong>调度</strong>在单核上制造“并发”的错觉，又利用多核实现真正的并行。
-            </p>
-          </div>
-
-          <div className="mt-5 rounded-2xl border border-[#EFEAE1] bg-white p-5">
-            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">并发 / 并行直观对比</div>
-            <div className="overflow-x-auto">
-              <div className="min-w-[760px]">
-                <ConcurrencyParallelismSvg />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ============ (c) 用户态 vs 内核态 ============ */}
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
           <div className="mb-4 flex items-center gap-2">
             <Shield className="h-5 w-5 text-amber-700" />
-            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">用户态（目态）vs 内核态（管态）：为什么要有两套权限？</h2>
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 2 · 核心公式与数学推导</h2>
           </div>
           <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">量</th>
+                    <th className="py-2.5 pr-4 font-semibold">表达式</th>
+                    <th className="py-2.5 font-semibold">变量说明</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">系统调用延迟</td>
+                    <td className="py-3 pr-4 font-mono text-sm">t_sys = t_trap + t_kernel + t_ret</td>
+                    <td className="py-3">t_trap 为陷入与硬件切换开销 (~0.1 μs)，t_kernel 为内核服务时间，t_ret 为返回用户态开销</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">中断响应时间</td>
+                    <td className="py-3 pr-4 font-mono text-sm">t_resp = t_irq + t_arb + t_save + t_idt</td>
+                    <td className="py-3">t_irq 为设备到控制器延迟，t_arb 为仲裁等待，t_save 为硬件保存现场，t_idt 为查表转发</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">上下文切换开销</td>
+                    <td className="py-3 pr-4 font-mono text-sm">t_ctx = 2·(t_save_reg + t_rest_reg + t_tlb_flush)</td>
+                    <td className="py-3">进出内核各一次，两次均含寄存器保存与恢复、TLB 刷新（进程切换时）</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">中断处理总时间</td>
+                    <td className="py-3 pr-4 font-mono text-sm">t_total = t_resp + t_isr</td>
+                    <td className="py-3">t_isr 为中断服务程序的执行时间，包含 EOI 与恢复现场</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p>
-              餐厅里普通顾客可以在大厅看菜单、点菜、在餐桌吃饭，但<strong>不能进后厨砸锅</strong>、<strong>不能改菜单</strong>、
-              <strong>不能直接从储藏室搬食材</strong>。博物馆也是：<strong>普通游客只能在展厅看展（用户态），
-              只有持特级钥匙的馆长才能进文物库房调档案（内核态）。</strong>
-              CPU 也一样——它不区分“你是好软件还是流氓软件”，只认一个标志位：现在是<strong>用户态</strong>还是<strong>内核态</strong>。
-            </p>
-            <p>
-              <strong>用户态（User Mode，目态）：</strong>普通应用平时跑在这里。权限受限，只能执行普通的算术、逻辑运算，
-              访问<strong>自己被分配的那块内存</strong>，调用系统给你的库；<strong>不能</strong>直接碰硬件寄存器、
-              <strong>不能</strong>读别的进程的内存、<strong>不能</strong>关中断、<strong>不能</strong>改页表、<strong>不能</strong>直接发磁盘指令。
-              出错也更容易被隔离——你崩了，不会把整个系统拖下水。
-            </p>
-            <p>
-              <strong>内核态（Kernel Mode，管态）：</strong>只有操作系统内核代码跑在这里，拥有最高权限，
-              能执行<strong>特权指令</strong>（关中断、修改页表、启动 I/O、访问任意内存、切换进程）。
-              所有“能砸锅的危险操作”都收在这里，由这个可信的大管家代劳。
-            </p>
-            <p>
-              <strong>为什么要分两套权限？</strong>如果每个 APP 都能直接碰硬件，那一个 bug 或一个<strong>流氓软件</strong>就能——
-              把整块硬盘<strong>格式化</strong>、读走你微信的聊天记录和密码、篡改别的程序、让整个系统崩溃。
-              <strong>权限隔离</strong>就是把“危险按钮”锁在后厨，只把安全的“点菜窗口”（系统调用）开给普通程序。
-            </p>
-            <p>
-              用户态和内核态之间<strong>不能随便翻</strong>，只能通过<strong>受控的门</strong>过去：
-              发起<strong>系统调用</strong>、遇到<strong>中断 / 异常</strong>、或内核主动返回。
-              切到内核态时硬件会保存现场、换内核栈、提升特权级；回去时恢复现场、降回用户态。
-              这扇门只开一条缝，且只允许走内核预先挂好的<strong>合法入口</strong>，谁也没法偷偷绕进后厨。
+              <strong>推导要点：</strong>系统调用是同步操作，因此应用程序的性能直接受 t_sys 影响。
+              减少 t_kernel 的关键在于缩短临界区、使用高效的内核数据结构（如 RCU 无锁读）。
+              中断响应时间对实时系统至关重要，硬实时操作系统必须保证 t_resp 有严格上界。
             </p>
           </div>
         </div>
 
-        {/* ============ (d) 中断与异常 ============ */}
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
           <div className="mb-4 flex items-center gap-2">
-            <HardDrive className="h-5 w-5 text-amber-700" />
-            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">中断与异常：CPU 放下手头工作的唯一方式</h2>
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 3 · 易混概念深度对比</h2>
           </div>
-          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
-            <p>
-              CPU 平时一个劲儿地“取指 → 执行 → 取指 → 执行”，一路狂奔。可现实里，它必须随时被打断——
-              键盘敲了一下、时钟到点了、磁盘把数据搬好了、网卡收到一个数据包、当前指令算错了……
-              <strong>“中断 / 异常”是 CPU 放下手头工作、转去处理别的事的唯一方式。</strong>
-              没有它，CPU 要么死等外设，要么碰到错误照样往下乱跑。
-            </p>
-            <p>
-              <strong>外中断（External Interrupt，IRQ）：</strong>来自 <strong>CPU 外部</strong>的设备或时钟，
-              和“此刻正在执行哪条指令”<strong>无关</strong>，是<strong>异步</strong>的——什么时候来你事先不知道。典型例子：
-              <strong>时钟滴答</strong>（每隔固定时间一次，用来做进程调度）、<strong>键盘敲击</strong>（你按了一个键）、
-              <strong>网卡收到数据</strong>、磁盘 I/O 完成通知。CPU 一般在<strong>指令边界</strong>检查中断信号再响应，
-              先把手头这条指令收尾。
-            </p>
-            <p>
-              <strong>内中断 / 异常（Internal Interrupt / Exception）：</strong>来自 <strong>CPU 内部</strong>，
-              由<strong>当前指令的执行</strong>引发，是<strong>同步</strong>的——同样的代码、同样的状态，会在同一个地方再次触发。典型例子：
-              <strong><code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">1/0</code> 除零错误</strong>（除数为 0，CPU 发出除零异常）、
-              <strong>缺页异常</strong>（要访问的页不在内存，内核调页后可重试）、地址越界、非法指令、
-              <strong>主动发起 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">Trap</code> 陷入指令</strong>。
-            </p>
-            <p>
-              其中<strong>陷入（Trap）</strong>很特别：它是“内中断”，但不是“出错”，而是<strong>软件主动</strong>
-              执行一条特殊指令（<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">syscall</code> /
-              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">int 0x80</code> /
-              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">ecall</code>）<strong>礼貌地请求内核</strong>做事。
-              一句话区分三者：<strong>外中断 = 外设异步敲门；内异常 = 自己这条指令出了事；陷入 = 自己主动敲内核的门。</strong>
-            </p>
-          </div>
-
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-amber-700" />
-              <div className="text-sm font-bold tracking-wider text-amber-900 uppercase">每次遇到中断，CPU 的完整心跳循环</div>
+          <div className="space-y-5 text-[15px] leading-relaxed text-[#4A443F]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">内中断（异常 Exception）</th>
+                    <th className="py-2.5 font-semibold">外中断（Interrupt）</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">来源</td>
+                    <td className="py-3 pr-4">CPU 内部，指令执行过程中检测</td>
+                    <td className="py-3">CPU 外部设备信号</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">同步性</td>
+                    <td className="py-3 pr-4">同步——与当前指令相关联</td>
+                    <td className="py-3">异步——与当前指令无关</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">可屏蔽性</td>
+                    <td className="py-3 pr-4">不可屏蔽（必须处理）</td>
+                    <td className="py-3">可屏蔽（通过 IF 标志位控制）</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">断点地址</td>
+                    <td className="py-3 pr-4">Trap: 下一条；Fault: 本条；Abort: 不返回</td>
+                    <td className="py-3">当前指令执行完毕后</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">典型触发方式</td>
+                    <td className="py-3 pr-4">除零、缺页、非法指令、系统调用</td>
+                    <td className="py-3">键盘中断、时钟中断、DMA 完成</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
-              不管是哪种中断/异常，CPU 都按同一套“心跳”处理，这样才能处理完又一字不差地回来：
-            </p>
-            <ol className="ml-1 list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-[#4A443F]">
-              <li>
-                <strong>保存现场（save context）。</strong>把当前
-                <strong>PC（程序计数器：下一条 / 出错那条指令的地址）</strong>、
-                <strong>PSW（状态字：用户/内核态、中断开关、条件码等）</strong>、通用寄存器等压到<strong>内核栈</strong>，
-                记下中断原因号。好比打断你做事前，先把你桌上所有东西摆好备忘，待会儿才能原样接着来。
-              </li>
-              <li>
-                <strong>查中断向量表（interrupt vector table）。</strong>用<strong>中断向量号</strong>
-                （异常号 / IRQ 号 / 系统调用号）去查一张表，得到对应<strong>处理程序的入口地址</strong>，跳过去。
-                这张表是内核预先布置好的“合法入口清单”，普通软件没法私自加一条。
-              </li>
-              <li>
-                <strong>执行处理程序（handler）。</strong>切到内核态、内核栈，运行内核代码——
-                时钟中断就更新时间、做调度；键盘中断就读键盘缓冲；除零就发信号 / 终止进程；
-                系统调用就替你读盘、分内存；缺页就调页。好比大管家接单后真正去办事。
-              </li>
-              <li>
-                <strong>恢复现场（restore context）。</strong>处理完，把保存的 <strong>PC / PSW / 寄存器</strong> 弹回来，
-                用 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">iret</code> /
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">sret</code> 这类返回指令
-                <strong>回到原来的地方、原来的权限级</strong>，CPU 继续像什么都没发生一样往下走
-                （或按内核决定切到另一个进程 / 信号处理）。好比办完事把你的桌子原样还给你。
-              </li>
-            </ol>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">对比项</th>
+                    <th className="py-2.5 pr-4 font-semibold">系统调用（Trap）</th>
+                    <th className="py-2.5 pr-4 font-semibold">库函数调用</th>
+                    <th className="py-2.5 font-semibold">普通函数调用</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">权限切换</td>
+                    <td className="py-3 pr-4">是，用户态→内核态→用户态</td>
+                    <td className="py-3 pr-4">否，全部在用户空间</td>
+                    <td className="py-3">否，全部用户态</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">执行空间</td>
+                    <td className="py-3 pr-4">内核地址空间</td>
+                    <td className="py-3 pr-4">用户地址空间</td>
+                    <td className="py-3">用户地址空间</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">开销</td>
+                    <td className="py-3 pr-4">~0.1–1 μs（含上下文切换）</td>
+                    <td className="py-3 pr-4">~1–10 ns</td>
+                    <td className="py-3">~ns 级</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">能否被抢占</td>
+                    <td className="py-3 pr-4">可被硬中断抢占</td>
+                    <td className="py-3 pr-4">可被系统调用或中断打断</td>
+                    <td className="py-3">同左</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">Trap（陷入）</th>
+                    <th className="py-2.5 pr-4 font-semibold">Fault（故障）</th>
+                    <th className="py-2.5 font-semibold">Abort（终止）</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">是否自愿</td>
+                    <td className="py-3 pr-4">是，由 trap / syscall 指令主动触发</td>
+                    <td className="py-3 pr-4">否，指令执行到异常条件时才触发</td>
+                    <td className="py-3">否，硬件检测到严重错误</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">可否重试</td>
+                    <td className="py-3 pr-4">N/A（返回下一条）</td>
+                    <td className="py-3 pr-4">可重试（修改页表或除数后重新执行本条指令）</td>
+                    <td className="py-3">不可重试</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">断点保存</td>
+                    <td className="py-3 pr-4">PC ← trap 指令的下一条</td>
+                    <td className="py-3 pr-4">PC ← 触发故障的指令（为了重试）</td>
+                    <td className="py-3">不保存有效断点</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        {/* ============ (e) 系统调用全过程 ============ */}
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
           <div className="mb-4 flex items-center gap-2">
-            <ArrowRight className="h-5 w-5 text-amber-700" />
-            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">系统调用（System Call）全过程：<code className="font-mono">read(fd, buf, len)</code> 的完整 6 步之旅</h2>
+            <Shield className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">模块 4 · 典型计算例题与分步解析</h2>
           </div>
-          <div className="space-y-4 text-[15px] leading-relaxed text-[#4A443F]">
-            <p>
-              用户程序不能直接碰硬盘，但你每天都在“读文件”。中间隔着一层<strong>系统调用</strong>：应用请求，内核代劳。
-              就像普通顾客不能进后厨，只能在柜台喊“我要一份这个”，由大管家去后厨取、再端回来。
-              下面用一段<strong>具体代码</strong>，把连零基础都能看懂的完整流程走一遍。
-            </p>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-[#E6DFD3] bg-[#0F172A] p-4">
-                <div className="mb-2 text-sm font-bold tracking-wider text-[#D6C7A1] uppercase">C 语言（read 系统调用）</div>
-                <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[15px] leading-relaxed text-slate-100">{`#include <unistd.h>
-char buf[128];                 /* 你准备好的缓冲区 */
-/* fd 通常由 open() 拿到的文件描述符 */
-ssize_t n = read(fd, buf, sizeof buf);  /* 系统调用 */
-/* 返回后，buf 里就有 n 个字节 */`}</pre>
+          <div className="space-y-6 text-[15px] leading-relaxed text-[#4A443F]">
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 1：系统调用开销分析</h3>
+              <p className="mt-2">
+                CPU 主频 <strong>2 GHz</strong>，一次用户态→内核态切换（trap/ret 合计）消耗 <strong>200</strong> 个时钟周期，
+                内核服务程序耗时 <strong>400</strong> 个周期。求一次 read() 系统调用的延时（ns）。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                总周期 = t_trap + t_kernel + t_ret = 200 + 400 = 600 周期<br />
+                周期时间 = 1 / (2×10⁹) = 0.5 ns<br />
+                系统调用延时 = 600 × 0.5 = 300 ns<br />
+                其中纯切换开销（t_trap + t_ret）= 200 周期 = 100 ns
               </div>
-              <div className="rounded-xl border border-[#E6DFD3] bg-[#0F172A] p-4">
-                <div className="mb-2 text-sm font-bold tracking-wider text-[#D6C7A1] uppercase">Python（底层仍是系统调用）</div>
-                <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[15px] leading-relaxed text-slate-100">{`n = os.read(fd, 128)   # 返回一个 bytes 对象
-# Python 的 open(...).read() 更上层
-# 但底层最终仍靠 read 系统调用去读文件`}</pre>
-              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：t_trap 包含了硬件保存现场与栈指针切换，不只是执行 trap 指令本身；t_ret 包括恢复现场与 iret 指令。
+              </p>
             </div>
 
-            <p>
-              C 的 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read(fd, buf, len)</code> 三个参数意思很直白：
-              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">fd</code> 是“第几号点单票据”（文件描述符，指向你 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">open</code> 过的文件），
-              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 是“把东西放到我这块内存地址”，
-              <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">len</code> 是“最多取多少字节”。下面是从下单到上菜的<strong>完整 6 步流程</strong>：
-            </p>
-
-            <ol className="ml-1 list-decimal space-y-3 pl-5">
-              <li>
-                <strong>调用库函数封装。</strong>你写 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read(fd, buf, len)</code>，
-                其实先调到 C 库（glibc）或语言运行时里的<strong>封装函数</strong>。它替你把参数摆好、最后去发那条“陷入指令”。
-                你不必知道机器细节——就像点菜时不必知道后厨怎么炒。
-              </li>
-              <li>
-                <strong>寄存器传参。</strong>封装函数把<strong>系统调用号</strong>
-                （<code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read</code> 对应哪个号，<strong>以具体系统 / 架构为准</strong>）
-                放进约定的寄存器，把三个参数 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">fd</code>、
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 的<strong>内存地址</strong>、
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">len</code> 也放进约定好的寄存器 / 栈。这是“把单子填好递给柜台”。
-              </li>
-              <li>
-                <strong>执行 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">syscall</code> /
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">int 0x80</code> 陷入内核。</strong>
-                执行一条<strong>陷入指令</strong>——x86-64 常见 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">syscall</code>，
-                旧式 x86 用 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">int 0x80</code>，
-                RISC-V 用 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">ecall</code>。
-                硬件检测到“陷入”，<strong>保存现场、切到内核态、换内核栈、检查权限</strong>，跳到内核入口。
-                这一步就是<strong>主动翻进后厨的那扇受控小门</strong>。
-              </li>
-              <li>
-                <strong>内核查表分发 + 驱动读取磁盘。</strong>内核按<strong>系统调用号</strong>查<strong>系统调用表</strong>，
-                跳到 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">sys_read</code>；它走
-                <strong>VFS（虚拟文件系统）→ 具体文件系统 → 设备驱动</strong>，检查你有没有读权限、定位文件数据块，
-                对硬盘 / SSD 发起读取；数据还没就绪时，<strong>把当前进程阻塞</strong>，调度器先跑别的进程，I/O 完成后再回来。
-                大管家真的去后厨把菜做出来了。
-              </li>
-              <li>
-                <strong>拷贝数据回用户缓冲区。</strong>内核把从磁盘读到的内容<strong>拷贝进你传进来的
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 所在的用户内存</strong>
-                （中途做安全检查，确保地址合法、不越界、不写到你不该碰的地方），并把<strong>返回值</strong>
-                （实际读到的字节数；出错时是错误码）放好。菜端到了你的餐桌 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code>。
-              </li>
-              <li>
-                <strong>恢复现场返回用户态。</strong>内核把保存的 <strong>PC / PSW / 寄存器</strong> 恢复，
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">iret</code> /
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">sret</code> <strong>切回用户态</strong>，
-                你的代码从 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">read(...)</code> 后面那一行继续执行；
-                这时 <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">n</code> 就是读到的字节数，
-                <code className="rounded bg-[#EFEAE1] px-1 py-0.5 font-mono">buf</code> 里已是文件内容。你接着点下一道菜，完全不知道后厨经历了多少波折。
-              </li>
-            </ol>
-
-            <p>
-              记住宏观一句话：<strong>应用只“下单”，内核“代办 + 把关”，硬件“干活”，最后原路安全返回。</strong>
-              系统调用 = 用户态通往内核态的<strong>合法、可控入口</strong>；它和中断 / 异常共用同一套
-              “保存现场 → 查向量表 → 处理 → 恢复现场”的心跳。
-            </p>
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 2：缺页故障的重试语义</h3>
+              <p className="mt-2">
+                某程序执行一条 load 指令，虚拟地址 A 对应的页有效位为 0。描述缺页故障发生后的硬件与内核协同动作。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                ① 硬件：load 指令触发缺页 → PC 保存到内核栈，<strong>PC 指向本条</strong> load<br />
+                ② 内核：查磁盘 → 选牺牲页 → I/O 调入 → 更新页表 → 恢复现场<br />
+                ③ 硬件恢复：执行 iret → PC ← 原 load 指令 → 重新取指<br />
+                ④ 二次执行：MMU 查页表，有效位=1，翻译成功，指令正常完成
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                关键：Fault 保存的断点是<strong>当前指令</strong>而非下一条，因此硬件重新执行时页表已就绪。
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* ============ 四层穿越路径（保留并增强） ============ */}
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
-          <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">四层穿越路径（用户空间 ↔ 内核空间 ↔ 硬件）</div>
-          <p className="mb-4 text-[15px] leading-relaxed text-[#57534E]">
-            用户程序不能直接操作硬件；当它需要读文件、申请内存或遇到异常 / 中断时，会通过<strong>系统调用接口 / 中断门</strong>
-            进入内核，由内核代表它访问硬件，完成后再安全返回用户态。
-          </p>
-          <div className="overflow-x-auto">
-            <div className="min-w-[820px]">
+          <div className="mb-4 flex items-center gap-2">
+            <Cpu className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">速查：三张架构总览图</h2>
+          </div>
+          <div className="space-y-3 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              <strong>并发 vs 并行：</strong>并发（Concurrency）指多个任务在<strong>宏观上</strong>同时推进，
+              在单核上通过时间片轮转实现；并行（Parallelism）指多个任务在<strong>微观上</strong>真正同时执行，
+              需要多核硬件。操作系统对进程的调度实现并发，而多核系统才可能并行。
+            </p>
+          </div>
+          <div className="mt-5 space-y-6">
+            <div className="overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <ConcurrencyParallelismSvg />
+            </div>
+            <div className="overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-4">
+              <OsLayeringSvg />
+            </div>
+            <div className="overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-4">
               <ArchitectureSvg />
             </div>
           </div>
         </div>
-      </section>
 
-      <section className="space-y-5 border-t border-[#E8E2D9] pt-8">
-        <div className="flex items-center gap-2">
-          <Lightbulb className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">系统调用与中断穿越实验室</h2>
+        <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className="text-sm font-bold tracking-wider text-amber-800 uppercase">实验室：系统调用 / 中断穿越单步模拟器</h2>
+          </div>
+          <div className="mb-5 text-[15px] leading-relaxed text-[#4A443F]">
+            <p>
+              逐步观察 read() 系统调用或外设中断发生时，CPU 如何完成用户态→内核态→用户态的完整穿越。
+            </p>
+          </div>
+          <SyscallLab />
         </div>
-        <p className="text-[15px] leading-relaxed text-[#57534E]">
-          选择一个场景，单步观察 CPU 如何在用户态与内核态之间切换：PC/PSW 如何变化，硬件如何保存现场，
-          内核如何通过向量表找到处理程序，并最终返回。
-        </p>
-        <SyscallLab />
       </section>
     </article>
   );
