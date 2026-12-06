@@ -4,9 +4,15 @@ import { AlgorithmIntroNote } from '../notes/AlgorithmIntroNote';
 import { ApiPrincipleNote } from '../notes/ApiPrincipleNote';
 import { BinaryTreePreorderNote } from '../notes/BinaryTreePreorderNote';
 import { BubbleSortNote } from '../notes/BubbleSortNote';
+import { BusIoDmaNote } from '../notes/BusIoDmaNote';
+import { CacheMappingNote } from '../notes/CacheMappingNote';
+import { CoMindMapNote } from '../notes/CoMindMapNote';
+import { ComputerSystemOverviewNote } from '../notes/ComputerSystemOverviewNote';
+import { CpuPipelineNote } from '../notes/CpuPipelineNote';
 import { DoublyCircularListNote } from '../notes/DoublyCircularListNote';
 import { DsAlgoMindMapNote } from '../notes/DsAlgoMindMapNote';
 import { FileDiskScheduleNote } from '../notes/FileDiskScheduleNote';
+import { NumberRepresentationNote } from '../notes/NumberRepresentationNote';
 import { OsMindMapNote } from '../notes/OsMindMapNote';
 import { OsMechanismNote } from '../notes/OsMechanismNote';
 import { ProcessSchedulingNote } from '../notes/ProcessSchedulingNote';
@@ -27,7 +33,7 @@ import { StackQueueNote } from '../notes/StackQueueNote';
 import { VirtualMemoryNote } from '../notes/VirtualMemoryNote';
 import type { NoteCategory, NoteMeta } from '../types/note';
 
-export const CATEGORIES: NoteCategory[] = ['全部', '数据结构与算法', 'AI原理', '计算机基础', '操作系统'];
+export const CATEGORIES: NoteCategory[] = ['全部', '数据结构与算法', 'AI原理', '计算机组成原理', '操作系统'];
 
 export const NOTES: NoteMeta[] = [
   {
@@ -102,6 +108,73 @@ export const NOTES: NoteMeta[] = [
     readTime: '30 min',
     updatedAt: '2026-12-06',
     component: FileDiskScheduleNote,
+  },
+
+  {
+    id: 'co-mindmap',
+    chapter: 'CO.00 · 全景导图',
+    category: '计算机组成原理',
+    title: '计算机组成原理全景思维导图（硬件底层地基）',
+    summary:
+      '以四大分支串联整机概述、数据表示、存储层次、CPU 与总线 I/O，可折叠节点附“硬件含义 + OS 衔接”速查，并与五篇互动实验室全部打通。',
+    readTime: '8 min',
+    updatedAt: '2026-12-06',
+    component: CoMindMapNote,
+  },
+  {
+    id: 'cs-overview',
+    chapter: 'CO.01 · 计算机系统概述',
+    category: '计算机组成原理',
+    title: '计算机是如何跑起来的：冯·诺依曼架构与性能指标实验室',
+    summary:
+      '用自动化厨房类比五大部件，拆解存储程序工作流与字长/主频/CPI/IPC/MIPS，附指令周期单步模拟器和双机性能对比计算台。',
+    readTime: '16 min',
+    updatedAt: '2026-12-06',
+    component: ComputerSystemOverviewNote,
+  },
+  {
+    id: 'cs-number',
+    chapter: 'CO.02 · 数据的表示与运算',
+    category: '计算机组成原理',
+    title: '机器里的数字密码：补码算术、溢出与 IEEE 754 浮点数实验室',
+    summary:
+      '用钟表拨针讲透原码/反码/补码与双符号位溢出，手算 −12.75 的 32 位编码，附 8 位补码加法器与 IEEE 754 实时拆解器，现场解释 0.1+0.2。',
+    readTime: '20 min',
+    updatedAt: '2026-12-06',
+    component: NumberRepresentationNote,
+  },
+  {
+    id: 'cs-cache',
+    chapter: 'CO.03 · 存储系统',
+    category: '计算机组成原理',
+    title: '存储层次金字塔：主存译码与 Cache 三大映射模拟器',
+    summary:
+      '从金字塔与局部性原理出发，手算芯片位扩展/字扩展与 [Tag|Index|Offset] 切分，附直接映射 vs 2 路组相联单步模拟器，实时统计命中率与 LRU 替换。',
+    readTime: '22 min',
+    updatedAt: '2026-12-06',
+    component: CacheMappingNote,
+  },
+  {
+    id: 'cs-cpu',
+    chapter: 'CO.04 · 指令系统与 CPU',
+    category: '计算机组成原理',
+    title: 'CPU 大脑内部构造：关键寄存器、指令周期与流水线实验室',
+    summary:
+      '用五张便签认识 PC/IR/MAR/MDR/PSW 并衔接进程上下文，绘制 CPU 数据通路，拆解取指/间址/执行/中断与三类冒险，附微操作动画和五级流水线时空图。',
+    readTime: '24 min',
+    updatedAt: '2026-12-06',
+    component: CpuPipelineNote,
+  },
+  {
+    id: 'cs-busio',
+    chapter: 'CO.05 · 总线与 I/O',
+    category: '计算机组成原理',
+    title: '外设通信桥梁：系统总线仲裁、中断隐指令与 DMA 实验室',
+    summary:
+      '讲清地址/数据/控制三总线与仲裁，对比程序查询、中断驱动和 DMA，配 DMA 与中断向量表架构图，并用 4 KB 磁盘读取单步台对比 CPU 占用率与总线控制权。',
+    readTime: '20 min',
+    updatedAt: '2026-12-06',
+    component: BusIoDmaNote,
   },
 
   {

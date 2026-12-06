@@ -4,10 +4,12 @@ import { ArrowLeft, BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { CATEGORIES, NOTES } from './data/notes';
 import { DsAlgoMindMap } from './notes/DsAlgoMindMapNote';
 import { OsMindMap } from './notes/OsMindMapNote';
+import { CoMindMap } from './notes/CoMindMapNote';
 import type { NoteCategory, NoteMeta } from './types/note';
 
 const FEATURED_NOTE_ID = 'ds-algo-mindmap';
 const OS_MINDMAP_NOTE_ID = 'os-mindmap';
+const CO_MINDMAP_NOTE_ID = 'co-mindmap';
 const DISMISSED_NEW_NOTE_KEY = 'dismissed_new_note_id';
 const OVERVIEW_NOTE_ID = 'ai-models-agents';
 const LLM_ECOSYSTEM = ['Claude', 'GPT / o 系列', 'Gemini', 'DeepSeek', 'Kimi', 'Qwen', 'GLM', 'Grok'];
@@ -60,9 +62,9 @@ const SUBTOPICS: Subtopic[] = [
     ],
   },
   {
-    id: 'cs-basic',
-    label: '计算机基础',
-    noteIds: [],
+    id: 'computer-organization',
+    label: '计算机组成原理',
+    noteIds: ['co-mindmap', 'cs-overview', 'cs-number', 'cs-cache', 'cs-cpu', 'cs-busio'],
   },
 ];
 
@@ -134,11 +136,18 @@ function ShelfPage({
     !searchQuery.trim() && selectedCategory === '数据结构与算法';
   const showOsMindMap =
     !searchQuery.trim() && selectedCategory === '操作系统';
+  const showCoMindMap =
+    !searchQuery.trim() && selectedCategory === '计算机组成原理';
 
   const visibleNotes = useMemo(() => {
     let notes = filteredNotes;
     if (selectedCategory === '全部' && !searchQuery.trim()) {
-      notes = notes.filter((note) => note.id !== FEATURED_NOTE_ID && note.id !== OS_MINDMAP_NOTE_ID);
+      notes = notes.filter(
+        (note) =>
+          note.id !== FEATURED_NOTE_ID &&
+          note.id !== OS_MINDMAP_NOTE_ID &&
+          note.id !== CO_MINDMAP_NOTE_ID
+      );
     }
     if (showFeatured) {
       notes = notes.filter((note) => note.id !== FEATURED_NOTE_ID);
@@ -146,8 +155,11 @@ function ShelfPage({
     if (showOsMindMap) {
       notes = notes.filter((note) => note.id !== OS_MINDMAP_NOTE_ID);
     }
+    if (showCoMindMap) {
+      notes = notes.filter((note) => note.id !== CO_MINDMAP_NOTE_ID);
+    }
     return notes;
-  }, [filteredNotes, showFeatured, showOsMindMap, selectedCategory, searchQuery]);
+  }, [filteredNotes, showFeatured, showOsMindMap, showCoMindMap, selectedCategory, searchQuery]);
 
   const groupedNotes = useMemo(() => groupNotes(visibleNotes), [visibleNotes]);
 
@@ -256,10 +268,11 @@ function ShelfPage({
           </div>
         )}
 
-        {visibleNotes.length > 0 || showFeatured || showOsMindMap ? (
+        {visibleNotes.length > 0 || showFeatured || showOsMindMap || showCoMindMap ? (
           <main className="space-y-10">
             {showFeatured && <DsAlgoMindMap />}
             {showOsMindMap && <OsMindMap />}
+            {showCoMindMap && <CoMindMap />}
 
             {groupedNotes.map((group) => (
               <section key={group.id} className="space-y-4">
