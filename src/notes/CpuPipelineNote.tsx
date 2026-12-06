@@ -96,7 +96,7 @@ const MICRO_STEPS: MicroStep[] = [
   {
     title: '微操作 1：PC → MAR',
     micro: 'MAR ← PC',
-    detail: '把指令地址送上地址寄存器。PC 是“指针”，MAR 是真正连到地址总线的那扇门。',
+    detail: '把指令地址送入地址寄存器。PC 只是片内指针，必须经 MAR 才能驱动地址总线。',
     active: ['pc', 'mar'],
     regs: { PC: '0x0100', IR: '—', MAR: '0x0100', MDR: '—', R1: '5', PSW: 'ZF=0' },
   },
@@ -110,7 +110,7 @@ const MICRO_STEPS: MicroStep[] = [
   {
     title: '微操作 3：MDR → IR，同时 PC + 2',
     micro: 'IR ← MDR；PC ← PC + 2',
-    detail: '指令进入指令寄存器 IR，控制器终于拿到“菜谱”。PC 自动加 2 指向下一条指令。',
+    detail: '指令进入指令寄存器 IR，控制器由此获得操作码与地址字段。PC 自动加 2 指向下一条指令。',
     active: ['mdr', 'ir', 'pc'],
     regs: { PC: '0x0102', IR: '0x2140', MAR: '0x0100', MDR: '0x2140', R1: '5', PSW: 'ZF=0' },
   },
@@ -654,63 +654,151 @@ export function CpuPipelineNote() {
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full border border-[#E6DFD3] bg-[#FAF8F5] px-3 py-1 text-sm font-semibold tracking-wide text-[#57534E]">
-            CO.04 · 指令系统与 CPU
+            CO.04 · 中央处理器
           </span>
           <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold tracking-wide text-amber-800">
             计算机组成原理
           </span>
-          <span className="text-sm text-[#78716C]">阅读约 24 分钟</span>
+          <span className="text-sm text-[#78716C]">阅读约 28 分钟</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          CPU 大脑内部构造：关键寄存器、指令周期与流水线实验室
+          CPU 数据通路与指令流水线：微操作序列、TP / S / E 推导与三类冒险
         </h1>
         <p className="max-w-4xl text-[15px] leading-relaxed text-[#57534E]">
-          CPU 里没有魔法，只有寄存器、总线和 ALU 按节拍接力。看懂 PC、IR、MAR、MDR、PSW，
-          你就看懂了操作系统进程切换时到底保存了什么；看懂流水线，你就明白“吞吐率”从哪来。
+          本篇给出 CPU 的寄存器组织与数据通路、取指 / 间址 / 执行 / 中断四阶段的逐拍微操作，
+          推导流水线<strong>吞吐率 TP、加速比 S、效率 E</strong> 的完整公式，
+          并对结构冒险、数据冒险、控制冒险给出硬件级解决方案与舍入例题。
         </p>
       </header>
 
       <section className="space-y-6">
+        <div className="rounded-2xl border border-[#E3C6A4] bg-[#FFF8EE] p-5">
+          <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-[#8A5A2B] uppercase">
+            <Workflow className="h-4 w-4" /> 直觉破冰（仅此一段类比）
+          </div>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#7A4A25]">
+            流水线可以类比为一条分工明确的装配线：每道工序只做一件事，工件依次通过各工位。
+            单件产品的完成时间并没有缩短，但单位时间内产出的数量成倍增加——
+            这正是流水线提高<strong>吞吐率</strong>而不降低<strong>单条指令延迟</strong>的本质。
+          </p>
+        </div>
+
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <Cpu className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>五个核心寄存器：CPU 的“工作台便签”</h2>
+            <h2 className={KICKER}>模块 1 · 核心概念与严谨定义</h2>
           </div>
           <div className={`space-y-4 ${BODY}`}>
             <p>
-              把 CPU 想成一个忙碌的厨师。他不可能把所有信息都记在脑子里，于是手边贴了五张便签：
+              <strong>中央处理器（CPU）</strong>由<strong>运算器</strong>与<strong>控制器</strong>构成，
+              前者完成算术逻辑运算，后者产生时序与控制信号。二者通过
+              <strong>数据通路（Datapath）</strong>连接——数据通路指寄存器之间、
+              寄存器与 ALU 之间传送数据的物理路径及其控制门电路。
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[800px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">寄存器</th>
+                    <th className="py-2.5 pr-4 font-semibold">全称</th>
+                    <th className="py-2.5 pr-4 font-semibold">位宽与作用</th>
+                    <th className="py-2.5 font-semibold">是否程序员可见</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-mono font-semibold">PC</td>
+                    <td className="py-3 pr-4">Program Counter</td>
+                    <td className="py-3 pr-4">与地址线同宽，存放下一条指令地址</td>
+                    <td className="py-3">转移指令可读，一般不可直接写</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-mono font-semibold">IR</td>
+                    <td className="py-3 pr-4">Instruction Register</td>
+                    <td className="py-3 pr-4">与指令字长同宽，暂存当前指令</td>
+                    <td className="py-3">不可见</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-mono font-semibold">MAR</td>
+                    <td className="py-3 pr-4">Memory Address Register</td>
+                    <td className="py-3 pr-4">驱动地址总线，决定访存地址</td>
+                    <td className="py-3">不可见</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-mono font-semibold">MDR</td>
+                    <td className="py-3 pr-4">Memory Data Register</td>
+                    <td className="py-3 pr-4">连接数据总线，暂存读出或待写数据</td>
+                    <td className="py-3">不可见</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-mono font-semibold">PSW</td>
+                    <td className="py-3 pr-4">Program Status Word</td>
+                    <td className="py-3 pr-4">ZF / SF / OF / CF 等条件码与中断位</td>
+                    <td className="py-3">条件转移指令间接读取</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-mono font-semibold">R0–Rn</td>
+                    <td className="py-3 pr-4">General Registers</td>
+                    <td className="py-3 pr-4">通用操作数与地址暂存，支持双端口读</td>
+                    <td className="py-3">完全可见</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">指令周期的四个阶段与逐拍微操作</h3>
+            <p>
+              一条指令的完整执行分为<strong>取指周期（IF）、间址周期（IND）、执行周期（EX）、中断周期（INT）</strong>。
+              前两者对所有指令基本一致，执行周期因指令而异，中断周期只在响应中断时插入。
+              设指令字长 16 位、按字节编址，微操作序列如下（T 为节拍）：
+            </p>
+            <div className="overflow-x-auto rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4">
+              <pre className="whitespace-pre-wrap font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+{`① 取指周期 IF（公共）
+   T0:  (PC) → MAR                 送指令地址
+   T1:  M(MAR) → MDR, 读命令        主存读出指令码
+   T2:  (MDR) → IR, (PC) + 2 → PC  指令入 IR，PC 自增
+
+② 间址周期 IND（仅间接寻址）
+   T3:  (IR[addr]) → MAR           送形式地址
+   T4:  M(MAR) → MDR               读出有效地址
+   T5:  (MDR) → IR[addr]           回填有效地址
+
+③ 执行周期 EX（以 ADD R1,[addr] 为例）
+   T6:  (IR[addr]) → MAR           送操作数地址
+   T7:  M(MAR) → MDR               读出操作数
+   T8:  (R1) + (MDR) → ALU → R1    运算并写回
+   T9:  ALU 状态 → PSW             更新 ZF / SF / OF / CF
+
+④ 中断周期 INT（仅响应中断时）
+   T10: 关中断；SP − 1 → SP        屏蔽新中断，栈指针下移
+   T11: (PC) → M(SP)，(PSW) → M(SP) 断点与状态入栈
+   T12: 中断向量地址 → PC          转入服务程序`}
+              </pre>
+            </div>
+            <p>
+              <strong>关键点：</strong>取指与取数<strong>复用同一套 MAR / MDR 通路</strong>，
+              硬件靠控制器在不同阶段发出的控制信号区分语义；
+              PC 自增在取指末尾完成，因此“顺序执行”是数据通路的默认行为。
+            </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">流水线的分段与流水寄存器</h3>
+            <p>
+              <strong>指令流水线</strong>把一条指令的执行划分为 k 个功能段，每段由独立部件承担，
+              段间用<strong>流水寄存器</strong>（IF/ID、ID/EX、EX/MEM、MEM/WB）暂存本段结果。
+              经典五段流水线的功能划分是：
             </p>
             <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>PC（程序计数器）：</strong>“下一道菜是几号单？”存放下一条指令的地址。
-                顺序执行时自动加一（或加指令长度），遇到跳转就被改写。
-              </li>
-              <li>
-                <strong>IR（指令寄存器）：</strong>“当前这张单写的是什么？”存放正在执行的指令本身，供控制器译码。
-              </li>
-              <li>
-                <strong>MAR（存储器地址寄存器）：</strong>“要去几号柜子拿东西？”存放要访问的主存地址，直接连接地址总线。
-              </li>
-              <li>
-                <strong>MDR（存储器数据寄存器）：</strong>“柜子里拿出来的东西放这。”存放从主存读出或要写入的数据，连接数据总线。
-              </li>
-              <li>
-                <strong>PSW（程序状态字）：</strong>“现在是什么状态？”存放 ZF、SF、OF、CF 等标志位，以及中断允许位、特权级等。
-              </li>
+              <li><strong>IF（Instruction Fetch）</strong>：PC → MAR，从 I-Cache 取指令写入 IF/ID。</li>
+              <li><strong>ID（Instruction Decode）</strong>：译码、读寄存器堆、生成立即数、判断分支。</li>
+              <li><strong>EX（Execute）</strong>：ALU 运算、计算访存有效地址、计算分支目标。</li>
+              <li><strong>MEM（Memory Access）</strong>：访问 D-Cache 读写数据。</li>
+              <li><strong>WB（Write Back）</strong>：将结果写回寄存器堆。</li>
             </ul>
-            <p>
-              <strong>与操作系统的衔接：</strong>进程切换时，OS 要把当前进程的“现场”保存到 PCB，
-              保存的正是 <strong>PC、PSW、通用寄存器、栈指针</strong> 这些内容；切回来时再恢复。
-              所谓“上下文切换”，本质上就是把这五张便签换一套。
-            </p>
-            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
-              <strong>一句话记忆：</strong>PC 记“去哪”，IR 记“做什么”，MAR 记“访问谁”，MDR 记“拿到啥”，
-              PSW 记“什么状态”。取指就是 PC→MAR→主存→MDR→IR 的接力。
-            </p>
           </div>
 
           <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-5">
-            <div className="min-w-[700px]">
+            <div className="min-w-[720px]">
               <DataPathSvg active={[]} />
             </div>
           </div>
@@ -719,32 +807,71 @@ export function CpuPipelineNote() {
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <Workflow className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>指令周期：取指 → 间址 → 执行 → 中断</h2>
+            <h2 className={KICKER}>模块 2 · 核心公式与数学推导</h2>
           </div>
           <div className={`space-y-4 ${BODY}`}>
             <p>
-              一条指令从生到死，通常经历四个阶段。<strong>取指</strong>是所有指令都要走的公共流程：
-              PC 给出地址，主存交出指令，送进 IR，PC 自增。
+              设流水线共 k 段，各段耗时不等。为保证所有段在同一时钟下工作，
+              <strong>时钟周期取最长段的时间加上流水寄存器延迟</strong>：
             </p>
-            <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>取指周期：</strong>PC→MAR→主存→MDR→IR。取完后控制器开始译码。
-              </li>
-              <li>
-                <strong>间址周期：</strong>如果指令的操作数是“地址的地址”（间接寻址），还要再访存一次，把真正的操作数地址取回来。
-                不是所有指令都有这一阶段。
-              </li>
-              <li>
-                <strong>执行周期：</strong>ALU 运算、访存读写、跳转改 PC 等真正产生结果的动作。
-              </li>
-              <li>
-                <strong>中断周期：</strong>一条指令执行完，CPU 检查是否有中断请求。有的话保存 PC/PSW、关中断、跳转到中断服务程序。
-                这就是操作系统夺回 CPU 控制权的硬件入口。
-              </li>
-            </ul>
+            <div className="rounded-xl border border-[#E3C6A4] bg-[#FFF8EE] px-4 py-3 font-mono text-[15px] leading-relaxed text-[#7A4A25]">
+              T = max(t₁, t₂, …, t_k) + t_reg
+              <br />
+              T_pipeline = (k + n − 1) · T　（n 条指令，k 段）
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[840px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">指标</th>
+                    <th className="py-2.5 pr-4 font-semibold">表达式</th>
+                    <th className="py-2.5 font-semibold">变量说明</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">时钟周期</td>
+                    <td className="py-3 pr-4 font-mono text-sm">T = t_max + t_reg</td>
+                    <td className="py-3">t_max 为最慢段耗时，t_reg 为段间寄存器建立与传输延迟</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">总执行时间</td>
+                    <td className="py-3 pr-4 font-mono text-sm">(k + n − 1) · T</td>
+                    <td className="py-3">填满流水需 k 个周期，之后每周期完成一条</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">吞吐率 TP</td>
+                    <td className="py-3 pr-4 font-mono text-sm">n / [(k + n − 1)·T]</td>
+                    <td className="py-3">单位时间完成的指令条数，极限为 1/T</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">加速比 S</td>
+                    <td className="py-3 pr-4 font-mono text-sm">n·k·T / [(k + n − 1)·T] = nk / (k + n − 1)</td>
+                    <td className="py-3">相对串行执行（每段依次占用 1 个 T）的倍数</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">效率 E</td>
+                    <td className="py-3 pr-4 font-mono text-sm">n / (k + n − 1)</td>
+                    <td className="py-3">流水线时空图中有效工作面积占矩形总面积的比例</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">极限值</td>
+                    <td className="py-3 pr-4 font-mono text-sm">S → k，E → 1，TP → 1/T</td>
+                    <td className="py-3">n → ∞ 时成立；k 越大理论加速上限越高</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p>
-              注意：<strong>中断周期发生在指令之间</strong>，不是每条指令都必须有；但它的存在让 CPU 能响应外部事件，
-              也是“用户态程序无法霸占 CPU”的根本原因。
+              <strong>推导：</strong>串行执行 n 条指令需 n·k·T；流水执行时第 1 条占用 k 个周期，
+              之后每周期流入一条，共 k + n − 1 个周期。二者相除即得 S，
+              再除以 k 个并行段即得效率 E。当 n ≫ k 时 S ≈ k，说明
+              <strong>加速比上限由段数决定，而不是由指令条数决定</strong>。
+            </p>
+            <p>
+              <strong>不等长分段的修正：</strong>若各段时间不等且无法再细分，瓶颈段决定 T，
+              其余段在每周期内空闲，此时实际效率进一步下降为
+              <em>Σtᵢ / (k · t_max)</em>。工程上通过细分瓶颈段或重复设置瓶颈段部件来提升 E。
             </p>
           </div>
         </div>
@@ -752,56 +879,208 @@ export function CpuPipelineNote() {
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <GitBranch className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>指令流水线：让五道工序同时开工</h2>
+            <h2 className={KICKER}>模块 3 · 易混概念深度对比</h2>
           </div>
-          <div className={`space-y-4 ${BODY}`}>
-            <p>
-              如果 CPU 执行完一条指令才取下一条，取指、译码、执行会轮流空闲。流水线就像工厂装配线：
-              第 1 条指令在译码时，第 2 条指令已经在取指；第 1 条在执行时，第 2 条在译码，第 3 条在取指……
-              同一时刻，五个阶段都有活干。
-            </p>
-            <p>
-              设流水线有 <strong>k</strong> 级，每级耗时 Δt，执行 <strong>n</strong> 条指令。
-              第 1 条要 k 个周期才走完，之后每个周期完成一条，所以总周期数：
-            </p>
-            <div className="rounded-xl border border-[#E3C6A4] bg-[#FFF8EE] px-4 py-3 font-mono text-[15px] leading-relaxed text-[#7A4A25]">
-              T = (k + n − 1) × Δt　　吞吐率 = n ÷ T　　加速比 S = nk ÷ (k + n − 1)
+          <div className={`space-y-5 ${BODY}`}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">冒险类型</th>
+                    <th className="py-2.5 pr-4 font-semibold">成因</th>
+                    <th className="py-2.5 pr-4 font-semibold">典型场景</th>
+                    <th className="py-2.5 font-semibold">硬件解决方案</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">结构冒险</td>
+                    <td className="py-3 pr-4">多条指令在同一周期争用同一硬件资源</td>
+                    <td className="py-3 pr-4">IF 与 MEM 同时访问同一存储器；寄存器堆写端口不足</td>
+                    <td className="py-3">指令 / 数据 Cache 分离（哈佛化）、多端口寄存器堆、增加存储体、停顿</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">数据冒险</td>
+                    <td className="py-3 pr-4">后一条指令在前一条写回前读取同一寄存器</td>
+                    <td className="py-3 pr-4">RAW（先写后读）最常见；WAR / WAW 见于乱序执行</td>
+                    <td className="py-3">转发 / 旁路（Forwarding / Bypass）、插气泡停顿、编译器指令调度、寄存器重命名</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">控制冒险</td>
+                    <td className="py-3 pr-4">分支结果未定，已取的后续指令可能无效</td>
+                    <td className="py-3 pr-4">条件转移、无条件跳转、异常与中断</td>
+                    <td className="py-3">静态预测、动态预测（BTB + 2 位饱和计数器）、延迟槽、尽早计算分支目标</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <p>
-              <strong>手算例题：</strong>五级流水线，k = 5，执行 n = 100 条指令。
-              总周期 = 5 + 100 − 1 = 104；若串行要 500 个周期，加速比 = 500 ÷ 104 ≈ <strong>4.81</strong>。
-              当 n 很大时，S 趋近于 k = 5，但永远达不到 5，因为要扣掉“装满流水线”的 4 个周期。
-            </p>
-            <p>
-              流水线并不是免费的午餐，它引入三类<strong>冒险（Hazard）</strong>：
-            </p>
-            <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>结构冒险：</strong>两条指令同时抢同一个硬件，比如同时访问同一个存储器。解决办法是分开指令 Cache 和数据 Cache，或加停顿。
-              </li>
-              <li>
-                <strong>数据冒险：</strong>后一条指令要用前一条还没写回的结果。解决办法是<strong>转发（Forwarding）</strong>把结果提前送过去，或插入<strong>气泡（Stall）</strong>等待。
-              </li>
-              <li>
-                <strong>控制冒险：</strong>分支指令改变 PC，后面已经取入的指令可能作废。解决办法是分支预测、延迟槽，预测失败就清空流水线。
-              </li>
-            </ul>
-            <p>
-              下面的实验室把五级流水线画成时空图。切换场景、切换“是否插气泡”，再逐周期播放，
-              你会看到气泡如何把后面的指令整体推后，以及冒险到底发生在哪一格。
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">转发（Forwarding）</th>
+                    <th className="py-2.5 font-semibold">停顿（Stall / 气泡）</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">原理</td>
+                    <td className="py-3 pr-4">把 EX/MEM 或 MEM/WB 的结果直接旁路到 ALU 输入端</td>
+                    <td className="py-3 pr-4">冻结 PC 与 IF/ID，向流水线插入空操作</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">代价</td>
+                    <td className="py-3 pr-4">增加多路选择器与旁路总线，几乎不损失周期</td>
+                    <td className="py-3 pr-4">每个气泡损失 1 个周期，直接降低 IPC</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">无法解决的情形</td>
+                    <td className="py-3 pr-4">load-use：数据在 MEM 末尾才就绪，仍必须停 1 拍</td>
+                    <td className="py-3 pr-4">可解决一切数据依赖，但性能代价最大</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">优先级</td>
+                    <td className="py-3 pr-4">首选：优先转发，不得已才停顿</td>
+                    <td className="py-3">兜底：转发无法覆盖时才插入气泡</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">静态分支预测</th>
+                    <th className="py-2.5 font-semibold">动态分支预测</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">决策依据</td>
+                    <td className="py-3 pr-4">编译期固定策略（总是跳 / 总是不跳 / 后向跳转预测跳）</td>
+                    <td className="py-3 pr-4">运行期历史记录（BTB + 2 位饱和计数器 / 相关预测）</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">硬件开销</td>
+                    <td className="py-3 pr-4">几乎为零，仅需预测位</td>
+                    <td className="py-3">需要 BTB、历史表与更新逻辑</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">预测失败代价</td>
+                    <td className="py-3 pr-4">清空流水，重取目标指令（通常 2~3 拍）</td>
+                    <td className="py-3">同样需清空，但失败率显著更低</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">适用场景</td>
+                    <td className="py-3 pr-4">简单嵌入式核、教学模型机</td>
+                    <td className="py-3">高性能通用处理器</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
+              <strong>易混点：</strong>流水线<strong>不缩短单条指令的延迟</strong>（仍是 k·T），
+              它提高的是吞吐率；超流水线通过细分段数提高主频，但会放大冒险代价；
+              超标量通过每周期发射多条指令提高 IPC，与流水线是两个正交维度。
             </p>
           </div>
         </div>
 
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
+            <Workflow className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>模块 4 · 典型计算例题与分步解析</h2>
+          </div>
+          <div className={`space-y-6 ${BODY}`}>
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 1：五段流水线的时间、吞吐率与效率</h3>
+              <p className="mt-2">
+                某五段流水线各段耗时为 2 ns、3 ns、4 ns、2 ns、2 ns，流水寄存器延迟 0.5 ns。
+                连续执行 <strong>100 条</strong>指令，求时钟周期、总时间、吞吐率、加速比与效率。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                T = max(2,3,4,2,2) + 0.5 = 4.5 ns
+                <br />
+                T_pipeline = (5 + 100 − 1) × 4.5 = 104 × 4.5 = 468 ns
+                <br />
+                串行时间 = 100 × 5 × 4.5 = 2250 ns
+                <br />
+                S = 2250 / 468 ≈ 4.81
+                <br />
+                TP = 100 / 468 ns ≈ 0.2137 条/ns = 213.7 MIPS
+                <br />
+                E = 100 / 104 ≈ 96.2%
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：时钟周期必须取<strong>最长段</strong>，不能用各段平均；
+                加速比与效率都用同一组 T 计算，T 会在比值中约去。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 2：load-use 冒险与气泡数</h3>
+              <p className="mt-2">
+                五段流水线中执行以下序列，其中 I2 依赖 I1 的 load 结果：
+                <br />
+                <span className="font-mono text-sm">I1: LW R1, 0(R2)</span>　
+                <span className="font-mono text-sm">I2: ADD R3, R1, R4</span>
+                <br />
+                若仅用转发而不停顿，最早可在哪个阶段取得正确值？需要插入几个气泡？
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                I1 的 load 数据在 MEM 末尾（第 4 段结束）才就绪
+                <br />
+                I2 的 EX 在第 3 段，需要该值 → 时间上不满足
+                <br />
+                转发路径：MEM/WB → EX 输入端
+                <br />
+                需插入 1 个气泡（1 个周期），使 I2 的 EX 推迟到第 4 段之后
+                <br />
+                含 1 个气泡时：总周期 = 5 + 3 − 1 + 1 = 8
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：ALU 运算结果可在 EX 末尾转发（0 气泡），
+                但 load 结果必须等到 MEM 末尾，因此 load-use 至少 1 个气泡；
+                这是编译器做指令调度时要优先填满的间隙。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 3：分支预测准确率对 CPI 的影响</h3>
+              <p className="mt-2">
+                某五段流水线理想 CPI = 1，分支指令占 20%，预测失败时罚 2 个周期。
+                (1) 预测准确率 90% 时的实际 CPI；(2) 若要把 CPI 控制在 1.2 以内，准确率至少多少？
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                (1) 每条指令的平均罚拍 = 20% × 10% × 2 = 0.04
+                <br />
+                CPI = 1 + 0.04 = 1.04
+                <br />
+                (2) 1 + 0.2 × (1 − p) × 2 ≤ 1.2
+                <br />
+                0.4 × (1 − p) ≤ 0.2　⇒　1 − p ≤ 0.5　⇒　p ≥ 50%
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：罚拍要乘“分支比例 × 失败率”，漏乘分支比例会高估损失；
+                本题中准确率只需 50% 即可达标，说明分支比例小时预测精度压力并不大。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
             <Cpu className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>实验室一：单条指令的微操作数据流动</h2>
+            <h2 className={KICKER}>实验室一：单条指令的微操作与数据通路</h2>
           </div>
           <div className={`mb-5 ${BODY}`}>
             <p>
-              以 <span className="font-mono text-sm">ADD R1, [0x0100]</span> 为例，逐步观察 PC、MAR、MDR、IR、ALU、PSW
-              如何接力。橙色高亮就是本步正在工作的部件。
+              逐拍观察 <span className="font-mono text-sm">ADD R1, [0x0100]</span> 的取指、译码与执行，
+              橙色高亮表示本拍被驱动的寄存器与部件，右侧同步显示寄存器值。
             </p>
           </div>
           <MicroOpLab />
@@ -810,12 +1089,12 @@ export function CpuPipelineNote() {
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <GitBranch className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>实验室二：五级流水线时空图与气泡 Stall</h2>
+            <h2 className={KICKER}>实验室二：流水线时空图与冒险代价</h2>
           </div>
           <div className={`mb-5 ${BODY}`}>
             <p>
-              先在“数据冒险”场景下关闭气泡，看 I2 的 ID 阶段（红框）如何提前读取旧值；
-              再打开气泡，观察总周期从 9 变成 11。最后切到“控制冒险”，看分支后的两条指令被标红作废。
+              切换“无冒险 / 数据冒险 / 控制冒险”三种场景，对比开启与关闭停顿时的时空图：
+              气泡以空白格表示，右上角给出总周期数与理想周期的差值。
             </p>
           </div>
           <PipelineLab />

@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Layers, Pause, Play, RotateCcw, Cpu, Grid3x3 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calculator,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  Grid3x3,
+  Layers,
+  Lightbulb,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 
 const CARD = 'rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-6';
 const KICKER = 'text-sm font-bold tracking-wider text-amber-800 uppercase';
@@ -505,166 +517,436 @@ export function CacheMappingNote() {
           <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold tracking-wide text-amber-800">
             计算机组成原理
           </span>
-          <span className="text-sm text-[#78716C]">阅读约 22 分钟</span>
+          <span className="text-sm text-[#78716C]">阅读约 28 分钟</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          存储层次金字塔：主存译码与 Cache 三大映射模拟器
+          存储层次、主存扩容与 Cache 映射：地址位宽划分与 EAT 定量分析
         </h1>
         <p className="max-w-4xl text-[15px] leading-relaxed text-[#57534E]">
-          为什么 CPU 那么快，却总要等内存？答案是<strong>存储层次 + 局部性原理</strong>。
-          这一篇把金字塔、芯片扩容、地址切分和 Cache 映射全部拆开，并给你一台可单步观察命中与替换的模拟器。
+          本篇给出存储层次与局部性的严谨定义、位扩展与字扩展的芯片数量推导、
+          <strong> Tag / Index / Offset 位宽公式</strong>、三种映射的硬件代价对比，
+          并用两道数值例题完成 Cache 容量与平均访问时间 EAT 的计算。
         </p>
       </header>
 
       <section className="space-y-6">
-        <div className={CARD}>
-          <div className="mb-4 flex items-center gap-2">
-            <Layers className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>存储金字塔：用便宜的大仓库，撑起昂贵的小快柜</h2>
+        <div className="rounded-2xl border border-[#E3C6A4] bg-[#FFF8EE] p-5">
+          <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-[#8A5A2B] uppercase">
+            <Lightbulb className="h-4 w-4" /> 直觉破冰（仅此一段类比）
           </div>
-          <div className={`space-y-4 ${BODY}`}>
-            <p>
-              想象你是一个厨师。手边<strong>案板</strong>只放当前要切的几样菜（寄存器），
-              身后<strong>保鲜柜</strong>放今天要用的食材（Cache），
-              再远一点是<strong>冷库</strong>（主存），最外面是<strong>供应商仓库</strong>（外存）。
-              案板最小但伸手就够；冷库很大但来回要时间；供应商仓库更大，但得开车去拉。
-            </p>
-            <p>
-              计算机面临同样的矛盾：<strong>越快越贵，越慢越便宜</strong>。解决办法不是把所有存储器都做成最快，
-              而是做成<strong>层次结构</strong>：把最常用的数据复制到上层，让 CPU 大多数时候只碰快的那一层。
-              这套办法能成立，靠的是程序的<strong>局部性原理</strong>：
-            </p>
-            <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>时间局部性：</strong>刚访问过的数据，很可能马上再次访问。比如循环里的变量 i。
-              </li>
-              <li>
-                <strong>空间局部性：</strong>刚访问过的地址附近，很可能马上被访问。比如遍历数组 a[0]、a[1]、a[2]。
-              </li>
-            </ul>
-            <p>
-              于是整台机器形成 <strong>寄存器 → Cache → 主存 → 外存</strong> 的金字塔。
-              平均访问时间 = 命中率 × 快层时间 + 缺失率 × 慢层时间。
-              只要命中率足够高，整体表现就接近快层。
-            </p>
-          </div>
-          <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-5">
-            <div className="min-w-[720px]">
-              <PyramidSvg />
-            </div>
-          </div>
-
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-[15px]">
-              <thead>
-                <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
-                  <th className="py-2.5 pr-4 font-semibold">类型</th>
-                  <th className="py-2.5 pr-4 font-semibold">存储单元</th>
-                  <th className="py-2.5 pr-4 font-semibold">速度</th>
-                  <th className="py-2.5 pr-4 font-semibold">典型用途</th>
-                  <th className="py-2.5 pr-4 font-semibold">刷新</th>
-                  <th className="py-2.5 font-semibold">成本</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SRAM_ROWS.map((r) => (
-                  <tr key={r.name} className="border-b border-[#EFEAE1] last:border-0">
-                    <td className="py-3 pr-4 font-semibold text-[#2C2825]">{r.name}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.cell}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.speed}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.use}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.refresh}</td>
-                    <td className="py-3 text-[#57534E]">{r.cost}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={`mt-3 ${BODY}`}>
-            <strong>一句话：</strong>SRAM 用触发器存 0/1，快但占地；DRAM 用电容存电荷，密但会漏，所以必须周期性刷新。
-            Cache 用 SRAM，主存用 DRAM。
+          <p className="mt-2 text-[15px] leading-relaxed text-[#7A4A25]">
+            存储层次可以用“工作台—工具柜—仓库”来理解：手边工作台最小但零延迟，工具柜近而容量适中，
+            仓库远而容量巨大。CPU 访问数据时优先查最近的一层，只有缺失才逐级下探——
+            其工程依据是程序的<strong>时间局部性与空间局部性</strong>。以下全部使用标准术语。
           </p>
         </div>
 
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <Cpu className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>主存芯片：地址线定容量，数据线定字长</h2>
+            <h2 className={KICKER}>模块 1 · 核心概念与严谨定义</h2>
           </div>
           <div className={`space-y-4 ${BODY}`}>
             <p>
-              一块存储芯片就像一个带编号的抽屉柜：<strong>地址线</strong>决定有多少个抽屉（容量），
-              <strong>数据线</strong>决定每个抽屉一次能放多少位（字长）。
-              如果一个芯片有 A 根地址线、D 根数据线，它的容量就是 <strong>2^A × D 位</strong>。
-            </p>
-            <p>
-              例如 <strong>2K × 8 位</strong> 芯片：2K = 2¹¹，所以需要 <strong>11 根地址线</strong>；
-              8 位字长，所以需要 <strong>8 根数据线</strong>；总容量 2¹¹ × 8 = 16K 位 = 2 KB。
-            </p>
-            <p>
-              <strong>手把手扩容：</strong>要用 2K×8 位芯片拼出 <strong>8K×32 位</strong> 的存储器，需要多少片？
+              <strong>存储系统（Memory Hierarchy）</strong>指由寄存器、Cache、主存、辅存按速度与容量分级、
+              并由硬件与操作系统协同管理的多级存储体系。其设计目标是：
+              以接近最慢层的单位成本，获得接近最快层的平均访问速度。
             </p>
             <ul className="ml-1 list-disc space-y-2 pl-5">
               <li>
-                <strong>位扩展：</strong>字长从 8 位到 32 位，需要 32 ÷ 8 = <strong>4 片并联</strong>，
-                它们共享地址线，各自贡献 8 位，拼成一个 2K×32 位的“大芯片”。
+                <strong>时间局部性：</strong>某存储单元被访问后，在近期内很可能被再次访问。
+                硬件来源是循环体与栈帧的反复使用。
               </li>
               <li>
-                <strong>字扩展：</strong>容量从 2K 到 8K，需要 8K ÷ 2K = <strong>4 组</strong>，
-                用高位地址译码选择哪一组工作。
-              </li>
-              <li>
-                <strong>总片数：</strong>4 × 4 = <strong>16 片</strong>。地址线共 13 根（2¹³ = 8K），
-                其中低 11 根接片内地址，高 2 根送译码器选组。
+                <strong>空间局部性：</strong>某单元被访问后，其相邻单元很可能随后被访问。
+                硬件来源是指令的顺序存放与数组的连续布局。
               </li>
             </ul>
             <p>
-              这就是“<strong>位扩展 + 字扩展</strong>”的套路：先横向拼字长，再纵向拼容量。
-              做题时先算总容量比，再分别算两个维度，最后相乘。
+              空间局部性正是<strong>按块（Block / Line）搬运</strong>的依据：
+              Cache 与主存之间以块为最小交换单位，一次缺失搬运整块，
+              使后续对同块内其他字的访问转化为命中。
             </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">主存扩容：位扩展与字扩展</h3>
+            <p>
+              用低位宽、小容量的存储芯片构成实际主存，有两种基本方式：
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">方式</th>
+                    <th className="py-2.5 pr-4 font-semibold">解决的问题</th>
+                    <th className="py-2.5 pr-4 font-semibold">连线特征</th>
+                    <th className="py-2.5 font-semibold">片数</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">位扩展</td>
+                    <td className="py-3 pr-4">字数够、字长不够</td>
+                    <td className="py-3 pr-4">地址线、片选、读写信号全部并联；数据线分高低位拼接</td>
+                    <td className="py-3 font-mono text-sm">字长 / 片字长</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">字扩展</td>
+                    <td className="py-3 pr-4">字长够、字数不够</td>
+                    <td className="py-3 pr-4">数据线并联；高位地址经译码器产生片选 CS</td>
+                    <td className="py-3 font-mono text-sm">总字数 / 片字数</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">字位同时扩展</td>
+                    <td className="py-3 pr-4">字数与字长都不够</td>
+                    <td className="py-3 pr-4">先位扩展成组，再对组做字扩展</td>
+                    <td className="py-3 font-mono text-sm">(总字数/片字数) × (字长/片字长)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
+              <strong>示例：</strong>用 256K×8 位芯片构成 1M×32 位主存。
+              位方向需 32/8 = 4 片并联，字方向需 1M/256K = 4 组，共 16 片；
+              主存地址共 log₂(1M) = 20 位，其中低 18 位送入芯片，高 2 位经 2:4 译码器产生片选。
+            </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">Cache 行的硬件结构</h3>
+            <p>
+              一行（Line）由四部分组成：<strong>有效位 V</strong>（该行是否已装入数据）、
+              <strong>标记 Tag</strong>（用于与地址高位比对）、<strong>数据块 Data</strong>（整块副本）、
+              以及写回法所需的<strong>脏位 D</strong>（该行是否被写过、需要写回主存）。
+              组相联还需每路的<strong>替换位</strong>（如 LRU 计数）。
+            </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">三种映射方式的硬件语义</h3>
+            <ol className="ml-1 list-decimal space-y-2 pl-5">
+              <li>
+                <strong>直接映射：</strong>主存块号对 Cache 行数取模，每块只能落到唯一一行。
+                地址划分只有 Tag / Index / Offset 三段。比较时只需<strong>一个比较器</strong>，
+                但不同 Tag 映射到同一行时会互相覆盖，产生<strong>冲突缺失</strong>。
+              </li>
+              <li>
+                <strong>全相联映射：</strong>任意主存块可装入任意行，
+                需将该行 Tag 与<strong>所有行的标记并行比较</strong>（等价于行数个比较器），
+                命中率最高但硬件代价最大，通常只用于小容量 TLB。
+              </li>
+              <li>
+                <strong>组相联映射：</strong>先按组号定位，组内全相联。
+                n 路组相联需要 <strong>n 个比较器</strong>，在命中率与成本之间折中，
+                是现代 CPU 的通用选择。
+              </li>
+            </ol>
+          </div>
+
+          <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-5">
+            <div className="min-w-[700px]">
+              <PyramidSvg />
+            </div>
           </div>
         </div>
 
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
-            <Grid3x3 className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>地址切分：Tag | Index | Offset 到底怎么来的</h2>
+            <Calculator className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>模块 2 · 核心公式与数学推导</h2>
           </div>
           <div className={`space-y-4 ${BODY}`}>
             <p>
-              Cache 比主存小得多，所以多个主存块会争用同一个 Cache 行。硬件必须回答两个问题：
-              <strong>“这个地址该放到哪一行？”</strong>和<strong>“这一行现在装的是不是我要的块？”</strong>。
-              于是把物理地址切成三段：
+              地址位宽划分的全部公式都来自“按块搬运”这一条约定：低 b 位在块内定位，
+              中间 s 位选择组，剩下 t 位才是标记。
             </p>
-            <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>Offset（块内偏移）：</strong>定位块内的第几个字节/字。块大小 64 B 就是 6 位。
-              </li>
-              <li>
-                <strong>Index（组索引）：</strong>决定去哪一个组找。组数 256 就是 8 位。
-              </li>
-              <li>
-                <strong>Tag（标签）：</strong>剩下所有高位，用来和行内存的 Tag 比对，确认是不是同一块。
-              </li>
-            </ul>
-            <p>
-              <strong>手算例题：</strong>某机 32 位地址，Cache 数据区 64 KB，块大小 64 B，4 路组相联。
-            </p>
-            <div className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
-              块数 = 64 KB ÷ 64 B = 1024 块<br />
-              组数 = 1024 ÷ 4 路 = 256 组 → Index = log₂256 = 8 位<br />
-              Offset = log₂64 = 6 位<br />
-              Tag = 32 − 8 − 6 = 18 位<br />
-              地址格式：Tag 18 | Index 8 | Offset 6
+            <div className="rounded-xl border border-[#E3C6A4] bg-[#FFF8EE] px-4 py-3 font-mono text-[15px] leading-relaxed text-[#7A4A25]">
+              m = t + s + b　（主存地址位数 = 标记 + 索引 + 块内偏移）
+              <br />
+              b = log₂(块大小 / 编址单位)　　s = log₂(组数)
+              <br />
+              组数 Q = Cache 数据容量 / (块大小 × 路数)
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">量</th>
+                    <th className="py-2.5 pr-4 font-semibold">表达式</th>
+                    <th className="py-2.5 font-semibold">变量含义</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">主存地址位数</td>
+                    <td className="py-3 pr-4 font-mono text-sm">m = log₂(N / 编址单位)</td>
+                    <td className="py-3">N 为主存总容量；按字节编址时编址单位 = 1 B</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">块内偏移</td>
+                    <td className="py-3 pr-4 font-mono text-sm">b = log₂(块大小 / 编址单位)</td>
+                    <td className="py-3">块大小通常等于一次突发传输的数据量</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">索引位数</td>
+                    <td className="py-3 pr-4 font-mono text-sm">s = log₂(组数 Q)</td>
+                    <td className="py-3">直接映射时 Q 即行数；全相联时 s = 0</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">标记位数</td>
+                    <td className="py-3 pr-4 font-mono text-sm">t = m − s − b</td>
+                    <td className="py-3">标记越多，可区分的主存块越多</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">Cache 总位数</td>
+                    <td className="py-3 pr-4 font-mono text-sm">行数 × (块位数 + t + 1 + d)</td>
+                    <td className="py-3">d 为脏位（写回法取 1，写直达取 0）</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">所需芯片数</td>
+                    <td className="py-3 pr-4 font-mono text-sm">(字数/片字数) × (字长/片字长)</td>
+                    <td className="py-3">两项乘积即字位同时扩展的总片数</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">命中率</td>
+                    <td className="py-3 pr-4 font-mono text-sm">H = N_hit / (N_hit + N_miss)</td>
+                    <td className="py-3">缺失率 M = 1 − H</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">并行 EAT</td>
+                    <td className="py-3 pr-4 font-mono text-sm">EAT = H·T_c + (1−H)·T_m</td>
+                    <td className="py-3">Cache 与主存同时启动，命中则中止主存访问</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">串行 EAT</td>
+                    <td className="py-3 pr-4 font-mono text-sm">EAT = T_c + (1−H)·T_m</td>
+                    <td className="py-3">先查 Cache，缺失后再发起主存访问</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">两级 Cache</td>
+                    <td className="py-3 pr-4 font-mono text-sm">T_L1 + M₁·(T_L2 + M₂·T_m)</td>
+                    <td className="py-3">M₁、M₂ 分别为两级缺失率</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
             <p>
-              验证：地址 0x0000_0340 的 offset = 低 6 位 = 0，index = 接下来 8 位 = 0x0D（13），
-              tag = 剩余高位 = 0。硬件先拿 index=13 找到第 13 组，再用 tag 与该组 4 路的 Tag 逐一比较，
-              任意一路相等且有效位为 1，就是<strong>命中</strong>；否则<strong>缺失</strong>，需要从主存调入并可能替换。
+              <strong>推导要点：</strong>并行 EAT 的物理含义是“命中时只花 T_c，缺失时花 T_m 且 T_c 被覆盖”，
+              因此权重直接取 H 与 1−H；串行 EAT 则必然先付出 T_c，缺失时再叠加上 T_m。
+              两种模型结果不同，答题时必须按题目描述的硬件行为选择。
+            </p>
+          </div>
+        </div>
+
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>模块 3 · 易混概念深度对比</h2>
+          </div>
+          <div className={`space-y-5 ${BODY}`}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">直接映射</th>
+                    <th className="py-2.5 pr-4 font-semibold">全相联映射</th>
+                    <th className="py-2.5 font-semibold">组相联映射</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">映射函数</td>
+                    <td className="py-3 pr-4">行号 = 块号 mod 行数</td>
+                    <td className="py-3 pr-4">块号 → 任意行</td>
+                    <td className="py-3">组号 = 块号 mod 组数，组内任意</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">地址划分</td>
+                    <td className="py-3 pr-4 font-mono text-sm">Tag | Index | Offset</td>
+                    <td className="py-3 pr-4 font-mono text-sm">Tag | Offset</td>
+                    <td className="py-3 font-mono text-sm">Tag | Index | Offset</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">比较器数量</td>
+                    <td className="py-3 pr-4">1 个</td>
+                    <td className="py-3 pr-4">行数个（全并行）</td>
+                    <td className="py-3">路数个</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">冲突缺失</td>
+                    <td className="py-3 pr-4">最严重，无替换策略</td>
+                    <td className="py-3 pr-4">不存在冲突缺失</td>
+                    <td className="py-3">随路数增加而减小</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">替换策略</td>
+                    <td className="py-3 pr-4">无（硬件直接覆盖）</td>
+                    <td className="py-3 pr-4">必须实现 LRU / FIFO / 随机</td>
+                    <td className="py-3">组内需实现替换策略</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">查找延迟</td>
+                    <td className="py-3 pr-4">最低（只需一次比对）</td>
+                    <td className="py-3 pr-4">最高（多路并行比对 + 选择）</td>
+                    <td className="py-3">中等</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">典型用途</td>
+                    <td className="py-3 pr-4">早期小容量 Cache、TLB</td>
+                    <td className="py-3 pr-4">小容量全相联 TLB</td>
+                    <td className="py-3">L1/L2/L3 数据与指令 Cache</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">写直达（Write-Through）</th>
+                    <th className="py-2.5 font-semibold">写回（Write-Back）</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">写命中动作</td>
+                    <td className="py-3 pr-4">同时写 Cache 与主存</td>
+                    <td className="py-3">只写 Cache，置脏位 D = 1</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">写缺失</td>
+                    <td className="py-3 pr-4">不写分配（No-Write-Allocate），直接写主存</td>
+                    <td className="py-3">写分配（Write-Allocate），先调块再写</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">主存一致性</td>
+                    <td className="py-3 pr-4">强，主存始终是最新值</td>
+                    <td className="py-3">弱，需在替换时写回脏行</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">开销特征</td>
+                    <td className="py-3 pr-4">写操作频繁访问总线，带宽压力大</td>
+                    <td className="py-3">写操作快，替换时产生额外写回流量</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">特性</th>
+                    <th className="py-2.5 pr-4 font-semibold">SRAM</th>
+                    <th className="py-2.5 font-semibold">DRAM</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  {SRAM_ROWS.map((r, i) => (
+                    <tr key={r.name} className={i === 0 ? 'border-b border-[#EFEAE1]' : ''}>
+                      <td className="py-3 pr-4 font-semibold">{r.name}</td>
+                      <td className="py-3 pr-4">{r.cell}；{r.speed}；{r.refresh}</td>
+                      <td className="py-3">{r.use}；{r.cost}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
+              <strong>易混点：</strong>“Cache 容量”通常指<strong>数据容量</strong>，
+              不含 Tag、有效位与脏位；题目若问“Cache 总位数”则必须逐行加上这些开销位。
+              另外，组相联的“路数”与“组数”不可混用：行数 = 组数 × 路数。
+            </p>
+          </div>
+        </div>
+
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
+            <Lightbulb className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>模块 4 · 典型计算例题与分步解析</h2>
+          </div>
+          <div className={`space-y-6 ${BODY}`}>
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 1：地址划分与 Cache 总位数</h3>
+              <p className="mt-2">
+                某机按字节编址，主存地址 <strong>32 位</strong>；Cache 数据容量 <strong>32 KB</strong>，
+                块大小 <strong>64 B</strong>，采用<strong>4 路组相联</strong>与写回法。
+                求 Tag / Index / Offset 位宽与 Cache 总位数。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                b = log₂(64 B / 1 B) = 6
+                <br />
+                行数 = 32 KB / 64 B = 512 行　→　组数 Q = 512 / 4 = 128
+                <br />
+                s = log₂128 = 7
+                <br />
+                t = 32 − 7 − 6 = 19
+                <br />
+                每行开销 = 19（Tag）+ 1（V）+ 1（D）= 21 bit
+                <br />
+                每行数据 = 64 × 8 = 512 bit
+                <br />
+                总位数 = 512 × (512 + 21) = 512 × 533 = 272 896 bit ≈ 33.3 KB
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：组数由“行数 ÷ 路数”得到，不是直接用容量除以块大小；
+                写回法必须为每行额外计入 1 位脏位，否则总位数会少算 512 bit。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 2：平均访问时间 EAT 与加速比</h3>
+              <p className="mt-2">
+                Cache 存取时间 <strong>2 ns</strong>，主存存取时间 <strong>80 ns</strong>，命中率 <strong>95%</strong>。
+                (1) 若采用并行访问，求 EAT；(2) 若先查 Cache、缺失再访存，求 EAT；
+                (3) 相对“每次都直接访问主存”的加速比。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                (1) EAT = 0.95 × 2 + 0.05 × 80 = 1.9 + 4.0 = 5.9 ns
+                <br />
+                (2) EAT = 2 + 0.05 × 80 = 2 + 4.0 = 6.0 ns
+                <br />
+                (3) S = 80 / 5.9 ≈ 13.6（并行）；80 / 6.0 ≈ 13.3（串行）
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：并行模型的缺失项用 T_m 而非 T_c + T_m，因为命中时主存访问被中止；
+                串行模型则必须先付 T_c。两种模型的差值正好是 M × T_c。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 3：命中率对 EAT 的敏感性</h3>
+              <p className="mt-2">
+                同上参数，若命中率从 95% 提升到 98%，并行 EAT 下降多少？命中率每提升 1 个百分点，
+                EAT 减少多少？
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                EAT(98%) = 0.98 × 2 + 0.02 × 80 = 1.96 + 1.6 = 3.56 ns
+                <br />
+                绝对下降 = 5.9 − 3.56 = 2.34 ns，相对下降 = 2.34 / 5.9 ≈ 39.7%
+                <br />
+                每 1 个百分点 ≈ (80 − 2) × 1% = 0.78 ns
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：EAT 对缺失率是线性的，斜率等于 T_m − T_c；
+                这就是“提高命中率比单纯提高主频更有效”的定量依据。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
+            <Layers className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>速查：存储层次与映射对照</h2>
+          </div>
+          <div className={`space-y-3 ${BODY}`}>
+            <p>
+              <strong>层次由快到慢：</strong>寄存器 → L1 Cache → L2 Cache → L3 Cache → 主存 DRAM → SSD → HDD。
+              每一层都是下一层部分内容的副本，容量逐级放大、单位成本逐级下降。
             </p>
             <p>
-              直接映射可以看成“每组只有 1 路”的特例；全相联则是“只有 1 组、所有行都可放”的另一个极端。
-              组相联正好在硬件成本和命中率之间折中。
+              <strong>缺失的三类来源：</strong> compulsory（首次访问，必然缺失）、
+              capacity（容量不足，块被整体挤出）、conflict（映射冲突，行被同组其他块覆盖）。
+              增大块大小可减少 compulsory 与部分 capacity 缺失，但过大会增加缺失代价与冲突概率。
             </p>
           </div>
         </div>
@@ -672,14 +954,12 @@ export function CacheMappingNote() {
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <Grid3x3 className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>实验室：直接映射 vs 2 路组相联，单步看命中与 LRU 替换</h2>
+            <h2 className={KICKER}>实验室：直接映射 vs 2 路组相联的命中与替换</h2>
           </div>
           <div className={`mb-5 ${BODY}`}>
             <p>
-              下面固定使用 <strong>32 个主存块（块号 0~31）</strong>、每块 4 个字（Offset 2 位）。
-              直接映射有 8 行，地址切成 <strong>Tag 2 | Index 3 | Offset 2</strong>；
-              2 路组相联有 4 组 × 2 路，地址切成 <strong>Tag 3 | Index 2 | Offset 2</strong>。
-              默认访问序列专门制造冲突，切换两种模式对比命中率。
+              同一访问序列在两种映射下会产生不同的命中率。切换模式后单步执行，
+              观察 Tag 比对、有效位变化与替换决策；橙色高亮表示本次被访问的组与路。
             </p>
           </div>
           <CacheLab />

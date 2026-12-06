@@ -402,49 +402,295 @@ export function BusIoDmaNote() {
           <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold tracking-wide text-amber-800">
             计算机组成原理
           </span>
-          <span className="text-sm text-[#78716C]">阅读约 20 分钟</span>
+          <span className="text-sm text-[#78716C]">阅读约 26 分钟</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
-          外设通信桥梁：系统总线仲裁、中断隐指令与 DMA 实验室
+          系统总线、中断机制与 DMA：定时方式、向量寻址与 CPU 开销定量分析
         </h1>
         <p className="max-w-4xl text-[15px] leading-relaxed text-[#57534E]">
-          CPU 再快，也得通过<strong>总线</strong>才能和内存、磁盘、网卡说话。这一篇讲清三总线、中断隐指令与
-          DMA 的“硬件秘书”分工，并用 4 KB 磁盘读取实验对比 CPU 占用率——这正是操作系统中断与设备驱动的地基。
+          本篇给出总线的三组信号与同步 / 异步定时方式、中断隐指令与向量寻址的完整硬件流程，
+          推导<strong>总线带宽、中断开销、DMA 周期挪用比例</strong>，
+          并用两道数值例题量化程序查询、中断驱动与 DMA 的 CPU 代价。
         </p>
       </header>
 
       <section className="space-y-6">
+        <div className="rounded-2xl border border-[#E3C6A4] bg-[#FFF8EE] p-5">
+          <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-[#8A5A2B] uppercase">
+            <Bus className="h-4 w-4" /> 直觉破冰（仅此一段类比）
+          </div>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#7A4A25]">
+            总线可以类比为一条多车道公路：地址是“门牌号”，数据是“货物”，控制信号是“信号灯”。
+            外设与 CPU 共用这条公路，因此需要仲裁决定谁先上路；
+            DMA 相当于让搬运车队长期占用车道，只在启程与抵达时通知调度中心。
+          </p>
+        </div>
+
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <Bus className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>三总线：地址线指路，数据线送货，控制线下命令</h2>
+            <h2 className={KICKER}>模块 1 · 核心概念与严谨定义</h2>
           </div>
           <div className={`space-y-4 ${BODY}`}>
             <p>
-              把主板想成一条<strong>城市主干道</strong>。CPU、内存、磁盘控制器、网卡都住在路边，
-              谁想送东西，都得先上路。这条路不是一根线，而是三组分工明确的线：
+              <strong>总线（Bus）</strong>是连接多个部件、被各部件分时共享的一组信号线及其协议。
+              按层次分为片内总线、系统总线与通信总线；系统总线又分为
+              <strong>数据总线 DB、地址总线 AB、控制总线 CB</strong> 三组：
             </p>
             <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>地址总线（AB）：</strong>负责“去哪”。宽度决定能寻址多少空间：
-                32 根地址线 = 2³² = 4 GB 寻址空间；64 根就是 2⁶⁴。
-              </li>
-              <li>
-                <strong>数据总线（DB）：</strong>负责“送什么”。宽度决定一次能并行传多少位：
-                64 位数据总线一次传 8 字节。
-              </li>
-              <li>
-                <strong>控制总线（CB）：</strong>负责“怎么传”。读/写信号、中断请求、总线请求/应答、时钟、复位都在这里。
-              </li>
+              <li><strong>数据总线</strong>宽度决定一次传输的位数，通常等于机器字长或存储字长，双向。</li>
+              <li><strong>地址总线</strong>宽度决定可直接寻址的空间大小 2<sup>n</sup>，单向（由主设备发出）。</li>
+              <li><strong>控制总线</strong>传送读写、中断请求、总线请求 / 应答、时钟与复位等时序信号。</li>
             </ul>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">总线定时：同步与异步</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">方式</th>
+                    <th className="py-2.5 pr-4 font-semibold">时序依据</th>
+                    <th className="py-2.5 pr-4 font-semibold">优点</th>
+                    <th className="py-2.5 font-semibold">缺点与适用</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">同步定时</td>
+                    <td className="py-3 pr-4">统一时钟，固定节拍数完成一次传输</td>
+                    <td className="py-3 pr-4">协议简单、时序确定、易于流水</td>
+                    <td className="py-3">必须按最慢设备设计节拍，快设备被拖慢；不适合跨速率总线</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">异步定时</td>
+                    <td className="py-3 pr-4">请求 / 应答握手，无公共时钟</td>
+                    <td className="py-3 pr-4">按设备实际速度传输，兼容性好</td>
+                    <td className="py-3">握手线多、协议复杂、延迟不确定</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">半同步定时</td>
+                    <td className="py-3 pr-4">同步时钟 + 一条 WAIT 握手线</td>
+                    <td className="py-3 pr-4">兼顾确定性与兼容慢设备</td>
+                    <td className="py-3">仍需等待最慢设备的 WAIT 撤销</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p>
-              总线是<strong>共享资源</strong>，同一时刻只能有一个主设备控制它。CPU、DMA 控制器都可能想当“主设备”，
-              于是需要<strong>总线仲裁</strong>：链式查询、计数器定时查询、独立请求等方式，决定谁先上车。
-              仲裁的意义是公平与效率，避免多个设备同时驱动总线导致数据冲突。
+              异步握手的三种互锁方式：<strong>不互锁</strong>（请求与应答各自保持固定时间）、
+              <strong>半互锁</strong>（请求方等应答到达才撤销请求）、
+              <strong>全互锁</strong>（应答方也要等请求撤销才撤销应答）。全互锁最可靠，速度最慢。
+            </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">总线仲裁</h3>
+            <p>
+              多个主设备竞争总线时由仲裁器裁决。<strong>集中式仲裁</strong>有三种典型方式：
+              <strong>链式查询</strong>（BR / BG 串行传递，线少但优先级固定、故障敏感）、
+              <strong>计数器定时查询</strong>（设备号计数，优先级可轮转）、
+              <strong>独立请求</strong>（每个设备独立 BR / BG，响应最快、线数最多）。
+            </p>
+
+            <h3 className="pt-2 font-serif-book text-xl font-bold text-[#2C2825]">中断隐指令与向量寻址流程</h3>
+            <p>
+              <strong>中断隐指令</strong>不是程序中的指令，而是 CPU 响应中断时由硬件自动完成的一组操作：
+            </p>
+            <ol className="ml-1 list-decimal space-y-1.5 pl-5">
+              <li><strong>关中断</strong>：清除 PSW 中的中断允许位 IF，防止响应过程被同级中断打断。</li>
+              <li><strong>保存断点</strong>：将当前 PC 压入系统栈（或保存到指定单元）。</li>
+              <li><strong>保存现场</strong>：将 PSW 与通用寄存器压栈（部分体系由服务程序软件完成）。</li>
+              <li><strong>引出服务程序</strong>：由中断类型号查向量表，取得入口地址送入 PC。</li>
+            </ol>
+            <p>
+              向量寻址的地址计算为：<span className="font-mono text-sm">入口地址 = 向量表基址 + 类型号 × 表项长度</span>，
+              取出表项内容（即服务程序首地址）后写入 PC，下一条取指即跳入中断服务程序。
+              返回时执行中断返回指令，从栈中恢复 PSW 与 PC，实现断点续执行。
             </p>
             <p>
-              带宽也很直观：总线带宽 = 每次传输字节数 × 每秒传输次数。16 位宽、100 MHz、每个周期传一次，
-              带宽就是 2 B × 100 M = 200 MB/s。I/O 再快，也快不过这条路的带宽上限。
+              按中断源分为<strong>外部中断（可屏蔽 INTR / 不可屏蔽 NMI）</strong>与
+              <strong>内部异常</strong>；按处理方式分为<strong>屏蔽中断</strong>与<strong>不可屏蔽中断</strong>。
+              优先级由中断控制器（如 8259A）或 CPU 内部逻辑裁定，高优先级可打断低优先级服务程序，形成<strong>中断嵌套</strong>。
+            </p>
+          </div>
+
+          <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-5">
+            <div className="min-w-[720px]">
+              <BusArchSvg />
+            </div>
+          </div>
+        </div>
+
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>模块 2 · 核心公式与数学推导</h2>
+          </div>
+          <div className={`space-y-4 ${BODY}`}>
+            <div className="rounded-xl border border-[#E3C6A4] bg-[#FFF8EE] px-4 py-3 font-mono text-[15px] leading-relaxed text-[#7A4A25]">
+              总线带宽 B = (总线宽度 W / 8) × 总线频率 f / 每次传输所需时钟数 N
+              <br />
+              传输时间 t = 数据量 / B
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[840px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">量</th>
+                    <th className="py-2.5 pr-4 font-semibold">表达式</th>
+                    <th className="py-2.5 font-semibold">变量说明</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">总线带宽</td>
+                    <td className="py-3 pr-4 font-mono text-sm">B = W/8 × f / N</td>
+                    <td className="py-3">W 为数据线位数，f 为总线时钟，N 为一次传输占用周期数</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">程序查询开销率</td>
+                    <td className="py-3 pr-4 font-mono text-sm">η = t_poll / t_io</td>
+                    <td className="py-3">t_poll 为轮询耗时，t_io 为设备完成一次传输的时间</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">中断方式 CPU 时间</td>
+                    <td className="py-3 pr-4 font-mono text-sm">T_int = N_byte × c_int / f_cpu</td>
+                    <td className="py-3">每字节 / 每字一次中断，c_int 为单次响应加服务周期数</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">DMA 方式 CPU 时间</td>
+                    <td className="py-3 pr-4 font-mono text-sm">T_dma = (c_init + c_done) / f_cpu</td>
+                    <td className="py-3">整块传送只在初始化与结束中断时占用 CPU</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">周期挪用比例</td>
+                    <td className="py-3 pr-4 font-mono text-sm">ρ = R_dev / W_blk × t_cycle</td>
+                    <td className="py-3">R_dev 为设备速率，W_blk 为每次搬运字节数，t_cycle 为总线周期</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              <strong>推导要点：</strong>中断方式的 CPU 开销与数据块大小成正比（每个字节都要进出内核一次），
+              DMA 方式的 CPU 开销与数据块大小<strong>无关</strong>（只与传送次数有关）。
+              因此块越大，DMA 的相对优势越明显——这正是磁盘、网卡等块设备必须使用 DMA 的定量原因。
+            </p>
+          </div>
+        </div>
+
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
+            <HardDrive className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>模块 3 · 易混概念深度对比</h2>
+          </div>
+          <div className={`space-y-5 ${BODY}`}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[880px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">方式</th>
+                    <th className="py-2.5 pr-4 font-semibold">CPU 参与程度</th>
+                    <th className="py-2.5 pr-4 font-semibold">并行性</th>
+                    <th className="py-2.5 font-semibold">适用场景</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">程序查询</td>
+                    <td className="py-3 pr-4">全程忙等，反复读状态寄存器</td>
+                    <td className="py-3 pr-4">CPU 与 I/O 完全串行</td>
+                    <td className="py-3">低速、简单设备；教学与裸机初始化</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">中断驱动</td>
+                    <td className="py-3 pr-4">每次数据就绪进入一次内核</td>
+                    <td className="py-3 pr-4">设备准备期间 CPU 可执行其他任务</td>
+                    <td className="py-3">键盘、鼠标、串口等少量随机数据</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">DMA</td>
+                    <td className="py-3 pr-4">仅初始化与结束中断介入</td>
+                    <td className="py-3 pr-4">数据搬运由 DMA 控制器独立完成</td>
+                    <td className="py-3">磁盘、网卡、摄像头等高速块设备</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[880px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">中断方式</th>
+                    <th className="py-2.5 font-semibold">DMA 方式</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">数据通路</td>
+                    <td className="py-3 pr-4">经 CPU 寄存器中转</td>
+                    <td className="py-3">外设与主存直接交换</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">传输单位</td>
+                    <td className="py-3 pr-4">字节或字</td>
+                    <td className="py-3">数据块</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">CPU 响应时机</td>
+                    <td className="py-3 pr-4">每次数据就绪都响应</td>
+                    <td className="py-3">仅块传送开始与结束</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">总线占用</td>
+                    <td className="py-3 pr-4">CPU 通过中断服务程序占用</td>
+                    <td className="py-3">DMA 控制器接管，CPU 让出（Hold / HLDA）</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">与主存冲突</td>
+                    <td className="py-3 pr-4">无（由 CPU 统一访问）</td>
+                    <td className="py-3">存在，需周期挪用或成组传送解决</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[880px] border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
+                    <th className="py-2.5 pr-4 font-semibold">维度</th>
+                    <th className="py-2.5 pr-4 font-semibold">中断（Interrupt）</th>
+                    <th className="py-2.5 font-semibold">异常（Exception）</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#4A443F]">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">来源</td>
+                    <td className="py-3 pr-4">CPU 外部设备，异步</td>
+                    <td className="py-3">CPU 内部执行指令时产生，同步</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">断点位置</td>
+                    <td className="py-3 pr-4">当前指令执行完毕之后</td>
+                    <td className="py-3">故障指令处或其后（视类型而定）</td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-3 pr-4 font-semibold">典型例子</td>
+                    <td className="py-3 pr-4">键盘、时钟、DMA 结束</td>
+                    <td className="py-3">除零、缺页、越界、非法指令</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-semibold">可屏蔽性</td>
+                    <td className="py-3 pr-4">可屏蔽（IF=0 时被挂起）</td>
+                    <td className="py-3">不可屏蔽，必须立刻处理</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] px-4 py-3">
+              <strong>易混点：</strong>中断隐指令由硬件完成，程序员无法用指令调用；
+              中断向量是“入口地址”而非“返回地址”；DMA 结束仍通过中断通知 CPU，
+              所以 DMA <strong>并不取消中断</strong>，只是把“每字节一次”降为“每块一次”。
             </p>
           </div>
         </div>
@@ -452,62 +698,97 @@ export function BusIoDmaNote() {
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
             <Zap className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>三种 I/O 方式：从“反复问”到“硬件秘书”</h2>
+            <h2 className={KICKER}>模块 4 · 典型计算例题与分步解析</h2>
           </div>
-          <div className={`space-y-4 ${BODY}`}>
-            <p>
-              <strong>① 程序查询（轮询）：</strong>CPU 一遍遍读设备状态寄存器：“好了吗？好了吗？”
-              好了就自己搬一个数据。设备慢的时候，CPU 大量时间浪费在忙等上。就像你站在快递柜前不停刷新，
-              什么正事也干不了。
-            </p>
-            <p>
-              <strong>② 中断驱动：</strong>设备准备好后主动拉高中断请求线。CPU 执行完当前指令，
-              进入<strong>中断周期</strong>，由硬件“隐指令”自动完成三件事：<strong>关中断、保存 PC 和 PSW、
-              根据中断向量号查中断向量表</strong>，跳到中断服务程序。这样 CPU 平时可以干别的，只在设备就绪时被打断。
-            </p>
-            <p>
-              <strong>③ DMA（直接存储器访问）：</strong>磁盘要读 4 KB，如果每读一个字都中断一次，CPU 会被打断上千次。
-              DMA 的思路是请一个<strong>硬件秘书</strong>：CPU 只需告诉 DMA 控制器“从磁盘缓冲区搬到内存 0x2000，
-              共 4 KB”，然后就可以去忙别的。DMA 控制器自己接管总线，成批搬运，搬完才发一次中断。
-              CPU 只在开始和结束介入，中间几乎不操心。
-            </p>
-            <div className="rounded-xl border border-[#E3C6A4] bg-[#FFF8EE] px-4 py-3 text-[15px] leading-relaxed text-[#7A4A25]">
-              <strong>周期挪用（Cycle Stealing）：</strong>DMA 不能永远霸占总线，否则 CPU 没法取指。
-              它通常一次只“偷”一个总线周期，搬一个数据就让出，CPU 短暂等待后继续。这样既保证传输，
-              又不让 CPU 完全停摆。
+          <div className={`space-y-6 ${BODY}`}>
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 1：中断方式与 DMA 方式的 CPU 开销</h3>
+              <p className="mt-2">
+                从磁盘读入 <strong>4 KB</strong> 数据块，CPU 主频 <strong>1 GHz</strong>。
+                中断方式下每次中断的响应加服务共 <strong>200</strong> 个时钟周期；
+                DMA 方式下初始化占 <strong>1000</strong> 个周期，结束中断占 <strong>200</strong> 个周期。
+                分别求两种方式的 CPU 占用时间与倍数关系。
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                中断：4096 字节 × 200 周期 = 819 200 周期
+                <br />
+                T_int = 819 200 / 10⁹ = 0.8192 ms
+                <br />
+                DMA：1000 + 200 = 1 200 周期
+                <br />
+                T_dma = 1 200 / 10⁹ = 1.2 μs
+                <br />
+                倍数 = 819 200 / 1 200 ≈ 683
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：中断方式按<strong>字节数</strong>计次，不是按块计次；
+                DMA 初始化开销是常数，与块大小无关，因此块越大优势越显著。
+              </p>
             </div>
-            <p>
-              <strong>与操作系统的衔接：</strong>中断是用户态进入内核态的唯一硬件入口，时钟中断驱动时间片轮转，
-              设备中断唤醒阻塞进程；DMA 完成中断则是块设备驱动的工作起点。理解隐指令保存 PC/PSW，
-              就理解了进程上下文切换为什么要保存这些寄存器。
-            </p>
-          </div>
 
-          <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white p-5">
-            <div className="min-w-[760px]">
-              <BusArchSvg />
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 2：总线带宽与传输时间</h3>
+              <p className="mt-2">
+                某同步总线数据线 <strong>32 位</strong>，总线时钟 <strong>100 MHz</strong>，
+                每次传输占用 <strong>2</strong> 个时钟周期。求总线带宽；传输 4 KB 数据块需要多长时间？
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                B = (32 / 8) B × 100×10⁶ / 2 = 4 × 50×10⁶ = 200 MB/s
+                <br />
+                t = 4096 B / 200×10⁶ B/s = 20.48 μs
+                <br />
+                若改为每周期传输一次：B = 400 MB/s，t = 10.24 μs
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：总线宽度单位是<strong>位</strong>，带宽单位是<strong>字节/秒</strong>，必须除以 8；
+                地址线宽度只决定寻址空间，不决定带宽。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-serif-book text-xl font-bold text-[#2C2825]">例题 3：DMA 周期挪用的 CPU 影响</h3>
+              <p className="mt-2">
+                某外设速率 <strong>20 MB/s</strong>，DMA 每次搬运 <strong>4 B</strong>，
+                每次占用总线 <strong>100 ns</strong>。求总线被 DMA 占用的比例；
+                若 CPU 存取周期同为 100 ns，CPU 有效算力下降多少？
+              </p>
+              <div className="mt-3 rounded-xl border border-[#DCE6DE] bg-[#F4F7F3] p-4 font-mono text-[15px] leading-relaxed text-[#2F5D45]">
+                每秒搬运次数 = 20×10⁶ / 4 = 5×10⁶ 次
+                <br />
+                占用比例 ρ = 5×10⁶ × 100×10⁻⁹ = 0.5 = 50%
+                <br />
+                CPU 可用总线时间降至 50%，等效算力下降 50%
+              </div>
+              <p className="mt-2 text-sm text-[#8A5A2B]">
+                易错点：周期挪用是“偷一个总线周期”，不是“停止 CPU”；
+                当 ρ 接近 1 时，DMA 会显著拖慢 CPU，此时应改用成组传送（突发模式）以摊薄仲裁开销。
+              </p>
             </div>
           </div>
+        </div>
 
-          <div className="mt-5 overflow-x-auto">
+        <div className={CARD}>
+          <div className="mb-4 flex items-center gap-2">
+            <HardDrive className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>速查：三种 I/O 方式的工程取舍</h2>
+          </div>
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left text-[15px]">
               <thead>
                 <tr className="border-b border-[#DCD4C8] text-sm text-[#6B6258]">
                   <th className="py-2.5 pr-4 font-semibold">方式</th>
-                  <th className="py-2.5 pr-4 font-semibold">CPU 占用</th>
-                  <th className="py-2.5 pr-4 font-semibold">速度</th>
-                  <th className="py-2.5 pr-4 font-semibold">典型场景</th>
-                  <th className="py-2.5 font-semibold">OS 中的对应</th>
+                  <th className="py-2.5 pr-4 font-semibold">CPU 开销</th>
+                  <th className="py-2.5 pr-4 font-semibold">传输速率</th>
+                  <th className="py-2.5 font-semibold">典型设备</th>
                 </tr>
               </thead>
               <tbody>
-                {COMPARE.map((r) => (
-                  <tr key={r.key} className="border-b border-[#EFEAE1] last:border-0">
-                    <td className="py-3 pr-4 font-semibold text-[#2C2825]">{r.key}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.cpu}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.speed}</td>
-                    <td className="py-3 pr-4 text-[#57534E]">{r.use}</td>
-                    <td className="py-3 text-[#57534E]">{r.os}</td>
+                {COMPARE.map((c) => (
+                  <tr key={c.key} className="border-b border-[#EFEAE1] last:border-0">
+                    <td className="py-3 pr-4 font-semibold text-[#2C2825]">{c.key}</td>
+                    <td className="py-3 pr-4 text-[#57534E]">{c.cpu}</td>
+                    <td className="py-3 pr-4 text-[#57534E]">{c.speed}</td>
+                    <td className="py-3 text-[#57534E]">{c.os}</td>
                   </tr>
                 ))}
               </tbody>
@@ -517,47 +798,16 @@ export function BusIoDmaNote() {
 
         <div className={CARD}>
           <div className="mb-4 flex items-center gap-2">
-            <HardDrive className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>实验室：磁盘读取 4 KB，中断 vs DMA 谁更省 CPU</h2>
+            <Zap className="h-5 w-5 text-amber-700" />
+            <h2 className={KICKER}>实验室：4 KB 数据块的三种 I/O 时序对比</h2>
           </div>
           <div className={`mb-5 ${BODY}`}>
             <p>
-              下面用<strong>示意时间单位</strong>模拟两种方式读取 4 KB（分 4 个 1 KB 扇区）。
-              切换方式、单步推进，观察总线时间轴上绿色（CPU）与陶土色（DMA）的占比，
-              以及右侧 CPU 占用率如何变化。传统方式每个扇区都要 CPU 亲自搬；DMA 只在开始和结束出现。
+              单步观察中断驱动与 DMA 两种方式下 CPU、总线与设备的状态切换，
+              右侧实时统计 CPU 占用周期与总线空闲比例。注意 DMA 只在首尾两处打断 CPU。
             </p>
           </div>
           <IoLab />
-        </div>
-
-        <div className={CARD}>
-          <div className="mb-4 flex items-center gap-2">
-            <Zap className="h-5 w-5 text-amber-700" />
-            <h2 className={KICKER}>把这一章接回操作系统</h2>
-          </div>
-          <div className={`space-y-4 ${BODY}`}>
-            <p>
-              学完 CO.05，你已经握住了《操作系统》的三把钥匙：
-            </p>
-            <ul className="ml-1 list-disc space-y-2 pl-5">
-              <li>
-                <strong>中断：</strong>从用户态陷入内核、时钟中断触发调度、设备完成唤醒进程，全部以中断响应和
-                隐指令保存现场为起点。没有中断，OS 就无法从用户程序手里拿回 CPU。
-              </li>
-              <li>
-                <strong>DMA：</strong>块设备驱动把缓冲区地址和长度交给 DMA 控制器，自己阻塞等待；DMA 完成后发中断，
-                驱动被唤醒并做校验。这就是“同步阻塞 I/O”背后的硬件流程。
-              </li>
-              <li>
-                <strong>总线与寄存器：</strong>驱动读写设备控制器的寄存器，本质上是通过总线访问特定地址；
-                设备的中断号、DMA 通道、I/O 端口都是 OS 需要管理的资源。
-              </li>
-            </ul>
-            <p>
-              下一站《操作系统》会把这些硬件动作抽象成进程、中断处理程序、设备驱动和 I/O 子系统。
-              回头再看这张总线图，你会发现 OS 并不是悬空的管理者，而是踩在这些电信号上工作的。
-            </p>
-          </div>
         </div>
       </section>
     </article>
