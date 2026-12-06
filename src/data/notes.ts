@@ -96,10 +96,10 @@ export const NOTES: NoteMeta[] = [
     id: 'file-disk-schedule',
     chapter: 'OS.04 · 文件与I/O',
     category: '操作系统',
-    title: '文件与磁盘管理：inode 混合索引与磁头调度实验室',
+    title: '文件与磁盘管理：从 inode 混合索引到磁头调度',
     summary:
-      '对比连续、链接与索引三种物理分配，逐层推导 UNIX inode 混合索引的最大文件容量，并在 0~199 磁道画布上单步观察 FCFS / SSTF / SCAN / C-SCAN 的寻道折线与平均寻道长度。',
-    readTime: '15 min',
+      '从“4GB 电影怎么塞进不连续盘块”讲起，用电影院连座、寻宝图、索引卡三种类比吃透连续/链接/索引分配，再手算 4KB 块 + 1024 指针下 inode 的 40KB→4MB→4GB→4TB 容量阶梯，最后拆解寻道/旋转/传输三段时间并单步对比 FCFS / SSTF / SCAN / C-SCAN 的寻道折线。',
+    readTime: '30 min',
     updatedAt: '2026-12-06',
     component: FileDiskScheduleNote,
   },
