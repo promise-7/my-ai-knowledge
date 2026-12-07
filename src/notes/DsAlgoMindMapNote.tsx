@@ -58,24 +58,24 @@ const linear = branchNode(
   '线性结构',
   'structure',
   [
-    leaf('seq-list', '顺序表与链表', 'structure', {
-      idea: '顺序表连续存储，链表以指针连接节点。',
-      complexity: '顺序表访问 O(1)、插入 O(n)；链表访问 O(n)、已知位置插入 O(1)。',
-      use: '随机访问用顺序表，频繁插入可考虑链表。',
-      mechanism: '顺序表把元素放在连续内存中，通过下标直接定位；链表把元素封装为节点，用 next 指针串联。顺序表“找得快、挪得慢”，链表“找得慢、改指针快”，本质是空间局部性与结构灵活性的权衡。',
-      complexityDetail: '顺序表：访问 O(1)，尾插平均 O(1)，中间插入/删除平均与最坏 O(n)，空间 O(n)。链表：查找 O(n)，已知前驱后插入/删除 O(1)，额外指针空间 O(n)。',
-      traits: '顺序表支持随机存取但扩容或搬移成本高；链表不支持随机存取，需关注头结点、空链表和尾指针边界。两者是存储结构，不涉及排序稳定性问题。',
-      code: `# 顺序表中间插入需搬移\na.insert(i, x)      # O(n)\n# 链表已知前驱 p 后插入\ns.next = p.next\np.next = s          # O(1)`
-    }),
-    leaf('singly-linked', '顺序表与单链表建表/查找/插入', 'structure', {
-      idea: '顺序表用连续内存 O(1) 随机访问；单链表尾插法保持顺序、头插法逆序；带头结点让空/非空表拥有统一入口。',
-      complexity: '顺序表随机访问 O(1)；单链表查找/定位前驱 O(n)。',
-      use: '顺序表适用频繁读下标场景；单链表适用频繁插入/删除场景。',
-      mechanism: '顺序表 SqList 用定长数组 + length 跟踪有效长度；单链表 Node 通过 data/next 串联，尾插法用 tail 保持顺序，头插法每次都插在头结点之后。按位查找从 L.next, j=1 起步；按位插入从 L, j=0 找前驱，再按 s.next=p.next → p.next=s 的顺序改指针。',
-      complexityDetail: '顺序表：随机访问 O(1)，插入删除平均 O(n)。单链表：按位查找最好 O(1)、平均/最坏 O(n)；定位前驱 O(n)，改指针 O(1)，辅助空间 O(1)。',
+    leaf('singly-linked', '单链表与基本操作', 'structure', {
+      idea: '单链表尾插法保持顺序、头插法逆序；带头结点统一空/非空表。',
+      complexity: '查找/定位前驱 O(n)，已知前驱后插入 O(1)。',
+      use: '频繁插入/删除场景。',
+      mechanism: '单链表 Node 通过 data/next 串联，尾插法用 tail 保持元素顺序，头插法每次都插在头结点之后。按位查找从 L.next, j=1 起步；按位插入从 L, j=0 找前驱，再按 s.next=p.next → p.next=s 顺序改指针。',
+      complexityDetail: '按位查找最好 O(1)、平均/最坏 O(n)；定位前驱 O(n)，改指针 O(1)，辅助空间 O(1)。',
       traits: '高频边界：i<1、i 超出长度、p==NULL。插入顺序必须先 s.next=p.next 再 p.next=s，否则后继链丢失。头结点可减少首元特判。',
       code: `# 尾插法\nL = Node(); tail = L\nfor x in arr:\n    tail.next = Node(x)\n    tail = tail.next\n# 查找第 i 位\np, j = L.next, 1\nwhile j < i: p, j = p.next, j+1`,
       noteId: 'linked-list'
+    }),
+    leaf('seq-list', '顺序表与动态数组', 'structure', {
+      idea: '顺序表用连续内存 O(1) 随机访问；动态数组遇满翻倍扩容。',
+      complexity: '随机访问 O(1)；尾部均摊 O(1)，中间插入 O(n)。',
+      use: '频繁随机读下标或需要 O(1) 尾部操作。',
+      mechanism: '顺序表 SqList 用定长数组 + length 跟踪有效长度；动态数组在装满时通常按 1.5~2 倍扩容，将旧元素复制到新内存，均摊后尾部操作接近 O(1)。',
+      complexityDetail: '随机访问 O(1)，尾部插入均摊 O(1)，中间插入/删除平均 O(n)。扩容复制 O(n) 但次数少。',
+      traits: '扩容时旧引用失效是常见坑点。支持随机存取，但中间插入需要大量搬移。C++ vector、Python list、Java ArrayList 均基于此。',
+      code: `# 顺序表中间插入需搬移\na.insert(i, x)      # O(n)\n# 动态数组扩容\nif len == cap: cap *= 2; copy`
     }),
     leaf('doubly-circular', '双链表与循环链表', 'structure', {
       idea: '双链表结点带 prior/data/next 三域，可双向遍历；循环链表把表尾 next 折回头结点 L，形成闭环。',
@@ -182,7 +182,7 @@ const graph = branchNode(
       code: `# 邻接矩阵\nA[u][v] = w\n# 邻接表\ng[u].append((v, w))\nfor v, w in g[u]: ...`,
       noteId: 'graph-traversal'
     }),
-    leaf('graph-traverse', 'DFS 与 BFS 遍历', 'structure', {
+    leaf('graph-traverse', 'DFS 与 BFS', 'structure', {
       idea: 'DFS 深入后回溯；BFS 按层扩展。',
       complexity: '时间 O(V+E)，空间 O(V)。',
       use: '连通分量、层级访问与无权最短路。',
@@ -436,7 +436,7 @@ const searching = branchNode(
       traits: '对数据是否有序无要求，适配性强但效率低。边界：空表、重复键（返回第一个还是全部）、哨兵位置设置。链表也可顺序查找。',
       code: `for i, x in enumerate(a):\n    if x == key:\n        return i\nreturn -1`
     }),
-    leaf('binary-search', '二分查找（折半）', 'algorithm', {
+    leaf('binary-search', '折半查找', 'algorithm', {
       idea: '在有序区间中比较中点并排除一半。',
       complexity: 'O(log n)，迭代空间 O(1)。',
       use: '有序且支持随机访问的数据。',
@@ -600,7 +600,7 @@ const colors = {
 const NODE_HEIGHT = 40;
 const DRAG_THRESHOLD = 5;
 const LAYER_GAP = 230;
-const LEAF_GAP = 40;
+const LEAF_GAP = 56;
 const VIEW_PADDING = 48;
 const COLLAPSED_DEFAULT = new Set(['sorts', 'searching', 'ideas', 'trees', 'graphs', 'insertion', 'exchange', 'selection', 'merge', 'noncompare']);
 
@@ -622,9 +622,9 @@ interface LayoutResult {
 }
 
 function nodeWidth(label: string, depth: number): number {
-  const base = depth === 0 ? 170 : depth === 1 ? 150 : depth === 2 ? 138 : 132;
+  const base = depth === 0 ? 178 : depth === 1 ? 158 : depth === 2 ? 146 : 140;
   const charW = depth === 0 ? 17 : 15.5;
-  return Math.max(base, label.length * charW + 28);
+  return Math.max(base, label.length * charW + 36);
 }
 
 function layout(root: Node, collapsed: Set<string>, filter: 'all' | 'structure' | 'algorithm'): LayoutResult {
@@ -658,7 +658,7 @@ function layout(root: Node, collapsed: Set<string>, filter: 'all' | 'structure' 
   walk(root, 0);
 
   const minX = Math.min(...nodes.map((n) => n.x));
-  const maxX = Math.max(...nodes.map((n) => n.x + n.width + (n.node.children?.length ? 24 : 0)));
+  const maxX = Math.max(...nodes.map((n) => n.x + n.width + (n.node.children?.length ? 32 : 0)));
   const minY = Math.min(...nodes.map((n) => n.y - NODE_HEIGHT / 2));
   const maxY = Math.max(...nodes.map((n) => n.y + NODE_HEIGHT / 2));
   const contentWidth = maxX - minX + VIEW_PADDING * 2;
@@ -915,7 +915,7 @@ export const DsAlgoMindMap: React.FC = () => {
               </defs>
 
               {map.links.map((link) => {
-                const startX = link.from.x + link.from.width + 22;
+                const startX = link.from.x + link.from.width + 30;
                 const endX = link.to.x;
                 const midX = (startX + endX) / 2;
                 const color = colors[link.to.node.branch];
@@ -1002,14 +1002,14 @@ export const DsAlgoMindMap: React.FC = () => {
                         onDoubleClick={(event) => event.stopPropagation()}
                       >
                         <circle
-                          cx={placed.x + placed.width + 12}
+                          cx={placed.x + placed.width + 20}
                           cy={placed.y}
                           r="10"
                           fill="#FDFBF7"
                           stroke={color.stroke}
                         />
                         <text
-                          x={placed.x + placed.width + 12}
+                          x={placed.x + placed.width + 20}
                           y={placed.y + 4.5}
                           textAnchor="middle"
                           fontSize="14"
