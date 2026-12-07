@@ -1289,14 +1289,14 @@ const WeightedStorageDiagram: React.FC = () => {
         </text>
 
         <text x="340" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
-          ② 邻接矩阵：Vex[4] + Edge[4][4]
+          ② 邻接矩阵：vex[4] + edge[4][4]
         </text>
         <text x="340" y="50" fontSize="12.5" fill="#78716C">
           对角线 0 · 无边 ∞ · 空间 O(|V|²)
         </text>
 
         <text x="340" y="82" fontSize="12.5" fontWeight="700" fill="#57534E">
-          Vex[]
+          vex[]
         </text>
         {NET_LABELS.map((label, index) => (
           <g key={`vex-${label}`}>
@@ -1454,7 +1454,7 @@ const WeightedStorageDiagram: React.FC = () => {
           行和 = 出度，列和 = 入度，Σ行 = Σ列 = e = 6
         </text>
         <text x="340" y="396" fontSize="12.5" fill="#645D57">
-          Edge[0][3] = ∞：A 没有直达 D 的弧
+          edge[0][3] = ∞：A 没有直达 D 的弧
         </text>
 
         <text x="660" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
@@ -1531,7 +1531,7 @@ const WeightedStorageDiagram: React.FC = () => {
                       {NET_LABELS[edge.v]}
                     </text>
                     <text x={x + 42} y={y + 17} textAnchor="middle" fontSize="9" fill="#A89E92">
-                      info
+                      weight
                     </text>
                     <text
                       x={x + 42}
@@ -1949,26 +1949,26 @@ const LAB_POS = [
 const LAB_RADIUS = 21;
 
 const LAB_LIST_UNDIRECTED = [
-  '# 1. 初始化 5 个顶点：头结点数组，firstarc 全为空',
+  '# 1. 建图：5 个头结点，firstarc 全为空',
   'n = 5',
-  'head = [None] * n',
+  'G = AdjGraph(n)',
   '',
   '# 2. 头插法加边：新边结点插到链首，O(1)',
-  'def add_edge(u, v, w=1):',
-  '    node = ArcNode(adjvex=v, info=w)',
-  '    node.nextarc = head[u]',
-  '    head[u] = node',
+  'def add_arc(G, u, v, weight=1):',
+  '    node = ArcNode(adjvex=v, weight=weight)',
+  '    node.nextarc = G.adjlist[u].firstarc',
+  '    G.adjlist[u].firstarc = node',
   '',
   '# 3. 依次加入 6 条边',
   'edges = [(0, 1), (0, 3), (1, 2), (2, 3), (2, 4), (3, 4)]',
   'for u, v in edges:',
-  '    add_edge(u, v)',
-  '    add_edge(v, u)        # 无向图：反向再存一次',
+  '    add_arc(G, u, v)',
+  '    add_arc(G, v, u)      # 无向图：反向再存一次',
   '',
   '# 4. 遍历 u 的邻居：沿 firstarc 链逐个走',
 ];
 const LAB_LIST_DIRECTED = LAB_LIST_UNDIRECTED.map((line) =>
-  line.includes('add_edge(v, u)') ? '    # 有向图：只存 u → v 这一条出边' : line
+  line.includes('add_arc(G, v, u)') ? '    # 有向图：只存 u → v 这一条出边' : line
 );
 
 const LAB_MATRIX_UNDIRECTED = [
@@ -1976,10 +1976,10 @@ const LAB_MATRIX_UNDIRECTED = [
   'n = 5',
   'edge = [[0] * n for _ in range(n)]',
   '',
-  '# 2. 加边：直接按行列坐标写入 1，O(1)',
-  'def add_edge(u, v, w=1):',
-  '    edge[u][v] = w',
-  '    edge[v][u] = w        # 无向图：沿对角线对称',
+  '# 2. 加边：直接按行列坐标写入权值，O(1)',
+  'def add_edge(u, v, weight=1):',
+  '    edge[u][v] = weight',
+  '    edge[v][u] = weight    # 无向图：沿对角线对称',
   '',
   '# 3. 依次加入 6 条边',
   'edges = [(0, 1), (0, 3), (1, 2), (2, 3), (2, 4), (3, 4)]',
@@ -1998,9 +1998,9 @@ const CodeBlock: React.FC<{ lines: string[]; lang?: string }> = ({ lines, lang }
       <div className="mb-2 text-sm font-semibold text-slate-400 uppercase tracking-wider">{lang}</div>
     )}
     {lines.map((line, index) => (
-      <div key={index} className="flex gap-3 whitespace-pre-wrap break-all">
+      <div key={index} className="flex gap-3 whitespace-pre">
         <span className="w-6 shrink-0 select-none text-right text-sm text-slate-500">{index + 1}</span>
-        <span>{line || ' '}</span>
+        <span className="min-w-0">{line || ' '}</span>
       </div>
     ))}
   </div>
@@ -2038,9 +2038,11 @@ const BuildGraphLab: React.FC = () => {
         : LAB_MATRIX_UNDIRECTED;
 
   const initLine = code.findIndex((line) =>
-    line.includes(mode === 'list' ? 'head = [None]' : 'edge = [[0] * n')
+    line.includes(mode === 'list' ? 'G = AdjGraph(n)' : 'edge = [[0] * n')
   );
-  const addLine = code.findIndex((line) => line.trim() === 'add_edge(u, v)');
+  const addLine = code.findIndex(
+    (line) => line.trim() === (mode === 'list' ? 'add_arc(G, u, v)' : 'add_edge(u, v)')
+  );
   const doneLine = code.findIndex((line) => line.startsWith('# 4.'));
   const activeLine = (added === 0 ? initLine : added < total ? addLine : doneLine) + 1;
 
@@ -2448,7 +2450,7 @@ const BuildGraphLab: React.FC = () => {
               )}
               <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
                 {mode === 'list'
-                  ? '头结点存 data + firstarc；边结点存 adjvex + nextarc。无向图每条边挂两次，所以边结点数是 2e。'
+                  ? '头结点存 data + firstarc；边结点存 adjvex + weight + nextarc。无向图每条边挂两次，所以边结点数是 2e。'
                   : '无向图沿对角线对称，1 的个数是 2e；有向图只写一个方向，1 的个数是 e。对角线始终为 0。'}
               </p>
             </div>
@@ -2524,7 +2526,7 @@ const PITFALLS = [
   },
   {
     title: '带权矩阵把 ∞ 和 0 写混',
-    body: 'Edge[i][i] = 0 表示“自己到自己距离为 0”，∞ 才表示“没有边”。若用 0 表示无边，就无法区分“权值为 0 的真边”；若对角线写 ∞，Floyd 初始化与最短路判定会直接算错。',
+    body: 'edge[i][i] = 0 表示“自己到自己距离为 0”，∞（float("inf")）才表示“没有边”。若用 0 表示无边，就无法区分“权值为 0 的真边”；若对角线写 ∞，Floyd 初始化与最短路判定会直接算错。',
   },
   {
     title: '有向图数链长当入度',
@@ -2534,63 +2536,62 @@ const PITFALLS = [
 
 /* ── 第一阶：两种存储结构的硬核拆解 ── */
 const MATRIX_STRUCT_CODE = [
-  '#define MAXV 100          // 顶点数上限',
-  '#define INF  0x3f3f3f3f   // 无穷大：表示两点之间没有边',
+  '# 1. 邻接矩阵类：一维顶点表 + 二维边矩阵',
+  'INF = float("inf")                    # 无穷大：表示两点之间没有边',
   '',
-  'typedef struct {',
-  '    char Vex[MAXV];          // 一维顶点表：Vex[i] 存第 i 个顶点',
-  '    int  Edge[MAXV][MAXV];   // 二维边矩阵：Edge[i][j] 存 i → j 的权值',
-  '    int  vexnum, arcnum;     // 顶点数、边（弧）数',
-  '} MGraph;',
+  'class MGraph:',
+  '    def __init__(self, n=0):',
+  '        self.n = n                                # 顶点数',
+  '        self.e = 0                                # 边数',
+  '        self.vex = [""] * n                       # 一维顶点表',
+  '        self.edge = [                             # 二维边矩阵',
+  '            [0 if i == j else INF for j in range(n)]',
+  '            for i in range(n)',
+  '        ]',
   '',
-  'void CreateMGraph(MGraph *G) {',
-  '    for (int i = 0; i < G->vexnum; i++)',
-  '        for (int j = 0; j < G->vexnum; j++)',
-  '            G->Edge[i][j] = (i == j) ? 0 : INF;   // 对角线 0，其余 ∞',
-  '    for (int k = 0; k < G->arcnum; k++) {',
-  '        int i, j, w;',
-  '        scanf("%d %d %d", &i, &j, &w);',
-  '        G->Edge[i][j] = w;                        // 有向图只写一个方向',
-  '        G->Edge[j][i] = w;                        // 无向图补上对称格',
-  '    }',
-  '}',
+  '# 2. 加边：edge[u][v] 存 u → v 的权值',
+  'def add_edge(G, u, v, weight=1):',
+  '    G.edge[u][v] = weight',
+  '    G.edge[v][u] = weight    # 无向图补对称格；有向图删掉这一行',
+  '    G.e += 1',
 ];
 
 const LIST_STRUCT_CODE = [
-  '#define MAXV 100',
+  '# 1. 定义边结点类（三字段：邻接点下标、权值、下一条边指针）',
+  'class ArcNode:',
+  '    def __init__(self, adjvex, weight=1, nextarc=None):',
+  '        self.adjvex = adjvex      # 邻接点在头结点数组中的下标',
+  '        self.weight = weight      # 权值域（不带权图统一置为 1）',
+  '        self.nextarc = nextarc    # 指向下一条边结点',
   '',
-  'typedef struct ArcNode {        // 边结点：一条弧',
-  '    int adjvex;                 // 弧头顶点在 Vex[] 中的下标',
-  '    int info;                   // 权值；无权图可删掉这个字段',
-  '    struct ArcNode *nextarc;    // 指向下一条弧',
-  '} ArcNode;',
+  '# 2. 定义头结点类（顶点信息 + 第一条边指针）',
+  'class VNode:',
+  '    def __init__(self, data=""):',
+  '        self.data = data          # 顶点信息，如 "v0" / "A"',
+  '        self.firstarc = None      # 指向第一条依附该顶点的边结点',
   '',
-  'typedef struct VNode {          // 顶点结点：一个顶点',
-  '    char data;                  // 顶点信息，如 A / B / C',
-  '    ArcNode *firstarc;          // 指向第一条依附该顶点的弧',
-  '} VNode, AdjList[MAXV];',
+  '# 3. 定义图的邻接表类',
+  'class AdjGraph:',
+  '    def __init__(self, n=0):',
+  '        self.n = n                                    # 实际顶点数',
+  '        self.e = 0                                    # 实际边数',
+  '        self.adjlist = [VNode() for _ in range(n)]    # 头结点数组',
   '',
-  'typedef struct {',
-  '    AdjList vertices;           // 一维头结点数组',
-  '    int vexnum, arcnum;',
-  '} ALGraph;',
-  '',
-  'void addArc(ALGraph *G, int u, int v, int w) {   // 头插法，O(1)',
-  '    ArcNode *p = (ArcNode *)malloc(sizeof(ArcNode));',
-  '    p->adjvex = v; p->info = w;',
-  '    p->nextarc = G->vertices[u].firstarc;',
-  '    G->vertices[u].firstarc = p;',
-  '}',
+  '# 4. 添加有向边 <u, v>（头插法，O(1)）',
+  'def add_arc(G, u, v, weight=1):',
+  '    node = ArcNode(adjvex=v, weight=weight)',
+  '    node.nextarc = G.adjlist[u].firstarc',
+  '    G.adjlist[u].firstarc = node',
 ];
 
 const MATRIX_RULES = [
   {
     k: '结构',
-    v: 'Vex[0..n-1] 只存顶点信息；Edge[i][j] 存 i→j 的权值，真正的“边集”落在二维数组里。',
+    v: 'G.vex[0..n-1] 只存顶点信息；G.edge[i][j] 存 i→j 的权值，真正的“边集”落在二维数组里。',
   },
   {
     k: '无向图',
-    v: 'Edge[i][j] = Edge[j][i]，矩阵沿主对角线对称；第 i 行和 = 第 i 列和 = deg(i)，全部元素之和 = 2e。',
+    v: 'G.edge[i][j] = G.edge[j][i]，矩阵沿主对角线对称；第 i 行和 = 第 i 列和 = deg(i)，全部元素之和 = 2e。',
   },
   {
     k: '有向图',
@@ -2609,7 +2610,7 @@ const MATRIX_RULES = [
 const LIST_RULES = [
   {
     k: '结构',
-    v: '头结点 VNode{data, firstarc} 组成数组；边结点 ArcNode{adjvex, info, nextarc} 挂成单链表。',
+    v: '头结点 VNode(data, firstarc) 组成 adjlist 数组；边结点 ArcNode(adjvex, weight, nextarc) 挂成单链表。',
   },
   {
     k: '无向图',
@@ -2636,7 +2637,7 @@ const STORAGE_MIXUPS = [
   },
   {
     q: '有向图的行和是出度还是入度？',
-    a: 'Edge[i][j] 表示 i→j，固定行 i 遍历列 j，数的是“从 i 出去”的弧：行和 = 出度，列和 = 入度。',
+    a: 'G.edge[i][j] 表示 i→j，固定行 i 遍历列 j，数的是“从 i 出去”的弧：行和 = 出度，列和 = 入度。',
   },
   {
     q: '邻接表为什么说“不唯一”？',
@@ -2650,7 +2651,7 @@ const GraphStorageBasics: React.FC = () => (
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Cpu className="h-4 w-4 text-amber-700" />
         <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
-          ① 邻接矩阵：Vex[n] + Edge[n][n]
+          ① 邻接矩阵：vex[n] + edge[n][n]
         </span>
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
           <Zap className="h-3 w-3" />
@@ -2658,7 +2659,7 @@ const GraphStorageBasics: React.FC = () => (
         </span>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CodeBlock lines={MATRIX_STRUCT_CODE} lang="C · 邻接矩阵存储" />
+        <CodeBlock lines={MATRIX_STRUCT_CODE} lang="PYTHON · 邻接矩阵存储" />
         <ul className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
           {MATRIX_RULES.map((rule) => (
             <li key={rule.k} className="flex gap-2">
@@ -2671,8 +2672,8 @@ const GraphStorageBasics: React.FC = () => (
         </ul>
       </div>
       <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 font-mono text-sm leading-relaxed text-[#7A4E1D]">
-        无向图：Σ Edge[i][j] = 2|E| &nbsp;·&nbsp; 有向图：Σ 行 = Σ 列 = |E| &nbsp;·&nbsp;
-        Edge[i][i] = 0，无边 = ∞
+        无向图：Σ edge[i][j] = 2|E| &nbsp;·&nbsp; 有向图：Σ 行 = Σ 列 = |E| &nbsp;·&nbsp;
+        edge[i][i] = 0，无边 = float("inf")
       </div>
     </div>
 
@@ -2680,7 +2681,7 @@ const GraphStorageBasics: React.FC = () => (
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <List className="h-4 w-4 text-amber-700" />
         <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
-          ② 邻接表：VNode 数组 + ArcNode 链表
+          ② 邻接表：adjlist 头结点数组 + ArcNode 链表
         </span>
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#EFF5F1] px-2.5 py-1 text-xs font-semibold text-[#3D5C4A]">
           <Zap className="h-3 w-3" />
@@ -2688,7 +2689,7 @@ const GraphStorageBasics: React.FC = () => (
         </span>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CodeBlock lines={LIST_STRUCT_CODE} lang="C · 邻接表存储" />
+        <CodeBlock lines={LIST_STRUCT_CODE} lang="PYTHON · 邻接表存储" />
         <ul className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
           {LIST_RULES.map((rule) => (
             <li key={rule.k} className="flex gap-2">
@@ -2759,7 +2760,7 @@ const GraphWorkedExamples: React.FC = () => (
           <strong>③ 邻接表边结点：</strong>有向图只存出边 → 8 个 ArcNode；无向图 → 2|E| = 16 个。
         </li>
         <li>
-          <strong>④ 空间对比：</strong>矩阵 5×5 = 25 个 int；邻接表 5 个头结点 + 8 个边结点 = 13 个结点。
+          <strong>④ 空间对比：</strong>矩阵 5×5 = 25 个格子；邻接表 5 个头结点 + 8 个边结点 = 13 个结点。
         </li>
       </ol>
       <div className="mt-3 rounded-lg border border-[#E6DFD3] bg-white px-4 py-2.5 font-mono text-sm text-[#57534E]">
@@ -2838,8 +2839,8 @@ export const GraphTraversalNote: React.FC = () => {
           </h2>
         </div>
         <p className="text-[15px] leading-relaxed text-[#57534E]">
-          先问三个问题：什么是图？存一张图要花多少空间？该选哪种容器？先把 <strong>Vex + Edge</strong> 与
-          <strong>VNode + ArcNode</strong> 两套结构吃透，再谈建图与遍历。
+          先问三个问题：什么是图？存一张图要花多少空间？该选哪种容器？先把 <strong>vex + edge</strong> 与
+          <strong>adjlist + ArcNode</strong> 两套结构吃透，再谈建图与遍历。
         </p>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
