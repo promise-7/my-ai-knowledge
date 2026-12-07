@@ -2,10 +2,12 @@ import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } fr
 import {
   AlertTriangle,
   ArrowRight,
+  Calculator,
   Check,
   ChevronLeft,
   ChevronRight,
   Code2,
+  Cpu,
   GitBranch,
   Layers,
   Lightbulb,
@@ -14,8 +16,10 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Shield,
   Sparkles,
   Table2,
+  Zap,
 } from 'lucide-react';
 
 type GraphType = 'undirected' | 'directed';
@@ -1136,6 +1140,449 @@ const StorageStructureDiagram: React.FC = () => {
   );
 };
 
+/* ── 三栏对比：同一张 4 顶点有向带权图 ── */
+const NET_LABELS = ['A', 'B', 'C', 'D'];
+const NET_POS = [
+  { x: 178, y: 96 },
+  { x: 74, y: 300 },
+  { x: 282, y: 300 },
+  { x: 178, y: 234 },
+];
+const NET_EDGES: Array<{ u: number; v: number; w: number }> = [
+  { u: 0, v: 1, w: 2 },
+  { u: 0, v: 2, w: 5 },
+  { u: 1, v: 2, w: 3 },
+  { u: 1, v: 3, w: 1 },
+  { u: 2, v: 3, w: 4 },
+  { u: 3, v: 0, w: 6 },
+];
+const NET_RADIUS = 24;
+
+const WeightedStorageDiagram: React.FC = () => {
+  const matrix = NET_LABELS.map((_, row) =>
+    NET_LABELS.map((__, column) => {
+      if (row === column) return '0';
+      const edge = NET_EDGES.find((item) => item.u === row && item.v === column);
+      return edge ? String(edge.w) : '∞';
+    })
+  );
+  const outDegree = NET_LABELS.map((_, row) => NET_EDGES.filter((edge) => edge.u === row).length);
+  const inDegree = NET_LABELS.map(
+    (_, column) => NET_EDGES.filter((edge) => edge.v === column).length
+  );
+
+  const center = { x: 178, y: 234 };
+  const labelPos = (u: number, v: number) => {
+    const from = NET_POS[u];
+    const to = NET_POS[v];
+    const midX = (from.x + to.x) / 2;
+    const midY = (from.y + to.y) / 2;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy) || 1;
+    let px = -dy / length;
+    let py = dx / length;
+    if ((midX - center.x) * px + (midY - center.y) * py < 0) {
+      px = -px;
+      py = -py;
+    }
+    return { x: midX + px * 17, y: midY + py * 17 };
+  };
+
+  const cell = 36;
+  const matrixX = 404;
+  const matrixY = 156;
+  const listX = 668;
+  const chainX = 756;
+  const arcW = 88;
+  const rowY = (row: number) => 92 + row * 76;
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        viewBox="0 0 1120 440"
+        role="img"
+        aria-label="有向带权图的拓扑、邻接矩阵与邻接表三栏对比"
+        className="w-full min-w-[980px]"
+      >
+        <defs>
+          <marker id="net-arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#B77932" />
+          </marker>
+          <marker id="net-arrow-soft" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M 0 0 L 7 3.5 L 0 7 z" fill="#A89E92" />
+          </marker>
+        </defs>
+
+        <text x="24" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
+          ① 有向带权图 G = (V, E)
+        </text>
+        <text x="24" y="50" fontSize="12.5" fill="#78716C">
+          4 个顶点 · 6 条弧 · 权值标在箭头上
+        </text>
+
+        {NET_EDGES.map((edge) => {
+          const from = NET_POS[edge.u];
+          const to = NET_POS[edge.v];
+          const dx = to.x - from.x;
+          const dy = to.y - from.y;
+          const length = Math.hypot(dx, dy) || 1;
+          const ux = dx / length;
+          const uy = dy / length;
+          const label = labelPos(edge.u, edge.v);
+          return (
+            <g key={`net-edge-${edge.u}-${edge.v}`}>
+              <line
+                x1={from.x + ux * (NET_RADIUS + 2)}
+                y1={from.y + uy * (NET_RADIUS + 2)}
+                x2={to.x - ux * (NET_RADIUS + 9)}
+                y2={to.y - uy * (NET_RADIUS + 9)}
+                stroke="#C08A4A"
+                strokeWidth="1.8"
+                markerEnd="url(#net-arrow)"
+              />
+              <text
+                x={label.x}
+                y={label.y + 4}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="700"
+                fill="#8A5A22"
+              >
+                {edge.w}
+              </text>
+            </g>
+          );
+        })}
+
+        {NET_LABELS.map((label, index) => {
+          const position = NET_POS[index];
+          return (
+            <g key={`net-node-${label}`}>
+              <circle
+                cx={position.x}
+                cy={position.y}
+                r={NET_RADIUS}
+                fill="#FDFBF7"
+                stroke="#B77932"
+                strokeWidth="2"
+              />
+              <text
+                x={position.x}
+                y={position.y + 6}
+                textAnchor="middle"
+                fontSize="17"
+                fontWeight="700"
+                fill="#2C2825"
+              >
+                {label}
+              </text>
+            </g>
+          );
+        })}
+
+        <text x="24" y="376" fontSize="12.5" fill="#645D57">
+          弧 &lt;A,B&gt; 与 &lt;B,A&gt; 是两条不同的边
+        </text>
+        <text x="24" y="396" fontSize="12.5" fill="#645D57">
+          出度 = 以该顶点为起点的弧数
+        </text>
+
+        <text x="340" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
+          ② 邻接矩阵：Vex[4] + Edge[4][4]
+        </text>
+        <text x="340" y="50" fontSize="12.5" fill="#78716C">
+          对角线 0 · 无边 ∞ · 空间 O(|V|²)
+        </text>
+
+        <text x="340" y="82" fontSize="12.5" fontWeight="700" fill="#57534E">
+          Vex[]
+        </text>
+        {NET_LABELS.map((label, index) => (
+          <g key={`vex-${label}`}>
+            <rect
+              x={matrixX + index * cell}
+              y="62"
+              width={cell - 4}
+              height="26"
+              rx="4"
+              fill="#EFF5F1"
+              stroke="#B8D0C1"
+            />
+            <text
+              x={matrixX + index * cell + (cell - 4) / 2}
+              y="80"
+              textAnchor="middle"
+              fontSize="12.5"
+              fontWeight="700"
+              fill="#3D5C4A"
+            >
+              {label}
+            </text>
+          </g>
+        ))}
+
+        {NET_LABELS.map((label, column) => (
+          <text
+            key={`col-${label}`}
+            x={matrixX + column * cell + (cell - 4) / 2}
+            y={matrixY - 10}
+            textAnchor="middle"
+            fontSize="12.5"
+            fontWeight="700"
+            fill="#57534E"
+          >
+            {label}
+          </text>
+        ))}
+        <text x={matrixX - 16} y={matrixY - 10} textAnchor="middle" fontSize="11" fill="#A89E92">
+          i\j
+        </text>
+
+        {NET_LABELS.map((label, row) => (
+          <text
+            key={`row-${label}`}
+            x={matrixX - 16}
+            y={matrixY + row * cell + (cell - 4) / 2 + 4}
+            textAnchor="middle"
+            fontSize="12.5"
+            fontWeight="700"
+            fill="#57534E"
+          >
+            {label}
+          </text>
+        ))}
+
+        {matrix.map((rowValues, row) =>
+          rowValues.map((value, column) => {
+            const isDiagonal = row === column;
+            const isInf = value === '∞';
+            return (
+              <g key={`cell-${row}-${column}`}>
+                <rect
+                  x={matrixX + column * cell}
+                  y={matrixY + row * cell}
+                  width={cell - 4}
+                  height={cell - 4}
+                  rx="4"
+                  fill={isDiagonal ? '#EFF5F1' : isInf ? '#FFFFFF' : '#FAF1E6'}
+                  stroke={isDiagonal ? '#B8D0C1' : isInf ? '#EFEAE1' : '#E3C6A4'}
+                />
+                <text
+                  x={matrixX + column * cell + (cell - 4) / 2}
+                  y={matrixY + row * cell + (cell - 4) / 2 + 4}
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontWeight={isInf || isDiagonal ? '500' : '700'}
+                  fill={isDiagonal ? '#3D5C4A' : isInf ? '#C8BFB2' : '#8A5A22'}
+                >
+                  {value}
+                </text>
+              </g>
+            );
+          })
+        )}
+
+        <text
+          x={matrixX + 4 * cell + 12}
+          y={matrixY - 10}
+          fontSize="11"
+          fontWeight="700"
+          fill="#3D5C4A"
+        >
+          出度
+        </text>
+        {NET_LABELS.map((label, row) => (
+          <g key={`out-${label}`}>
+            <rect
+              x={matrixX + 4 * cell + 8}
+              y={matrixY + row * cell}
+              width="34"
+              height={cell - 4}
+              rx="4"
+              fill="#F7FBF8"
+              stroke="#D8E4DB"
+            />
+            <text
+              x={matrixX + 4 * cell + 25}
+              y={matrixY + row * cell + (cell - 4) / 2 + 4}
+              textAnchor="middle"
+              fontSize="12.5"
+              fontWeight="700"
+              fill="#3D5C4A"
+            >
+              {outDegree[row]}
+            </text>
+          </g>
+        ))}
+
+        <text
+          x={matrixX - 16}
+          y={matrixY + 4 * cell + 20}
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="#3D5C4A"
+        >
+          入度
+        </text>
+        {NET_LABELS.map((label, column) => (
+          <g key={`in-${label}`}>
+            <rect
+              x={matrixX + column * cell}
+              y={matrixY + 4 * cell + 8}
+              width={cell - 4}
+              height="26"
+              rx="4"
+              fill="#F7FBF8"
+              stroke="#D8E4DB"
+            />
+            <text
+              x={matrixX + column * cell + (cell - 4) / 2}
+              y={matrixY + 4 * cell + 26}
+              textAnchor="middle"
+              fontSize="12.5"
+              fontWeight="700"
+              fill="#3D5C4A"
+            >
+              {inDegree[column]}
+            </text>
+          </g>
+        ))}
+
+        <text x="340" y="376" fontSize="12.5" fill="#645D57">
+          行和 = 出度，列和 = 入度，Σ行 = Σ列 = e = 6
+        </text>
+        <text x="340" y="396" fontSize="12.5" fill="#645D57">
+          Edge[0][3] = ∞：A 没有直达 D 的弧
+        </text>
+
+        <text x="660" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
+          ③ 邻接表：VNode + ArcNode
+        </text>
+        <text x="660" y="50" fontSize="12.5" fill="#78716C">
+          4 个头结点 + 6 个边结点 · 空间 O(|V| + |E|)
+        </text>
+
+        {NET_LABELS.map((label, row) => {
+          const y = rowY(row);
+          const chain = NET_EDGES.filter((edge) => edge.u === row);
+          return (
+            <g key={`list-${label}`}>
+              <rect
+                x={listX}
+                y={y}
+                width="62"
+                height="40"
+                rx="6"
+                fill="#EFF5F1"
+                stroke="#B8D0C1"
+              />
+              <line x1={listX + 30} y1={y} x2={listX + 30} y2={y + 40} stroke="#B8D0C1" />
+              <text
+                x={listX + 15}
+                y={y + 25}
+                textAnchor="middle"
+                fontSize="14"
+                fontWeight="700"
+                fill="#243B2E"
+              >
+                {label}
+              </text>
+              <text x={listX + 46} y={y + 25} textAnchor="middle" fontSize="13" fill="#3D5C4A">
+                ●
+              </text>
+              <line
+                x1={listX + 62}
+                y1={y + 20}
+                x2={chainX - 6}
+                y2={y + 20}
+                stroke="#A89E92"
+                strokeWidth="1.4"
+                markerEnd="url(#net-arrow-soft)"
+              />
+
+              {chain.map((edge, index) => {
+                const x = chainX + index * arcW;
+                return (
+                  <g key={`arc-${edge.u}-${edge.v}`}>
+                    <rect
+                      x={x}
+                      y={y}
+                      width={arcW - 6}
+                      height="40"
+                      rx="6"
+                      fill="#FFFCF7"
+                      stroke="#D8D0C5"
+                    />
+                    <line x1={x + 28} y1={y} x2={x + 28} y2={y + 40} stroke="#E8E2D9" />
+                    <line x1={x + 56} y1={y} x2={x + 56} y2={y + 40} stroke="#E8E2D9" />
+                    <text x={x + 14} y={y + 17} textAnchor="middle" fontSize="9" fill="#A89E92">
+                      adjvex
+                    </text>
+                    <text
+                      x={x + 14}
+                      y={y + 32}
+                      textAnchor="middle"
+                      fontSize="13"
+                      fontWeight="700"
+                      fill="#8A5A22"
+                    >
+                      {NET_LABELS[edge.v]}
+                    </text>
+                    <text x={x + 42} y={y + 17} textAnchor="middle" fontSize="9" fill="#A89E92">
+                      info
+                    </text>
+                    <text
+                      x={x + 42}
+                      y={y + 32}
+                      textAnchor="middle"
+                      fontSize="12.5"
+                      fontWeight="700"
+                      fill="#4A443F"
+                    >
+                      {edge.w}
+                    </text>
+                    <text x={x + 69} y={y + 17} textAnchor="middle" fontSize="9" fill="#A89E92">
+                      next
+                    </text>
+                    <text x={x + 69} y={y + 32} textAnchor="middle" fontSize="12" fill="#4A443F">
+                      ●
+                    </text>
+                    <line
+                      x1={x + arcW - 6}
+                      y1={y + 20}
+                      x2={x + arcW + 6}
+                      y2={y + 20}
+                      stroke="#B8AFA4"
+                      strokeWidth="1.4"
+                      markerEnd="url(#net-arrow-soft)"
+                    />
+                  </g>
+                );
+              })}
+
+              <text
+                x={chainX + chain.length * arcW + 6}
+                y={y + 26}
+                fontSize="15"
+                fontWeight="700"
+                fill="#A89E92"
+              >
+                ∧
+              </text>
+            </g>
+          );
+        })}
+
+        <text x="660" y="400" fontSize="12.5" fill="#645D57">
+          链长 = 出度；D 的入度要扫全表或另建逆邻接表
+        </text>
+      </svg>
+    </div>
+  );
+};
+
 export const GraphTraversalSimulator: React.FC = () => {
   const [graphType, setGraphType] = useState<GraphType>('undirected');
   const [algorithm, setAlgorithm] = useState<Algorithm>('dfs');
@@ -1482,49 +1929,68 @@ export const GraphTraversalSimulator: React.FC = () => {
   );
 };
 
-/* ── 第二阶：Python 代码建图实战 ── */
-const BUILD_ADJ_CODE = [
-  '# 1. 初始化 5 个顶点的空邻接表（每个顶点挂一个列表）',
+/* ── 第二阶：单步建图实验室 ── */
+const LAB_VERTICES = ['0', '1', '2', '3', '4'];
+const LAB_EDGES: Array<[number, number]> = [
+  [0, 1],
+  [0, 3],
+  [1, 2],
+  [2, 3],
+  [2, 4],
+  [3, 4],
+];
+const LAB_POS = [
+  { x: 64, y: 150 },
+  { x: 196, y: 60 },
+  { x: 336, y: 118 },
+  { x: 342, y: 272 },
+  { x: 148, y: 306 },
+];
+const LAB_RADIUS = 21;
+
+const LAB_LIST_UNDIRECTED = [
+  '# 1. 初始化 5 个顶点：头结点数组，firstarc 全为空',
   'n = 5',
-  'adj = [[] for _ in range(n)]',
+  'head = [None] * n',
   '',
-  '# 2. 定义无向图加边函数（双向记录邻接关系）',
-  'def add_edge(u, v):',
-  '    adj[u].append(v)',
-  '    adj[v].append(u)',
+  '# 2. 头插法加边：新边结点插到链首，O(1)',
+  'def add_edge(u, v, w=1):',
+  '    node = ArcNode(adjvex=v, info=w)',
+  '    node.nextarc = head[u]',
+  '    head[u] = node',
   '',
-  '# 3. 依次加入 6 条边，完成建图',
+  '# 3. 依次加入 6 条边',
   'edges = [(0, 1), (0, 3), (1, 2), (2, 3), (2, 4), (3, 4)]',
   'for u, v in edges:',
   '    add_edge(u, v)',
-  '# 结果：adj[0] = [1, 3]   adj[1] = [0, 2]',
-  '#       adj[2] = [1, 3, 4] adj[3] = [0, 2, 4]',
-  '#       adj[4] = [2, 3]',
+  '    add_edge(v, u)        # 无向图：反向再存一次',
   '',
-  '# 4. 遍历时 for v in adj[u] 直接枚举 u 的全部邻居',
-  'for u in range(n):',
-  '    print(f"顶点 {u} 的邻居：{adj[u]}")',
+  '# 4. 遍历 u 的邻居：沿 firstarc 链逐个走',
 ];
+const LAB_LIST_DIRECTED = LAB_LIST_UNDIRECTED.map((line) =>
+  line.includes('add_edge(v, u)') ? '    # 有向图：只存 u → v 这一条出边' : line
+);
 
-const BUILD_MATRIX_CODE = [
-  '# 1. 初始化 5×5 全 0 二维矩阵',
+const LAB_MATRIX_UNDIRECTED = [
+  '# 1. 初始化 5×5 边矩阵，全部置 0',
   'n = 5',
-  'matrix = [[0] * n for _ in range(n)]',
+  'edge = [[0] * n for _ in range(n)]',
   '',
-  '# 2. 定义无向图加边函数（矩阵沿主对角线对称）',
-  'def add_edge(u, v):',
-  '    matrix[u][v] = 1',
-  '    matrix[v][u] = 1',
+  '# 2. 加边：直接按行列坐标写入 1，O(1)',
+  'def add_edge(u, v, w=1):',
+  '    edge[u][v] = w',
+  '    edge[v][u] = w        # 无向图：沿对角线对称',
   '',
   '# 3. 依次加入 6 条边',
   'edges = [(0, 1), (0, 3), (1, 2), (2, 3), (2, 4), (3, 4)]',
   'for u, v in edges:',
   '    add_edge(u, v)',
   '',
-  '# 4. O(1) 判断任意两点是否有边',
-  '# matrix[0][1] == 1 → True',
-  '# matrix[0][4] == 0 → False',
+  '# 4. 判边只需读一个格子：edge[0][4] == 0 → 不相邻',
 ];
+const LAB_MATRIX_DIRECTED = LAB_MATRIX_UNDIRECTED.map((line) =>
+  line.includes('edge[v][u]') ? '    # 有向图：只写 edge[u][v]，矩阵不一定对称' : line
+);
 
 const CodeBlock: React.FC<{ lines: string[]; lang?: string }> = ({ lines, lang }) => (
   <div className="w-full overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
@@ -1540,104 +2006,458 @@ const CodeBlock: React.FC<{ lines: string[]; lang?: string }> = ({ lines, lang }
   </div>
 );
 
-const BuildGraphModule: React.FC = () => {
-  const [tab, setTab] = useState<'adj' | 'matrix'>('adj');
+const labGeometry = (u: number, v: number) => {
+  const from = LAB_POS[u];
+  const to = LAB_POS[v];
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    x1: from.x + (dx / length) * (LAB_RADIUS + 2),
+    y1: from.y + (dy / length) * (LAB_RADIUS + 2),
+    x2: to.x - (dx / length) * (LAB_RADIUS + 8),
+    y2: to.y - (dy / length) * (LAB_RADIUS + 8),
+  };
+};
+
+const BuildGraphLab: React.FC = () => {
+  const [mode, setMode] = useState<'list' | 'matrix'>('list');
+  const [directed, setDirected] = useState(false);
+  const [added, setAdded] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const runRef = useRef(0);
+
+  const total = LAB_EDGES.length;
+  const code =
+    mode === 'list'
+      ? directed
+        ? LAB_LIST_DIRECTED
+        : LAB_LIST_UNDIRECTED
+      : directed
+        ? LAB_MATRIX_DIRECTED
+        : LAB_MATRIX_UNDIRECTED;
+
+  const initLine = code.findIndex((line) =>
+    line.includes(mode === 'list' ? 'head = [None]' : 'edge = [[0] * n')
+  );
+  const addLine = code.findIndex((line) => line.trim() === 'add_edge(u, v)');
+  const doneLine = code.findIndex((line) => line.startsWith('# 4.'));
+  const activeLine = (added === 0 ? initLine : added < total ? addLine : doneLine) + 1;
+
+  const focusEdge = added > 0 ? LAB_EDGES[added - 1] : null;
+
+  const chains = useMemo(() => {
+    const result: number[][] = LAB_VERTICES.map(() => []);
+    for (const [u, v] of LAB_EDGES.slice(0, added)) {
+      result[u].unshift(v);
+      if (!directed) result[v].unshift(u);
+    }
+    return result;
+  }, [added, directed]);
+
+  const matrix = useMemo(() => {
+    const n = LAB_VERTICES.length;
+    const result = Array.from({ length: n }, () => Array<number>(n).fill(0));
+    for (const [u, v] of LAB_EDGES.slice(0, added)) {
+      result[u][v] = 1;
+      if (!directed) result[v][u] = 1;
+    }
+    return result;
+  }, [added, directed]);
+
+  const stop = useCallback(() => {
+    runRef.current += 1;
+    setIsPlaying(false);
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    runRef.current += 1;
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (added >= total) setAdded(0);
+    setIsPlaying(true);
+  }, [added, isPlaying, total]);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const runId = runRef.current;
+    const timer = window.setInterval(() => {
+      if (runId !== runRef.current) return;
+      setAdded((previous) => Math.min(previous + 1, total));
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, total]);
+
+  useEffect(() => {
+    if (isPlaying && added >= total) setIsPlaying(false);
+  }, [added, isPlaying, total]);
+
+  const switchDirected = (next: boolean) => {
+    stop();
+    setDirected(next);
+    setAdded(0);
+  };
+
+  const touched = new Set<number>();
+  for (const [u, v] of LAB_EDGES.slice(0, added)) {
+    touched.add(u);
+    touched.add(v);
+  }
+  const focusVertices = focusEdge ? [focusEdge[0], focusEdge[1]] : [];
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <div className="flex items-center gap-2">
         <Code2 className="h-5 w-5 text-amber-700" />
         <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-          第二幕：用 Python 定义图的数据结构
+          第二阶：单步建图实验室
         </h2>
       </div>
       <p className="text-[15px] leading-relaxed text-[#57534E]">
-        讲完了数据结构之后，关键的第一步是<strong>在内存中把图这种抽象概念搭建起来</strong>。以下面这个拥有 5 个顶点（编号 0–4）、6 条边的无向图为例，分别展示两种最常用的建图方式。
-        点击下方的 Tab，可以查看对应表示方式下的完整 Python 代码。
+        把“代码怎么写”和“内存长什么样”绑在同一帧里：每点一次<strong>单步加边</strong>，左侧代码高亮到对应的
+        <code className="mx-1 rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">add_edge(u, v)</code>
+        调用，右上拓扑图点亮这条边，右下存储结构同步生长。切换<strong>邻接表 / 邻接矩阵</strong>、<strong>无向 / 有向</strong>，
+        可以直观看到同一条边在两种结构里被写了几次。
       </p>
 
-      {/* Tab 切换按钮 */}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setTab('adj')}
-          className={`rounded-lg border px-4 py-2 text-[15px] font-bold transition ${
-            tab === 'adj'
-              ? 'border-[#B77932] bg-amber-50 text-amber-900 shadow-sm'
-              : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
-          }`}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <List className="h-4 w-4" />
-            邻接表实现（稀疏图首选）
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('matrix')}
-          className={`rounded-lg border px-4 py-2 text-[15px] font-bold transition ${
-            tab === 'matrix'
-              ? 'border-[#B77932] bg-amber-50 text-amber-900 shadow-sm'
-              : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#4A443F] hover:bg-[#F3EFE8]'
-          }`}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Table2 className="h-4 w-4" />
-            邻接矩阵实现（稠密图首选）
-          </span>
-        </button>
-      </div>
-
-      {/* Tab 内容 */}
-      <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-6 md:p-7 shadow-sm">
-        {tab === 'adj' ? (
-          <>
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              邻接表实现 · 省空间的链式结构
-            </div>
-            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
-              <strong>adj</strong> 是一个长度为 n 的 Python 列表，<strong>adj[u].append(v)</strong> 就是把 v 记录为 u 的邻居。
-              无向图对每条边 (u, v) 要追加两次 append，确保双向可达。实际中{' '}
-              <strong>for neighbor in adj[u]</strong> 就能枚举 u 的全部邻居，DFS / BFS 里的代码完全依赖这种结构。
-            </p>
-            <CodeBlock lines={BUILD_ADJ_CODE} lang="Python · 邻接表" />
-            <div className="mt-3 rounded-lg border-l-4 border-amber-600 bg-amber-50/80 px-4 py-3 text-[15px] leading-relaxed text-[#2C2825]">
-              <strong>解读提示：</strong>打印 <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">adj[u]</code>{' '}
-              就能看到顶点 u 的所有邻居，后面 DFS / BFS 的循环里{' '}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">for v in adj[u]:</code> 就是完全水到渠成了！
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
-              邻接矩阵实现 · 严谨的二维数组
-            </div>
-            <p className="mb-3 text-[15px] leading-relaxed text-[#4A443F]">
-              建一个 <strong>n × n</strong> 的二维列表（全 0 起始）。遇到新边则：<strong>matrix[u][v] = 1</strong> 表示 u→v 有边。
-              因为是无向图，<strong>matrix[v][u]</strong> 也应改为 1，保证对称性。判断两个点是否连通只需{' '}
-              <strong>O(1)</strong>：直接读 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">if matrix[u][v] == 1</code> 即可。
-            </p>
-            <CodeBlock lines={BUILD_MATRIX_CODE} lang="Python · 邻接矩阵" />
-            <div className="mt-3 rounded-lg border-l-4 border-amber-600 bg-amber-50/80 px-4 py-3 text-[15px] leading-relaxed text-[#2C2825]">
-              <strong>一句话总结：</strong><code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">matrix[u][v] == 1</code>{' '}
-              就 O(1) 判边是否连通，适合 Floyd 这类需要频繁查边的算法；而遍历 u 的所有邻居则需要扫描一整行，实际枚举时间 O(n)。
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* 建图结果摘要 — 同时适用于两种 Tab */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((v) => (
-          <div key={v} className="rounded-xl border border-[#E8E2D9] bg-white p-3 text-center">
-            <div className="text-sm font-bold text-amber-800">顶点 {v}</div>
-            <div className="mt-1 font-mono text-[15px] font-semibold text-[#2C2825]">
-              邻居：[{([1, 3].includes(v) ? 0 : v === 1 ? '0, 2' : v === 2 ? '1, 3, 4' : v === 3 ? '0, 2, 4' : '2, 3')}]
-            </div>
-            <div className="mt-0.5 text-sm text-[#8C837A]">度 = {[2, 2, 3, 3, 2][v]}</div>
+      <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#EFEAE1] pb-3">
+          <div className="inline-flex rounded-lg border border-[#D8D0C5] bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setMode('list')}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${
+                mode === 'list'
+                  ? 'bg-[#B77932] text-white shadow-sm'
+                  : 'text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              邻接表
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('matrix')}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${
+                mode === 'matrix'
+                  ? 'bg-[#B77932] text-white shadow-sm'
+                  : 'text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              邻接矩阵
+            </button>
           </div>
-        ))}
+          <div className="inline-flex rounded-lg border border-[#D8D0C5] bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => switchDirected(false)}
+              className={`rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${
+                !directed ? 'bg-[#6B8E78] text-white shadow-sm' : 'text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              无向图
+            </button>
+            <button
+              type="button"
+              onClick={() => switchDirected(true)}
+              className={`rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${
+                directed ? 'bg-[#6B8E78] text-white shadow-sm' : 'text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              有向图
+            </button>
+          </div>
+          <span className="ml-auto rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
+            已加入 {added} / {total} 条边
+          </span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+          <div className="flex flex-col gap-3 xl:col-span-6">
+            <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2C2825]">
+                  <Code2 className="h-4 w-4 text-amber-700" />
+                  {mode === 'list' ? '邻接表建图代码' : '邻接矩阵建图代码'}
+                </span>
+                <span className="font-mono text-xs text-[#8C837A]">
+                  {directed ? '有向图 · 只存出边' : '无向图 · 双向写入'}
+                </span>
+              </div>
+              <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-2 font-mono text-sm leading-relaxed text-slate-200">
+                {code.map((line, index) => {
+                  const lineNumber = index + 1;
+                  const isActive = lineNumber === activeLine;
+                  return (
+                    <div
+                      key={lineNumber}
+                      className={`flex w-full gap-3 border-l-[3px] px-3 py-0.5 whitespace-pre transition-colors ${
+                        isActive
+                          ? 'border-amber-400 bg-amber-500/20 text-white'
+                          : 'border-transparent'
+                      }`}
+                    >
+                      <span className="w-5 shrink-0 select-none text-right text-xs text-slate-500">
+                        {lineNumber}
+                      </span>
+                      <span>{line || ' '}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+                {mode === 'list'
+                  ? '头插法 O(1)：新结点始终插在链首，所以链中顺序与加边顺序相反——这正是“邻接表不唯一”的来源。'
+                  : '写格子 O(1)：矩阵只能按行列写死，顶点编号一旦确定，矩阵表示就唯一。'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  stop();
+                  setAdded((previous) => Math.min(previous + 1, total));
+                }}
+                disabled={added >= total}
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <ChevronRight className="h-4 w-4" />
+                单步加边
+              </button>
+              <button
+                type="button"
+                onClick={togglePlay}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              >
+                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                {isPlaying ? '暂停' : '自动播放'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stop();
+                  setAdded(0);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                重置
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 xl:col-span-6">
+            <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2C2825]">
+                  <Network className="h-4 w-4 text-amber-700" />
+                  拓扑图 · 已加入的边
+                </span>
+                <span className="font-mono text-xs text-[#8C837A]">
+                  {focusEdge ? `当前 (${focusEdge[0]}, ${focusEdge[1]})` : '等待第一条边'}
+                </span>
+              </div>
+              <div className="overflow-x-auto rounded-lg border border-[#EFEAE1] bg-[#FAF8F5] p-2">
+                <svg
+                  viewBox="0 0 410 356"
+                  role="img"
+                  aria-label="建图过程拓扑图"
+                  className="w-full min-w-[300px] select-none"
+                >
+                  <defs>
+                    <marker
+                      id="lab-arrow"
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="6.5"
+                      refY="4"
+                      orient="auto"
+                    >
+                      <path d="M 0 0 L 8 4 L 0 8 z" fill="#6B8E78" />
+                    </marker>
+                  </defs>
+                  {LAB_EDGES.map(([u, v], index) => {
+                    const geometry = labGeometry(u, v);
+                    const isAdded = index < added;
+                    const isFocus =
+                      focusEdge !== null && focusEdge[0] === u && focusEdge[1] === v;
+                    const color = isFocus ? '#B77932' : isAdded ? '#6B8E78' : '#D8D0C5';
+                    return (
+                      <line
+                        key={`lab-edge-${u}-${v}`}
+                        x1={geometry.x1}
+                        y1={geometry.y1}
+                        x2={geometry.x2}
+                        y2={geometry.y2}
+                        stroke={color}
+                        strokeWidth={isFocus ? 3.4 : isAdded ? 2.6 : 1.6}
+                        strokeDasharray={isAdded ? undefined : '5 4'}
+                        strokeLinecap="round"
+                        markerEnd={directed ? 'url(#lab-arrow)' : undefined}
+                        opacity={isAdded ? 1 : 0.75}
+                      />
+                    );
+                  })}
+                  {LAB_VERTICES.map((label, index) => {
+                    const position = LAB_POS[index];
+                    const isFocus = focusVertices.includes(index);
+                    const isTouched = touched.has(index);
+                    return (
+                      <g key={`lab-node-${label}`}>
+                        <circle
+                          cx={position.x}
+                          cy={position.y}
+                          r={LAB_RADIUS}
+                          fill={isFocus ? '#F7E6C8' : isTouched ? '#EFF5F1' : '#F3EFE8'}
+                          stroke={isFocus ? '#B77932' : isTouched ? '#7FA38D' : '#CFC5B8'}
+                          strokeWidth={isFocus ? 3 : 2}
+                        />
+                        <text
+                          x={position.x}
+                          y={position.y + 5}
+                          textAnchor="middle"
+                          fontSize="14"
+                          fontWeight="700"
+                          fill="#2C2825"
+                        >
+                          {label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+                {added === 0
+                  ? '还没有边：所有边都还是虚线。'
+                  : `第 ${added} 条边加入后，${
+                      directed ? '只点亮 u → v 一个方向。' : '正反两个方向都能走，所以邻接表里会写两次。'
+                    }`}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2C2825]">
+                  {mode === 'list' ? (
+                    <List className="h-4 w-4 text-amber-700" />
+                  ) : (
+                    <Table2 className="h-4 w-4 text-amber-700" />
+                  )}
+                  {mode === 'list' ? '邻接表 · 头结点与边结点' : '邻接矩阵 · 5 × 5'}
+                </span>
+                <span className="font-mono text-xs text-[#8C837A]">
+                  {mode === 'list'
+                    ? `边结点 ${directed ? added : added * 2} 个`
+                    : `1 的个数 ${matrix.flat().filter(Boolean).length}`}
+                </span>
+              </div>
+              {mode === 'list' ? (
+                <div className="space-y-1.5">
+                  {LAB_VERTICES.map((label, index) => {
+                    const chain = chains[index];
+                    return (
+                      <div
+                        key={`chain-${label}`}
+                        className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E8E2D9] bg-[#FDFBF7] px-2 py-1.5"
+                      >
+                        <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#B8D0C1] bg-[#EFF5F1] px-1.5 font-mono text-sm font-bold text-[#3D5C4A]">
+                          {label}
+                          <span className="text-[#8C837A]">●</span>
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#B8AFA4]" />
+                        {chain.length === 0 ? (
+                          <span className="font-mono text-sm text-[#B8AFA4]">∧</span>
+                        ) : (
+                          chain.map((neighbor, chainIndex) => (
+                            <Fragment key={`chain-${label}-${chainIndex}-${neighbor}`}>
+                              <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E6DFD3] bg-white px-1.5 font-mono text-sm font-semibold text-[#4A443F]">
+                                {neighbor}
+                                <span className="text-[#B8AFA4]">●</span>
+                              </span>
+                              <ArrowRight className="h-3.5 w-3.5 text-[#C8BFB2]" />
+                            </Fragment>
+                          ))
+                        )}
+                        {chain.length > 0 && (
+                          <span className="font-mono text-sm text-[#B8AFA4]">∧</span>
+                        )}
+                        <span className="ml-auto rounded bg-[#F3EFE8] px-1.5 py-0.5 text-xs text-[#78716C]">
+                          {directed ? '出度' : '度'} {chain.length}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="border-collapse text-center text-sm">
+                    <thead>
+                      <tr>
+                        <th className="h-7 w-7 border border-[#EFEAE1] bg-[#F8F7F4] font-mono text-xs text-[#8C837A]">
+                          i\j
+                        </th>
+                        {LAB_VERTICES.map((label) => (
+                          <th
+                            key={`lab-col-${label}`}
+                            className="h-7 w-7 border border-[#EFEAE1] bg-[#F8F7F4] font-bold text-[#57534E]"
+                          >
+                            {label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {LAB_VERTICES.map((rowLabel, row) => (
+                        <tr key={`lab-row-${rowLabel}`}>
+                          <th className="h-7 w-7 border border-[#EFEAE1] bg-[#F8F7F4] font-bold text-[#57534E]">
+                            {rowLabel}
+                          </th>
+                          {LAB_VERTICES.map((_, column) => {
+                            const value = matrix[row][column];
+                            const isFocus =
+                              focusEdge !== null &&
+                              ((focusEdge[0] === row && focusEdge[1] === column) ||
+                                (!directed &&
+                                  focusEdge[0] === column &&
+                                  focusEdge[1] === row));
+                            return (
+                              <td
+                                key={`lab-cell-${row}-${column}`}
+                                className={`h-7 w-7 border border-[#EFEAE1] font-mono ${
+                                  isFocus
+                                    ? 'bg-amber-300 font-bold text-amber-950'
+                                    : value
+                                      ? 'bg-amber-50 font-bold text-amber-800'
+                                      : 'text-[#C8BFB2]'
+                                }`}
+                              >
+                                {value}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+                {mode === 'list'
+                  ? '头结点存 data + firstarc；边结点存 adjvex + nextarc。无向图每条边挂两次，所以边结点数是 2e。'
+                  : '无向图沿对角线对称，1 的个数是 2e；有向图只写一个方向，1 的个数是 e。对角线始终为 0。'}
+              </p>
+            </div>
+
+          </div>
+
+        </div>
       </div>
+
     </section>
   );
 };
@@ -1702,7 +2522,288 @@ const PITFALLS = [
     title: '非连通图只从一个起点跑',
     body: '一次 DFS / BFS 只能访问起点所在的连通分量。完整遍历必须在外层再套一层循环：对每个仍未访问的顶点重新启动一次遍历。',
   },
+  {
+    title: '带权矩阵把 ∞ 和 0 写混',
+    body: 'Edge[i][i] = 0 表示“自己到自己距离为 0”，∞ 才表示“没有边”。若用 0 表示无边，就无法区分“权值为 0 的真边”；若对角线写 ∞，Floyd 初始化与最短路判定会直接算错。',
+  },
+  {
+    title: '有向图数链长当入度',
+    body: '邻接表只挂出边，顶点 u 的链长等于出度 OD(u) 而不是入度。要统计入度，必须扫全表累加（O(|V|+|E|)），或额外维护一张逆邻接表。',
+  },
 ];
+
+/* ── 第一阶：两种存储结构的硬核拆解 ── */
+const MATRIX_STRUCT_CODE = [
+  '#define MAXV 100          // 顶点数上限',
+  '#define INF  0x3f3f3f3f   // 无穷大：表示两点之间没有边',
+  '',
+  'typedef struct {',
+  '    char Vex[MAXV];          // 一维顶点表：Vex[i] 存第 i 个顶点',
+  '    int  Edge[MAXV][MAXV];   // 二维边矩阵：Edge[i][j] 存 i → j 的权值',
+  '    int  vexnum, arcnum;     // 顶点数、边（弧）数',
+  '} MGraph;',
+  '',
+  'void CreateMGraph(MGraph *G) {',
+  '    for (int i = 0; i < G->vexnum; i++)',
+  '        for (int j = 0; j < G->vexnum; j++)',
+  '            G->Edge[i][j] = (i == j) ? 0 : INF;   // 对角线 0，其余 ∞',
+  '    for (int k = 0; k < G->arcnum; k++) {',
+  '        int i, j, w;',
+  '        scanf("%d %d %d", &i, &j, &w);',
+  '        G->Edge[i][j] = w;                        // 有向图只写一个方向',
+  '        G->Edge[j][i] = w;                        // 无向图补上对称格',
+  '    }',
+  '}',
+];
+
+const LIST_STRUCT_CODE = [
+  '#define MAXV 100',
+  '',
+  'typedef struct ArcNode {        // 边结点：一条弧',
+  '    int adjvex;                 // 弧头顶点在 Vex[] 中的下标',
+  '    int info;                   // 权值；无权图可删掉这个字段',
+  '    struct ArcNode *nextarc;    // 指向下一条弧',
+  '} ArcNode;',
+  '',
+  'typedef struct VNode {          // 顶点结点：一个顶点',
+  '    char data;                  // 顶点信息，如 A / B / C',
+  '    ArcNode *firstarc;          // 指向第一条依附该顶点的弧',
+  '} VNode, AdjList[MAXV];',
+  '',
+  'typedef struct {',
+  '    AdjList vertices;           // 一维头结点数组',
+  '    int vexnum, arcnum;',
+  '} ALGraph;',
+  '',
+  'void addArc(ALGraph *G, int u, int v, int w) {   // 头插法，O(1)',
+  '    ArcNode *p = (ArcNode *)malloc(sizeof(ArcNode));',
+  '    p->adjvex = v; p->info = w;',
+  '    p->nextarc = G->vertices[u].firstarc;',
+  '    G->vertices[u].firstarc = p;',
+  '}',
+];
+
+const MATRIX_RULES = [
+  {
+    k: '结构',
+    v: 'Vex[0..n-1] 只存顶点信息；Edge[i][j] 存 i→j 的权值，真正的“边集”落在二维数组里。',
+  },
+  {
+    k: '无向图',
+    v: 'Edge[i][j] = Edge[j][i]，矩阵沿主对角线对称；第 i 行和 = 第 i 列和 = deg(i)，全部元素之和 = 2e。',
+  },
+  {
+    k: '有向图',
+    v: '第 i 行和 = 出度 OD(i)，第 i 列和 = 入度 ID(i)；矩阵不一定对称；Σ行 = Σ列 = e。',
+  },
+  {
+    k: '带权图',
+    v: '格子存权值；无边记 ∞，对角线记 0。若用 0 表示无边，就无法区分“权值为 0 的边”。',
+  },
+  {
+    k: '复杂度',
+    v: '空间 O(|V|²) 与边数无关；判边 O(1)；枚举邻居 O(|V|)；适合稠密图与需要频繁查边的算法。',
+  },
+];
+
+const LIST_RULES = [
+  {
+    k: '结构',
+    v: '头结点 VNode{data, firstarc} 组成数组；边结点 ArcNode{adjvex, info, nextarc} 挂成单链表。',
+  },
+  {
+    k: '无向图',
+    v: '每条边挂两次：u 的链挂 v，v 的链挂 u。边结点共 2|E| 个，空间 O(|V| + 2|E|)。',
+  },
+  {
+    k: '有向图',
+    v: '只存出边，边结点共 |E| 个，空间 O(|V| + |E|)；顶点 u 的链长就是出度。',
+  },
+  {
+    k: '求入度',
+    v: '正向邻接表看不到入边，必须扫全表 O(|V|+|E|)；或额外建逆邻接表（只存指向自己的弧）。',
+  },
+  {
+    k: '查边 / 枚举',
+    v: '判边需沿链找，O(deg(u))；枚举邻居 O(deg(u))；适合稀疏图与 DFS / BFS。',
+  },
+];
+
+const STORAGE_MIXUPS = [
+  {
+    q: '带权矩阵的对角线为什么是 0，不是 ∞？',
+    a: '0 表示“自己到自己”的距离为 0；∞ 留给“没有边”。二者语义不同，混用会让最短路初始化出错。',
+  },
+  {
+    q: '有向图的行和是出度还是入度？',
+    a: 'Edge[i][j] 表示 i→j，固定行 i 遍历列 j，数的是“从 i 出去”的弧：行和 = 出度，列和 = 入度。',
+  },
+  {
+    q: '邻接表为什么说“不唯一”？',
+    a: '同一个图，边结点的插入顺序（头插 / 尾插）不同，链中顺序就不同；矩阵只要顶点编号固定就唯一。',
+  },
+];
+
+const GraphStorageBasics: React.FC = () => (
+  <div className="space-y-6">
+    <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Cpu className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          ① 邻接矩阵：Vex[n] + Edge[n][n]
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+          <Zap className="h-3 w-3" />
+          判边 O(1) · 空间 O(|V|²)
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CodeBlock lines={MATRIX_STRUCT_CODE} lang="C · 邻接矩阵存储" />
+        <ul className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
+          {MATRIX_RULES.map((rule) => (
+            <li key={rule.k} className="flex gap-2">
+              <span className="mt-0.5 shrink-0 rounded bg-[#F3EFE8] px-1.5 py-0.5 text-xs font-bold text-[#57534E]">
+                {rule.k}
+              </span>
+              <span>{rule.v}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 font-mono text-sm leading-relaxed text-[#7A4E1D]">
+        无向图：Σ Edge[i][j] = 2|E| &nbsp;·&nbsp; 有向图：Σ 行 = Σ 列 = |E| &nbsp;·&nbsp;
+        Edge[i][i] = 0，无边 = ∞
+      </div>
+    </div>
+
+    <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <List className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          ② 邻接表：VNode 数组 + ArcNode 链表
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#EFF5F1] px-2.5 py-1 text-xs font-semibold text-[#3D5C4A]">
+          <Zap className="h-3 w-3" />
+          枚举邻居 O(deg u) · 空间 O(|V|+|E|)
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CodeBlock lines={LIST_STRUCT_CODE} lang="C · 邻接表存储" />
+        <ul className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
+          {LIST_RULES.map((rule) => (
+            <li key={rule.k} className="flex gap-2">
+              <span className="mt-0.5 shrink-0 rounded bg-[#F3EFE8] px-1.5 py-0.5 text-xs font-bold text-[#57534E]">
+                {rule.k}
+              </span>
+              <span>{rule.v}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-4 rounded-xl border border-[#B8D0C1] bg-[#EFF5F1] px-4 py-3 font-mono text-sm leading-relaxed text-[#3D5C4A]">
+        无向图：|V| 个头结点 + 2|E| 个边结点 &nbsp;·&nbsp; 有向图：|V| + |E| &nbsp;·&nbsp;
+        链长 = 出度，入度需逆向统计
+      </div>
+    </div>
+
+    <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm sm:p-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Table2 className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          ③ 三栏对照：同一张 4 顶点有向带权图
+        </span>
+      </div>
+      <WeightedStorageDiagram />
+      <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
+        左边是“关系”，中间把关系摊成二维表，右边把每一行压成一条链表。矩阵用{' '}
+        <strong>O(|V|²)</strong> 的固定空间换 <strong>O(1) 判边</strong>；邻接表只存真实存在的{' '}
+        <strong>|E| 条弧</strong>，换 <strong>O(deg u) 枚举邻居</strong>。
+      </p>
+    </div>
+
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {STORAGE_MIXUPS.map((item) => (
+        <div key={item.q} className="rounded-2xl border border-[#E8E2D9] bg-white p-5">
+          <div className="mb-2 flex items-start gap-2">
+            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div className="text-sm font-bold leading-snug text-[#2C2825]">{item.q}</div>
+          </div>
+          <p className="text-[15px] leading-relaxed text-[#4A443F]">{item.a}</p>
+        </div>
+      ))}
+    </div>
+
+  </div>
+);
+
+const GraphWorkedExamples: React.FC = () => (
+  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm">
+      <div className="mb-2 flex items-center gap-2">
+        <Calculator className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          例 1 · 度数、空间与结点数
+        </span>
+      </div>
+      <p className="text-[15px] leading-relaxed text-[#4A443F]">
+        有向图 G 有 <strong>|V| = 5</strong> 个顶点、<strong>|E| = 8</strong> 条弧。手算下面四个量。
+      </p>
+      <ol className="mt-3 space-y-2 text-[15px] leading-relaxed text-[#4A443F]">
+        <li>
+          <strong>① Σ出度与Σ入度：</strong>由握手定理 ΣOD = ΣID = |E| = 8。
+        </li>
+        <li>
+          <strong>② 矩阵非零元：</strong>有向图每条弧只占一个格子 → 8 个；若按无向图补对称格 → 16 个。
+        </li>
+        <li>
+          <strong>③ 邻接表边结点：</strong>有向图只存出边 → 8 个 ArcNode；无向图 → 2|E| = 16 个。
+        </li>
+        <li>
+          <strong>④ 空间对比：</strong>矩阵 5×5 = 25 个 int；邻接表 5 个头结点 + 8 个边结点 = 13 个结点。
+        </li>
+      </ol>
+      <div className="mt-3 rounded-lg border border-[#E6DFD3] bg-white px-4 py-2.5 font-mono text-sm text-[#57534E]">
+        ΣOD = ΣID = 8 · 非零元 8 · 边结点 8 · 25 vs 13
+      </div>
+    </div>
+
+    <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm">
+      <div className="mb-2 flex items-center gap-2">
+        <GitBranch className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          例 2 · DFS / BFS 访问序列
+        </span>
+      </div>
+      <p className="text-[15px] leading-relaxed text-[#4A443F]">
+        邻接表（邻居按编号升序）如下，从 A 出发分别写出 DFS 与 BFS 序列。
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg bg-white px-4 py-2.5 font-mono text-sm text-[#57534E]">
+        <span>A: B, C</span>
+        <span>B: A, D, E</span>
+        <span>C: A, F</span>
+        <span>D: B</span>
+        <span>E: B, F</span>
+        <span>F: C, E</span>
+      </div>
+      <p className="mt-3 text-[15px] leading-relaxed text-[#4A443F]">
+        <strong>DFS：</strong>A → B → D，退回 B 后走 E → F → C；回到 A 时 C 已访问，结束。
+      </p>
+      <div className="mt-1 rounded-lg bg-amber-50 px-3 py-1.5 font-mono text-sm font-semibold text-amber-900">
+        A → B → D → E → F → C
+      </div>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#4A443F]">
+        <strong>BFS：</strong>第 1 层「A」；第 2 层「B, C」；第 3 层「D, E, F」。
+      </p>
+      <div className="mt-1 rounded-lg bg-[#EFF5F1] px-3 py-1.5 font-mono text-sm font-semibold text-[#3D5C4A]">
+        A → B → C → D → E → F
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+        若把 B 的邻居写成 E, D，DFS 会先走 E，序列随之改变；但 BFS 的分层划分不变。序列依赖邻接表中的链序——
+        这也再次说明“邻接表不唯一”。
+      </p>
+    </div>
+  </div>
+);
 
 export const GraphTraversalNote: React.FC = () => {
   return (
@@ -1715,28 +2816,30 @@ export const GraphTraversalNote: React.FC = () => {
           <span className="rounded-full border border-[#E6DFD3] bg-white px-3 py-1 font-medium text-amber-800">
             数据结构与算法
           </span>
-          <span className="text-[#8C837A]">交互式笔记 · 约 14 分钟阅读</span>
+          <span className="text-[#8C837A]">交互式笔记 · 约 18 分钟阅读</span>
         </div>
         <h1 className="font-serif-book text-3xl font-bold tracking-tight text-[#2C2825] sm:text-4xl">
           图论基础：邻接矩阵、邻接表与 DFS / BFS 遍历
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[#645D57]">
-          图把"多对多"的关系装进 <strong>G = (V, E)</strong>：顶点是对象，边是联系。本笔记按三阶递进展开：
-          <strong>① 认识图与存储选型</strong> → <strong>② 先用 Python 代码把图存下来</strong> →
-          <strong>③ 再学 DFS / BFS 遍历与三栏联动实验室</strong>，让代码与概念严丝合缝。
+          图把“多对多”的关系装进 <strong>G = (V, E)</strong>：顶点是对象，边是联系。本笔记按三阶递进展开：
+          <strong>① 图的两种存储结构（矩阵 / 邻接表）硬核拆解</strong> →
+          <strong>② 单步建图实验室，代码与内存同步生长</strong> →
+          <strong>③ DFS / BFS 遍历、手算例题与三栏联动实验室</strong>。
         </p>
       </header>
 
-      {/* ── 第一阶：认识图与存储选型 ── */}
+      {/* ── 第一阶：图的存储结构 ── */}
       <section className="space-y-8">
         <div className="flex items-center gap-2">
           <Lightbulb className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            第一阶：认识图与存储选型
+            第一阶：图的存储结构——矩阵与邻接表硬核拆解
           </h2>
         </div>
         <p className="text-[15px] leading-relaxed text-[#57534E]">
-          先问三个问题：什么是图？图需要多大的空间？该选哪种容器？理解这些基本要素后，建图和遍历的代码才有根基。
+          先问三个问题：什么是图？存一张图要花多少空间？该选哪种容器？先把 <strong>Vex + Edge</strong> 与
+          <strong>VNode + ArcNode</strong> 两套结构吃透，再谈建图与遍历。
         </p>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -1792,7 +2895,7 @@ export const GraphTraversalNote: React.FC = () => {
               <li>邻接表上二者时间均为 <strong>O(n + e)</strong>，辅助空间 <strong>O(n)</strong>。</li>
             </ul>
             <div className="mt-4 rounded-lg border border-[#E6DFD3] bg-white px-5 py-3 text-[15px] leading-relaxed text-[#57534E]">
-              <strong>预告</strong>：具体代码在第三阶展开，先确保第二阶把"图怎么存"写好再说。
+              <strong>预告</strong>：具体代码在第三阶展开，先确保第二阶把“图怎么存”写好再说。
             </div>
           </div>
 
@@ -1808,21 +2911,24 @@ export const GraphTraversalNote: React.FC = () => {
             </ul>
           </div>
         </div>
+
+        <GraphStorageBasics />
       </section>
 
-      {/* ── 第二阶（新增）：Python 代码建图实战 ── */}
-      <BuildGraphModule />
+      {/* ── 第二阶：单步建图实验室 ── */}
+      <BuildGraphLab />
 
-      {/* ── 第三阶：再学"走图"——结构图解 + 对比表 + 遍历实验室 ── */}
+      {/* ── 第三阶：走图——遍历、对比与手算 ── */}
       <section className="space-y-8">
         <div className="flex items-center gap-2">
           <GitBranch className="h-5 w-5 text-amber-700" />
           <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
-            第三阶：再学"走图"——结构图解与遍历代码
+            第三阶：走图——DFS / BFS、对比表与手算例题
           </h2>
         </div>
         <p className="text-[15px] leading-relaxed text-[#57534E]">
-          图已经用 <strong>adj</strong>（邻接表）或 <strong>matrix</strong>（邻接矩阵）存好了，现在用 SVG 插画看清两种结构的全貌，再用一张对照表记牢选型准则。最后进入联动实验室，让 DFS 和 BFS 的每一步都在两套存储结构上同步高亮。
+          图已经存好，接下来回答“怎么走”。先把无向图的两种存法回顾成一张结构图，再用对照表锁死选型准则，
+          接着用两道手算例题把度数与访问序列跑一遍，最后进入三栏联动实验室，让 DFS 与 BFS 的每一步都在存储结构上同步高亮。
         </p>
 
         {/* 结构图解 SVG */}
@@ -1830,12 +2936,12 @@ export const GraphTraversalNote: React.FC = () => {
           <div className="mb-3 flex items-center gap-2">
             <Table2 className="h-4 w-4 text-amber-700" />
             <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
-              结构图解：同一张无向图，两种存法
+              结构回顾：无向图（6 顶点）上的两种存法
             </span>
           </div>
           <StorageStructureDiagram />
           <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
-            左图把"谁和谁相邻"摊成二维表，右图把每一行压成一条链表。两者记录的是同一组关系，只是用
+            左图把“谁和谁相邻”摊成二维表，右图把每一行压成一条链表。两者记录的是同一组关系，只是用
             <strong>空间换判边速度</strong>，或用<strong>链表省空间</strong>。
           </p>
         </div>
@@ -1870,6 +2976,17 @@ export const GraphTraversalNote: React.FC = () => {
           </div>
         </div>
 
+        {/* 手算例题 */}
+        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-3 flex items-center gap-2">
+            <Calculator className="h-4 w-4 text-amber-700" />
+            <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+              手算例题：把定义落到具体数字上
+            </span>
+          </div>
+          <GraphWorkedExamples />
+        </div>
+
         {/* DFS / BFS 交互实验室 */}
         <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
@@ -1880,7 +2997,7 @@ export const GraphTraversalNote: React.FC = () => {
           </div>
           <p className="mb-4 text-[15px] leading-relaxed text-[#57534E]">
             默认从顶点 <strong>A</strong> 出发。切换图类型或算法会重新生成步骤；单步时重点观察左图当前顶点、中间存储高亮位置、右侧栈 / 队列三者如何同步变化。
-            注意右侧 Python 代码里的 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">for v in adj[u]</code> 正好对应上面建图模块中的邻接表结构。
+            注意右侧 Python 代码里的 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">for v in adj[u]</code> 正好对应第一阶邻接表的链式遍历。
           </p>
           <GraphTraversalSimulator />
         </div>
@@ -1889,7 +3006,7 @@ export const GraphTraversalNote: React.FC = () => {
       <section className="space-y-4">
         <div className="flex items-center gap-2 border-t border-[#E8E2D9] pt-8">
           <AlertTriangle className="h-5 w-5 text-amber-700" />
-          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">四个常见误区</h2>
+          <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">六个常见误区</h2>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {PITFALLS.map((item) => (
