@@ -1940,15 +1940,16 @@ const LAB_EDGES: Array<[number, number]> = [
   [3, 4],
 ];
 const LAB_POS = [
-  { x: 64, y: 150 },
-  { x: 196, y: 60 },
-  { x: 336, y: 118 },
-  { x: 342, y: 272 },
-  { x: 148, y: 306 },
+  { x: 58, y: 100 },
+  { x: 166, y: 34 },
+  { x: 296, y: 72 },
+  { x: 330, y: 152 },
+  { x: 168, y: 156 },
 ];
-const LAB_RADIUS = 21;
+const LAB_RADIUS = 17;
 
 const LAB_LIST_UNDIRECTED = [
+  '# 课堂结构：ArcNode(adjvex, weight=1, nextarc) + VNode(data, firstarc) + AdjGraph(n)',
   '# 1. 建图：5 个头结点，firstarc 全为空',
   'n = 5',
   'G = AdjGraph(n)',
@@ -1972,6 +1973,7 @@ const LAB_LIST_DIRECTED = LAB_LIST_UNDIRECTED.map((line) =>
 );
 
 const LAB_MATRIX_UNDIRECTED = [
+  '# 课堂结构：MatGraph(n, e, vexs, edges) + VType(adjvex, data)',
   '# 1. 初始化 MatGraph：顶点表 + 5×5 边矩阵清零',
   'MAXVEX = 100',
   'G = MatGraph()',
@@ -2115,7 +2117,7 @@ const BuildGraphLab: React.FC = () => {
   const focusVertices = focusEdge ? [focusEdge[0], focusEdge[1]] : [];
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4">
       <div className="flex items-center gap-2">
         <Code2 className="h-5 w-5 text-amber-700" />
         <h2 className="font-serif-book text-2xl font-bold text-[#2C2825]">
@@ -2124,7 +2126,7 @@ const BuildGraphLab: React.FC = () => {
       </div>
       <p className="text-[15px] leading-relaxed text-[#57534E]">
         把“代码怎么写”和“内存长什么样”绑在同一帧里：每点一次<strong>单步加边</strong>，左侧代码高亮到对应的
-        <code className="mx-1 rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">add_edge(u, v)</code>
+        <code className="mx-1 rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">add_arc / add_edge</code>
         调用，右上拓扑图点亮这条边，右下存储结构同步生长。切换<strong>邻接表 / 邻接矩阵</strong>、<strong>无向 / 有向</strong>，
         可以直观看到同一条边在两种结构里被写了几次。
       </p>
@@ -2182,8 +2184,8 @@ const BuildGraphLab: React.FC = () => {
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
-          <div className="flex flex-col gap-3 xl:col-span-6">
+        <div className="mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <div className="flex flex-col gap-3 lg:col-span-5">
             <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2C2825]">
@@ -2194,14 +2196,14 @@ const BuildGraphLab: React.FC = () => {
                   {directed ? '有向图 · 只存出边' : '无向图 · 双向写入'}
                 </span>
               </div>
-              <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-2 font-mono text-sm leading-relaxed text-slate-200">
+              <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-1.5 font-mono text-xs leading-5 text-slate-200">
                 {code.map((line, index) => {
                   const lineNumber = index + 1;
                   const isActive = lineNumber === activeLine;
                   return (
                     <div
                       key={lineNumber}
-                      className={`flex w-full gap-3 border-l-[3px] px-3 py-0.5 whitespace-pre transition-colors ${
+                      className={`flex w-full gap-2 border-l-[3px] px-2.5 py-px whitespace-pre transition-colors ${
                         isActive
                           ? 'border-amber-400 bg-amber-500/20 text-white'
                           : 'border-transparent'
@@ -2215,7 +2217,7 @@ const BuildGraphLab: React.FC = () => {
                   );
                 })}
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+              <p className="mt-1.5 text-xs leading-5 text-[#78716C]">
                 {mode === 'list'
                   ? '头插法 O(1)：新结点始终插在链首，所以链中顺序与加边顺序相反——这正是“邻接表不唯一”的来源。'
                   : '写格子 O(1)：矩阵只能按行列写死，顶点编号一旦确定，矩阵表示就唯一。'}
@@ -2257,7 +2259,7 @@ const BuildGraphLab: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 xl:col-span-6">
+          <div className="flex flex-col gap-3 lg:col-span-7">
             <div className="rounded-xl border border-[#E6DFD3] bg-white p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2C2825]">
@@ -2268,12 +2270,12 @@ const BuildGraphLab: React.FC = () => {
                   {focusEdge ? `当前 (${focusEdge[0]}, ${focusEdge[1]})` : '等待第一条边'}
                 </span>
               </div>
-              <div className="overflow-x-auto rounded-lg border border-[#EFEAE1] bg-[#FAF8F5] p-2">
+              <div className="overflow-x-auto rounded-lg border border-[#EFEAE1] bg-[#FAF8F5] p-1.5">
                 <svg
-                  viewBox="0 0 410 356"
+                  viewBox="0 0 420 190"
                   role="img"
                   aria-label="建图过程拓扑图"
-                  className="w-full min-w-[300px] select-none"
+                  className="h-[200px] w-full min-w-[300px] select-none"
                 >
                   <defs>
                     <marker
@@ -2338,7 +2340,7 @@ const BuildGraphLab: React.FC = () => {
                   })}
                 </svg>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+              <p className="mt-1.5 text-xs leading-5 text-[#78716C]">
                 {added === 0
                   ? '还没有边：所有边都还是虚线。'
                   : `第 ${added} 条边加入后，${
@@ -2370,30 +2372,29 @@ const BuildGraphLab: React.FC = () => {
                     return (
                       <div
                         key={`chain-${label}`}
-                        className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E8E2D9] bg-[#FDFBF7] px-2 py-1.5"
+                        className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E8E2D9] bg-[#FDFBF7] px-3 py-1.5"
                       >
-                        <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#B8D0C1] bg-[#EFF5F1] px-1.5 font-mono text-sm font-bold text-[#3D5C4A]">
+                        <span className="inline-flex h-6 items-center gap-1 rounded-md border border-[#B8D0C1] bg-[#EFF5F1] px-1.5 font-mono text-xs font-bold text-[#3D5C4A]">
                           {label}
                           <span className="text-[#8C837A]">●</span>
                         </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-[#B8AFA4]" />
+                        <ArrowRight className="h-3 w-3 text-[#B8AFA4]" />
                         {chain.length === 0 ? (
-                          <span className="font-mono text-sm text-[#B8AFA4]">∧</span>
+                          <span className="font-mono text-xs text-[#B8AFA4]">^</span>
                         ) : (
                           chain.map((neighbor, chainIndex) => (
                             <Fragment key={`chain-${label}-${chainIndex}-${neighbor}`}>
-                              <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E6DFD3] bg-white px-1.5 font-mono text-sm font-semibold text-[#4A443F]">
-                                {neighbor}
-                                <span className="text-[#B8AFA4]">●</span>
+                              <span className="inline-flex h-6 items-center rounded-md border border-[#E6DFD3] bg-white px-1.5 font-mono text-xs font-semibold text-[#4A443F]">
+                                [{neighbor} | w:1]
                               </span>
-                              <ArrowRight className="h-3.5 w-3.5 text-[#C8BFB2]" />
+                              <ArrowRight className="h-3 w-3 text-[#C8BFB2]" />
                             </Fragment>
                           ))
                         )}
                         {chain.length > 0 && (
-                          <span className="font-mono text-sm text-[#B8AFA4]">∧</span>
+                          <span className="font-mono text-xs text-[#B8AFA4]">^</span>
                         )}
-                        <span className="ml-auto rounded bg-[#F3EFE8] px-1.5 py-0.5 text-xs text-[#78716C]">
+                        <span className="ml-auto rounded bg-[#F3EFE8] px-1.5 py-0.5 text-[11px] text-[#78716C]">
                           {directed ? '出度' : '度'} {chain.length}
                         </span>
                       </div>
@@ -2402,16 +2403,16 @@ const BuildGraphLab: React.FC = () => {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="border-collapse text-center text-sm">
+                  <table className="border-collapse text-center text-xs">
                     <thead>
                       <tr>
-                        <th className="h-7 w-7 border border-[#EFEAE1] bg-[#F8F7F4] font-mono text-xs text-[#8C837A]">
+                        <th className="h-8 w-8 border border-[#EFEAE1] bg-[#F8F7F4] font-mono text-xs text-[#8C837A]">
                           i\j
                         </th>
                         {LAB_VERTICES.map((label) => (
                           <th
                             key={`lab-col-${label}`}
-                            className="h-7 w-7 border border-[#EFEAE1] bg-[#F8F7F4] font-bold text-[#57534E]"
+                            className="h-8 w-8 border border-[#EFEAE1] bg-[#F8F7F4] font-bold text-[#57534E]"
                           >
                             {label}
                           </th>
@@ -2421,7 +2422,7 @@ const BuildGraphLab: React.FC = () => {
                     <tbody>
                       {LAB_VERTICES.map((rowLabel, row) => (
                         <tr key={`lab-row-${rowLabel}`}>
-                          <th className="h-7 w-7 border border-[#EFEAE1] bg-[#F8F7F4] font-bold text-[#57534E]">
+                          <th className="h-8 w-8 border border-[#EFEAE1] bg-[#F8F7F4] font-bold text-[#57534E]">
                             {rowLabel}
                           </th>
                           {LAB_VERTICES.map((_, column) => {
@@ -2435,7 +2436,7 @@ const BuildGraphLab: React.FC = () => {
                             return (
                               <td
                                 key={`lab-cell-${row}-${column}`}
-                                className={`h-7 w-7 border border-[#EFEAE1] font-mono ${
+                                className={`h-8 w-8 border border-[#EFEAE1] font-mono ${
                                   isFocus
                                     ? 'bg-amber-300 font-bold text-amber-950'
                                     : value
@@ -2453,7 +2454,7 @@ const BuildGraphLab: React.FC = () => {
                   </table>
                 </div>
               )}
-              <p className="mt-2 text-sm leading-relaxed text-[#78716C]">
+              <p className="mt-1.5 text-xs leading-5 text-[#78716C]">
                 {mode === 'list'
                   ? '头结点存 data + firstarc；边结点存 adjvex + weight + nextarc。无向图每条边挂两次，所以边结点数是 2e。'
                   : '无向图沿对角线对称，1 的个数是 2e；有向图只写一个方向，1 的个数是 e。对角线始终为 0。'}
