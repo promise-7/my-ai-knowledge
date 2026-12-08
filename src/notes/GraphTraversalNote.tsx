@@ -1289,14 +1289,14 @@ const WeightedStorageDiagram: React.FC = () => {
         </text>
 
         <text x="340" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
-          ② 邻接矩阵：vex[4] + edge[4][4]
+          ② 邻接矩阵：vexs[4] + edges[4][4]
         </text>
         <text x="340" y="50" fontSize="12.5" fill="#78716C">
           对角线 0 · 无边 ∞ · 空间 O(|V|²)
         </text>
 
         <text x="340" y="82" fontSize="12.5" fontWeight="700" fill="#57534E">
-          vex[]
+          vexs[]
         </text>
         {NET_LABELS.map((label, index) => (
           <g key={`vex-${label}`}>
@@ -1454,7 +1454,7 @@ const WeightedStorageDiagram: React.FC = () => {
           行和 = 出度，列和 = 入度，Σ行 = Σ列 = e = 6
         </text>
         <text x="340" y="396" fontSize="12.5" fill="#645D57">
-          edge[0][3] = ∞：A 没有直达 D 的弧
+          G.edges[0][3] = ∞：A 没有直达 D 的弧
         </text>
 
         <text x="660" y="30" fontSize="15" fontWeight="700" fill="#2C2825">
@@ -1972,24 +1972,29 @@ const LAB_LIST_DIRECTED = LAB_LIST_UNDIRECTED.map((line) =>
 );
 
 const LAB_MATRIX_UNDIRECTED = [
-  '# 1. 初始化 5×5 边矩阵，全部置 0',
-  'n = 5',
-  'edge = [[0] * n for _ in range(n)]',
+  '# 1. 初始化 MatGraph：顶点表 + 5×5 边矩阵清零',
+  'MAXVEX = 100',
+  'G = MatGraph()',
+  'G.n = 5',
+  'for i in range(G.n):',
+  '    G.vexs[i] = VType(i, str(i))',
+  '    for j in range(G.n):',
+  '        G.edges[i][j] = 0',
   '',
-  '# 2. 加边：直接按行列坐标写入权值，O(1)',
-  'def add_edge(u, v, weight=1):',
-  '    edge[u][v] = weight',
-  '    edge[v][u] = weight    # 无向图：沿对角线对称',
+  '# 2. 加边：直接按行列坐标写入，O(1)',
+  'def add_edge(G, u, v, weight=1):',
+  '    G.edges[u][v] = weight',
+  '    G.edges[v][u] = weight   # 无向图：沿对角线对称',
   '',
   '# 3. 依次加入 6 条边',
   'edges = [(0, 1), (0, 3), (1, 2), (2, 3), (2, 4), (3, 4)]',
   'for u, v in edges:',
-  '    add_edge(u, v)',
+  '    add_edge(G, u, v)',
   '',
-  '# 4. 判边只需读一个格子：edge[0][4] == 0 → 不相邻',
+  '# 4. 判边：G.edges[0][4] == 0 → 不相邻',
 ];
 const LAB_MATRIX_DIRECTED = LAB_MATRIX_UNDIRECTED.map((line) =>
-  line.includes('edge[v][u]') ? '    # 有向图：只写 edge[u][v]，矩阵不一定对称' : line
+  line.includes('G.edges[v][u]') ? '    # 有向图：只写 G.edges[u][v]，矩阵不一定对称' : line
 );
 
 const CodeBlock: React.FC<{ lines: string[]; lang?: string }> = ({ lines, lang }) => (
@@ -2038,10 +2043,10 @@ const BuildGraphLab: React.FC = () => {
         : LAB_MATRIX_UNDIRECTED;
 
   const initLine = code.findIndex((line) =>
-    line.includes(mode === 'list' ? 'G = AdjGraph(n)' : 'edge = [[0] * n')
+    line.includes(mode === 'list' ? 'G = AdjGraph(n)' : 'G = MatGraph()')
   );
   const addLine = code.findIndex(
-    (line) => line.trim() === (mode === 'list' ? 'add_arc(G, u, v)' : 'add_edge(u, v)')
+    (line) => line.trim() === (mode === 'list' ? 'add_arc(G, u, v)' : 'add_edge(G, u, v)')
   );
   const doneLine = code.findIndex((line) => line.startsWith('# 4.'));
   const activeLine = (added === 0 ? initLine : added < total ? addLine : doneLine) + 1;
@@ -2535,25 +2540,62 @@ const PITFALLS = [
 ];
 
 /* ── 第一阶：两种存储结构的硬核拆解 ── */
-const MATRIX_STRUCT_CODE = [
-  '# 1. 邻接矩阵类：一维顶点表 + 二维边矩阵',
-  'INF = float("inf")                    # 无穷大：表示两点之间没有边',
+const MATRIX_CREATE_CODE = [
+  '# ===== 1. 类型声明 =====',
+  'MAXVEX = 100                          # 最大顶点数',
+  'VertexType = str                      # 顶点类型别名',
   '',
-  'class MGraph:',
-  '    def __init__(self, n=0):',
-  '        self.n = n                                # 顶点数',
-  '        self.e = 0                                # 边数',
-  '        self.vex = [""] * n                       # 一维顶点表',
-  '        self.edge = [                             # 二维边矩阵',
-  '            [0 if i == j else INF for j in range(n)]',
-  '            for i in range(n)',
-  '        ]',
+  'class VType:                          # 顶点类',
+  '    def __init__(self, adjvex=None, data=None):',
+  '        self.adjvex = adjvex          # 顶点在顶点表中的下标',
+  '        self.data = data              # 顶点信息（如 "A" / "v0"）',
   '',
-  '# 2. 加边：edge[u][v] 存 u → v 的权值',
-  'def add_edge(G, u, v, weight=1):',
-  '    G.edge[u][v] = weight',
-  '    G.edge[v][u] = weight    # 无向图补对称格；有向图删掉这一行',
-  '    G.e += 1',
+  'class MatGraph:                       # 图的邻接矩阵类',
+  '    def __init__(self):',
+  '        self.n = 0                    # 实际顶点数',
+  '        self.e = 0                    # 实际边数',
+  '        self.vexs = [VType() for _ in range(MAXVEX)]                 # 一维顶点表',
+  '        self.edges = [[0 for _ in range(MAXVEX)] for _ in range(MAXVEX)]  # 二维边矩阵',
+  '',
+  '# ===== 2. 建立邻接矩阵 CreateMatGraph(G) =====',
+  'def CreateMatGraph(G):',
+  '    G.n = int(input("顶点数 n: "))',
+  '    G.e = int(input("边数 e: "))',
+  '    for i in range(G.n):              # 读入顶点信息，建立顶点表',
+  '        data = input(f"第{i}个顶点: ")',
+  '        G.vexs[i] = VType(i, data)',
+  '    for i in range(G.n):              # 邻接矩阵清零',
+  '        for j in range(G.n):',
+  '            G.edges[i][j] = 0         # 带权图（网）无边时初始化为 float("inf")',
+  '    for k in range(G.e):              # 读入 e 条边，建立邻接矩阵',
+  '        i, j = map(int, input("边(i,j): ").split())',
+  '        G.edges[i][j] = 1             # 无权图：有边记 1；带权图改为 G.edges[i][j] = w',
+  '        G.edges[j][i] = 1             # 无向图对称赋值；有向图去掉这一行',
+];
+
+const MATRIX_DEGREE_CODE = [
+  '# ===== 3. 输出邻接矩阵 DispMatGraph(G) =====',
+  'def DispMatGraph(G):',
+  '    for i in range(G.n):',
+  '        row = " ".join(str(G.edges[i][j]) for j in range(G.n))',
+  '        print(G.vexs[i].data, ":", row)',
+  '',
+  '# ===== 4. 求顶点度 Degree(G, i) =====',
+  '# 无向图版本：第 i 行元素之和就是顶点 i 的度',
+  'def Degree(G, i):',
+  '    d = 0',
+  '    for j in range(G.n):',
+  '        d += G.edges[i][j]            # 无权图 0/1 累加即度数',
+  '    return d',
+  '',
+  '# 有向图版本：第 i 行和 = 出度 od，第 i 列和 = 入度 id',
+  'def Degree_DG(G, i):',
+  '    id = 0                            # 入度：统计第 i 列',
+  '    od = 0                            # 出度：统计第 i 行',
+  '    for j in range(G.n):',
+  '        id += G.edges[j][i]           # 第 i 列：有弧指向 i',
+  '        od += G.edges[i][j]           # 第 i 行：i 发出弧',
+  '    return id, od, id + od            # 入度, 出度, 总度',
 ];
 
 const LIST_STRUCT_CODE = [
@@ -2584,27 +2626,11 @@ const LIST_STRUCT_CODE = [
   '    G.adjlist[u].firstarc = node',
 ];
 
-const MATRIX_RULES = [
-  {
-    k: '结构',
-    v: 'G.vex[0..n-1] 只存顶点信息；G.edge[i][j] 存 i→j 的权值，真正的“边集”落在二维数组里。',
-  },
-  {
-    k: '无向图',
-    v: 'G.edge[i][j] = G.edge[j][i]，矩阵沿主对角线对称；第 i 行和 = 第 i 列和 = deg(i)，全部元素之和 = 2e。',
-  },
-  {
-    k: '有向图',
-    v: '第 i 行和 = 出度 OD(i)，第 i 列和 = 入度 ID(i)；矩阵不一定对称；Σ行 = Σ列 = e。',
-  },
-  {
-    k: '带权图',
-    v: '格子存权值；无边记 ∞，对角线记 0。若用 0 表示无边，就无法区分“权值为 0 的边”。',
-  },
-  {
-    k: '复杂度',
-    v: '空间 O(|V|²) 与边数无关；判边 O(1)；枚举邻居 O(|V|)；适合稠密图与需要频繁查边的算法。',
-  },
+const MATRIX_METRICS = [
+  { k: '空间', v: 'O(n²)', note: 'n×n 边矩阵' },
+  { k: '判边', v: 'O(1)', note: '直接查 G.edges[i][j]' },
+  { k: '查邻接点', v: 'O(n)', note: '扫描第 i 行' },
+  { k: '适用', v: '稠密图', note: '边多、需频繁判边' },
 ];
 
 const LIST_RULES = [
@@ -2637,7 +2663,7 @@ const STORAGE_MIXUPS = [
   },
   {
     q: '有向图的行和是出度还是入度？',
-    a: 'G.edge[i][j] 表示 i→j，固定行 i 遍历列 j，数的是“从 i 出去”的弧：行和 = 出度，列和 = 入度。',
+    a: 'G.edges[i][j] 表示 i→j，固定行 i 遍历列 j，数的是“从 i 出去”的弧：行和 = 出度，列和 = 入度。',
   },
   {
     q: '邻接表为什么说“不唯一”？',
@@ -2645,37 +2671,120 @@ const STORAGE_MIXUPS = [
   },
 ];
 
-const GraphStorageBasics: React.FC = () => (
-  <div className="space-y-6">
+const MatrixStructurePanel: React.FC = () => {
+  const [tab, setTab] = useState<'create' | 'degree'>('create');
+  const code = tab === 'create' ? MATRIX_CREATE_CODE : MATRIX_DEGREE_CODE;
+
+  return (
     <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Cpu className="h-4 w-4 text-amber-700" />
         <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
-          ① 邻接矩阵：vex[n] + edge[n][n]
+          ① 邻接矩阵：vexs[n] + edges[n][n]
         </span>
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
           <Zap className="h-3 w-3" />
-          判边 O(1) · 空间 O(|V|²)
+          判边 O(1) · 空间 O(n²)
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CodeBlock lines={MATRIX_STRUCT_CODE} lang="PYTHON · 邻接矩阵存储" />
-        <ul className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
-          {MATRIX_RULES.map((rule) => (
-            <li key={rule.k} className="flex gap-2">
-              <span className="mt-0.5 shrink-0 rounded bg-[#F3EFE8] px-1.5 py-0.5 text-xs font-bold text-[#57534E]">
-                {rule.k}
-              </span>
-              <span>{rule.v}</span>
-            </li>
-          ))}
-        </ul>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <div className="mb-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab('create')}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+                tab === 'create'
+                  ? 'border-[#B77932] bg-amber-50 text-amber-900'
+                  : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              【1. 类型声明与建图】
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('degree')}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+                tab === 'degree'
+                  ? 'border-[#B77932] bg-amber-50 text-amber-900'
+                  : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              【2. 输出与求顶点度】
+            </button>
+          </div>
+          <CodeBlock lines={code} lang="PYTHON · MatGraph / VType（课堂 PPT）" />
+          <p className="mt-3 text-sm leading-relaxed text-[#78716C]">
+            {tab === 'create'
+              ? 'CreateMatGraph 先建顶点表 G.vexs，再清零 G.edges，最后按边置 1。无向图要对称赋值；有向图只写 G.edges[i][j]；带权图无边位置初始化为 float("inf")。'
+              : 'Degree 按“行”数邻边；Degree_DG 把第 i 行和记为出度 od，第 i 列和记为入度 id_。这正好对应邻接矩阵的物理含义。'}
+          </p>
+        </div>
+
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              卡片 A · 存储字段映射
+            </div>
+            <div className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
+              <p>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">G.vexs[i].adjvex</code>
+                {' '}记录顶点下标，
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">G.vexs[i].data</code>
+                {' '}记录顶点信息（A / v0）。
+              </p>
+              <p>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">G.edges[i][j]</code>
+                {' '}是边矩阵：无权图用 <strong>0 / 1</strong>；带权网用 <strong>0</strong>（自身）、<strong>w</strong>（有边）、
+                <strong>∞</strong>（无边）。
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              卡片 B · 度数计算规律
+            </div>
+            <div className="space-y-3 text-[15px] leading-relaxed text-[#4A443F]">
+              <div>
+                <div className="font-semibold text-[#2C2825]">无向图（Degree）</div>
+                <p className="mt-1">矩阵对称，第 i 行（或第 i 列）有边元素个数就是度：<span className="font-mono text-[13px]">d += G.edges[i][j]</span>，全图 Σ度 = 2e。</p>
+              </div>
+              <div className="border-t border-[#EFEAE1] pt-3">
+                <div className="font-semibold text-[#2C2825]">有向图（Degree_DG）</div>
+                <p className="mt-1">第 i 行和 = 出度 <span className="font-mono text-[13px]">od</span>；第 i 列和 = 入度 <span className="font-mono text-[13px]">id_</span>；总度 = id_ + od，Σ出度 = Σ入度 = e。</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
+            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              卡片 C · 时空复杂度与适用场景
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {MATRIX_METRICS.map((item) => (
+                <div key={item.k} className="rounded-lg border border-[#EFEAE1] bg-white px-3 py-2.5">
+                  <div className="text-xs font-semibold text-[#8C837A]">{item.k}</div>
+                  <div className="mt-0.5 font-mono text-base font-bold text-amber-800">{item.v}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-[#78716C]">{item.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
+
       <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 font-mono text-sm leading-relaxed text-[#7A4E1D]">
-        无向图：Σ edge[i][j] = 2|E| &nbsp;·&nbsp; 有向图：Σ 行 = Σ 列 = |E| &nbsp;·&nbsp;
-        edge[i][i] = 0，无边 = float("inf")
+        无向图：G.edges[i][j] == G.edges[j][i]，Σ度 = 2e &nbsp;·&nbsp; 有向图：行和 = od，列和 = id_，Σod = Σid_ = e &nbsp;·&nbsp; 无边可记 0（无权）或 float("inf")（带权）
       </div>
     </div>
+  );
+};
+
+const GraphStorageBasics: React.FC = () => (
+  <div className="space-y-6">
+    <MatrixStructurePanel />
 
     <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -2839,8 +2948,8 @@ export const GraphTraversalNote: React.FC = () => {
           </h2>
         </div>
         <p className="text-[15px] leading-relaxed text-[#57534E]">
-          先问三个问题：什么是图？存一张图要花多少空间？该选哪种容器？先把 <strong>vex + edge</strong> 与
-          <strong>adjlist + ArcNode</strong> 两套结构吃透，再谈建图与遍历。
+          先问三个问题：什么是图？存一张图要花多少空间？该选哪种容器？先把 <strong>vexs + edges（MatGraph）</strong> 与
+          <strong>adjlist + ArcNode（AdjGraph）</strong> 两套结构吃透，再谈建图与遍历。
         </p>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
