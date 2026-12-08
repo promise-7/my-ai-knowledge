@@ -2576,54 +2576,105 @@ const MATRIX_CREATE_CODE = [
 const MATRIX_DEGREE_CODE = [
   '# ===== 3. 输出邻接矩阵 DispMatGraph(G) =====',
   'def DispMatGraph(G):',
+  '    print("顶点集合: ", end="")',
   '    for i in range(G.n):',
-  '        row = " ".join(str(G.edges[i][j]) for j in range(G.n))',
-  '        print(G.vexs[i].data, ":", row)',
+  '        print(G.vexs[i].data, end=" ")',
+  '    print()',
+  '    for i in range(G.n):',
+  '        for j in range(G.n):',
+  '            print(f"{G.edges[i][j]:>4}", end="")',
+  '        print()',
   '',
-  '# ===== 4. 求顶点度 Degree(G, i) =====',
-  '# 无向图版本：第 i 行元素之和就是顶点 i 的度',
-  'def Degree(G, i):',
+  '# ===== 4. 求顶点度 =====',
+  '# 无向图：第 i 行元素之和就是顶点 i 的度',
+  'def Degree_Undirected(G, i):',
   '    d = 0',
   '    for j in range(G.n):',
-  '        d += G.edges[i][j]            # 无权图 0/1 累加即度数',
+  '        d += G.edges[i][j]        # 无权图 0/1 累加即度数',
   '    return d',
   '',
-  '# 有向图版本：第 i 行和 = 出度 od，第 i 列和 = 入度 id',
-  'def Degree_DG(G, i):',
-  '    id = 0                            # 入度：统计第 i 列',
-  '    od = 0                            # 出度：统计第 i 行',
+  '# 有向图：第 i 行和 = 出度 od，第 i 列和 = 入度 id',
+  'def Degree_Directed(G, i):',
+  '    id = 0                        # 入度：统计第 i 列',
+  '    od = 0                        # 出度：统计第 i 行',
   '    for j in range(G.n):',
-  '        id += G.edges[j][i]           # 第 i 列：有弧指向 i',
-  '        od += G.edges[i][j]           # 第 i 行：i 发出弧',
-  '    return id, od, id + od            # 入度, 出度, 总度',
+  '        id += G.edges[j][i]       # 第 i 列：有弧指向 i',
+  '        od += G.edges[i][j]       # 第 i 行：i 发出弧',
+  '    return id, od, id + od        # 入度, 出度, 总度',
 ];
 
-const LIST_STRUCT_CODE = [
-  '# 1. 定义边结点类（三字段：邻接点下标、权值、下一条边指针）',
-  'class ArcNode:',
+const LIST_CREATE_CODE = [
+  '# ===== 1. 类型声明 =====',
+  'MAXVEX = 100',
+  '',
+  'class ArcNode:                        # 边结点（三字段）',
   '    def __init__(self, adjvex, weight=1, nextarc=None):',
-  '        self.adjvex = adjvex      # 邻接点在头结点数组中的下标',
-  '        self.weight = weight      # 权值域（不带权图统一置为 1）',
-  '        self.nextarc = nextarc    # 指向下一条边结点',
+  '        self.adjvex = adjvex          # 邻接点在头结点数组中的下标',
+  '        self.weight = weight          # 权值域（不带权图统一置为 1）',
+  '        self.nextarc = nextarc        # 指向下一条边结点',
   '',
-  '# 2. 定义头结点类（顶点信息 + 第一条边指针）',
-  'class VNode:',
+  'class VNode:                          # 头结点',
   '    def __init__(self, data=""):',
-  '        self.data = data          # 顶点信息，如 "v0" / "A"',
-  '        self.firstarc = None      # 指向第一条依附该顶点的边结点',
+  '        self.data = data              # 顶点信息，如 "v0" / "A"',
+  '        self.firstarc = None          # 指向第一条依附该顶点的边结点',
   '',
-  '# 3. 定义图的邻接表类',
-  'class AdjGraph:',
+  'class AdjGraph:                       # 图的邻接表类',
   '    def __init__(self, n=0):',
   '        self.n = n                                    # 实际顶点数',
   '        self.e = 0                                    # 实际边数',
-  '        self.adjlist = [VNode() for _ in range(n)]    # 头结点数组',
+  '        self.adjlist = [VNode() for _ in range(MAXVEX)]   # 头结点数组',
   '',
-  '# 4. 添加有向边 <u, v>（头插法，O(1)）',
-  'def add_arc(G, u, v, weight=1):',
-  '    node = ArcNode(adjvex=v, weight=weight)',
-  '    node.nextarc = G.adjlist[u].firstarc',
-  '    G.adjlist[u].firstarc = node',
+  '# ===== 2. 建立邻接表 CreateAdjGraph =====',
+  'def CreateAdjGraph(G, edges, directed=False):',
+  '    G.n = int(input("顶点数 n: "))',
+  '    for i in range(G.n):              # 读入顶点信息，建立头结点表',
+  '        G.adjlist[i].data = input(f"第{i}个顶点: ")',
+  '    G.e = len(edges)',
+  '    for u, v in edges:                # 遍历边集，头插法建链，O(1)',
+  '        node = ArcNode(adjvex=v, weight=1)',
+  '        node.nextarc = G.adjlist[u].firstarc',
+  '        G.adjlist[u].firstarc = node',
+  '        if not directed:              # 无向图：反向再插入 <v, u>',
+  '            node = ArcNode(adjvex=u, weight=1)',
+  '            node.nextarc = G.adjlist[v].firstarc',
+  '            G.adjlist[v].firstarc = node',
+];
+
+const LIST_OUTPUT_CODE = [
+  '# ===== 3. 输出邻接表 DispAdjGraph =====',
+  'def DispAdjGraph(G):',
+  '    for i in range(G.n):',
+  '        print(G.adjlist[i].data, end="")',
+  '        p = G.adjlist[i].firstarc',
+  '        while p is not None:',
+  '            print(f" -> [{p.adjvex}|{p.weight}]", end="")',
+  '            p = p.nextarc',
+  '        print(" -> ^")',
+  '',
+  '# ===== 4. 求顶点度 Degree_Adj =====',
+  'def Degree_Adj(G, i, directed=False):',
+  '    if not directed:                  # 无向图：链长即度，O(deg(i))',
+  '        d = 0',
+  '        p = G.adjlist[i].firstarc',
+  '        while p is not None:',
+  '            d += 1',
+  '            p = p.nextarc',
+  '        return d',
+  '    # 有向图：出度 od 顺着自己的链数，O(od)',
+  '    od = 0',
+  '    p = G.adjlist[i].firstarc',
+  '    while p is not None:',
+  '        od += 1',
+  '        p = p.nextarc',
+  '    # 入度 id 必须扫描所有顶点的单链表，O(n + e)',
+  '    id = 0',
+  '    for u in range(G.n):',
+  '        p = G.adjlist[u].firstarc',
+  '        while p is not None:',
+  '            if p.adjvex == i:',
+  '                id += 1',
+  '            p = p.nextarc',
+  '    return id, od, id + od            # 入度, 出度, 总度',
 ];
 
 const MATRIX_METRICS = [
@@ -2633,27 +2684,11 @@ const MATRIX_METRICS = [
   { k: '适用', v: '稠密图', note: '边多、需频繁判边' },
 ];
 
-const LIST_RULES = [
-  {
-    k: '结构',
-    v: '头结点 VNode(data, firstarc) 组成 adjlist 数组；边结点 ArcNode(adjvex, weight, nextarc) 挂成单链表。',
-  },
-  {
-    k: '无向图',
-    v: '每条边挂两次：u 的链挂 v，v 的链挂 u。边结点共 2|E| 个，空间 O(|V| + 2|E|)。',
-  },
-  {
-    k: '有向图',
-    v: '只存出边，边结点共 |E| 个，空间 O(|V| + |E|)；顶点 u 的链长就是出度。',
-  },
-  {
-    k: '求入度',
-    v: '正向邻接表看不到入边，必须扫全表 O(|V|+|E|)；或额外建逆邻接表（只存指向自己的弧）。',
-  },
-  {
-    k: '查边 / 枚举',
-    v: '判边需沿链找，O(deg(u))；枚举邻居 O(deg(u))；适合稀疏图与 DFS / BFS。',
-  },
+const LIST_METRICS = [
+  { k: '空间', v: 'O(n+e)', note: '有向 n+e，无向 n+2e' },
+  { k: '判边', v: 'O(deg u)', note: '沿 u 的链逐个找' },
+  { k: '枚举邻接点', v: 'O(deg u)', note: '顺链遍历，不扫全表' },
+  { k: '表示唯一性', v: '不唯一', note: '头插/尾插顺序不同' },
 ];
 
 const STORAGE_MIXUPS = [
@@ -2688,7 +2723,7 @@ const MatrixStructurePanel: React.FC = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <div className="mb-3 flex flex-wrap gap-2">
             <button
@@ -2718,7 +2753,7 @@ const MatrixStructurePanel: React.FC = () => {
           <p className="mt-3 text-sm leading-relaxed text-[#78716C]">
             {tab === 'create'
               ? 'CreateMatGraph 先建顶点表 G.vexs，再清零 G.edges，最后按边置 1。无向图要对称赋值；有向图只写 G.edges[i][j]；带权图无边位置初始化为 float("inf")。'
-              : 'Degree 按“行”数邻边；Degree_DG 把第 i 行和记为出度 od，第 i 列和记为入度 id_。这正好对应邻接矩阵的物理含义。'}
+              : 'Degree_Undirected 把第 i 行元素累加得到度；Degree_Directed 把第 i 行和记为出度 od、第 i 列和记为入度 id，返回 (id, od, id + od)。这正是邻接矩阵的物理含义。'}
           </p>
         </div>
 
@@ -2748,12 +2783,12 @@ const MatrixStructurePanel: React.FC = () => {
             </div>
             <div className="space-y-3 text-[15px] leading-relaxed text-[#4A443F]">
               <div>
-                <div className="font-semibold text-[#2C2825]">无向图（Degree）</div>
-                <p className="mt-1">矩阵对称，第 i 行（或第 i 列）有边元素个数就是度：<span className="font-mono text-[13px]">d += G.edges[i][j]</span>，全图 Σ度 = 2e。</p>
+                <div className="font-semibold text-[#2C2825]">无向图（Degree_Undirected）</div>
+                <p className="mt-1">矩阵对称，第 i 行（或第 i 列）元素之和就是度：<span className="font-mono text-[13px]">d += G.edges[i][j]</span>，全图 Σ度 = 2e。</p>
               </div>
               <div className="border-t border-[#EFEAE1] pt-3">
-                <div className="font-semibold text-[#2C2825]">有向图（Degree_DG）</div>
-                <p className="mt-1">第 i 行和 = 出度 <span className="font-mono text-[13px]">od</span>；第 i 列和 = 入度 <span className="font-mono text-[13px]">id_</span>；总度 = id_ + od，Σ出度 = Σ入度 = e。</p>
+                <div className="font-semibold text-[#2C2825]">有向图（Degree_Directed）</div>
+                <p className="mt-1">第 i 行和 = 出度 <span className="font-mono text-[13px]">od</span>；第 i 列和 = 入度 <span className="font-mono text-[13px]">id</span>；总度 = id + od，Σ出度 = Σ入度 = e。</p>
               </div>
             </div>
           </div>
@@ -2776,7 +2811,123 @@ const MatrixStructurePanel: React.FC = () => {
       </div>
 
       <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 font-mono text-sm leading-relaxed text-[#7A4E1D]">
-        无向图：G.edges[i][j] == G.edges[j][i]，Σ度 = 2e &nbsp;·&nbsp; 有向图：行和 = od，列和 = id_，Σod = Σid_ = e &nbsp;·&nbsp; 无边可记 0（无权）或 float("inf")（带权）
+        无向图：G.edges[i][j] == G.edges[j][i]，Σ度 = 2e &nbsp;·&nbsp; 有向图：行和 = od，列和 = id，Σod = Σid = e &nbsp;·&nbsp; 无边可记 0（无权）或 float("inf")（带权）
+      </div>
+    </div>
+  );
+};
+
+const ListStructurePanel: React.FC = () => {
+  const [tab, setTab] = useState<'create' | 'output'>('create');
+  const code = tab === 'create' ? LIST_CREATE_CODE : LIST_OUTPUT_CODE;
+
+  return (
+    <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <List className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          ② 邻接表：adjlist 头结点数组 + ArcNode 链表
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#EFF5F1] px-2.5 py-1 text-xs font-semibold text-[#3D5C4A]">
+          <Zap className="h-3 w-3" />
+          枚举邻居 O(deg u) · 空间 O(n+e)
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <div className="mb-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab('create')}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+                tab === 'create'
+                  ? 'border-[#5B7A66] bg-[#EFF5F1] text-[#2F4A3A]'
+                  : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              【1. 类定义与建图】
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('output')}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+                tab === 'output'
+                  ? 'border-[#5B7A66] bg-[#EFF5F1] text-[#2F4A3A]'
+                  : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+              }`}
+            >
+              【2. 输出与求顶点度】
+            </button>
+          </div>
+          <CodeBlock lines={code} lang="PYTHON · ArcNode / VNode / AdjGraph（课堂 PPT）" />
+          <p className="mt-3 text-sm leading-relaxed text-[#78716C]">
+            {tab === 'create'
+              ? 'CreateAdjGraph 遍历边集，用头插法把边结点挂到 adjlist[u] 的链首。无向图要对每条边正反各插一次；不带权图 weight 统一置 1。'
+              : 'DispAdjGraph 顺链打印 [adjvex|weight] -> ^；Degree_Adj 无向图直接数链长，有向图求入度必须扫全部顶点的链，O(n+e)。'}
+          </p>
+        </div>
+
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              卡片 1 · 内存结构拆解
+            </div>
+            <ul className="space-y-2.5 text-[15px] leading-7 text-[#4A443F]">
+              <li>
+                <strong className="text-[#2C2825]">顶点表：</strong>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">adjlist[i]</code>
+                {' '}是头结点 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">VNode</code>，
+                存 <strong>data</strong> 与 <strong>firstarc</strong>。
+              </li>
+              <li>
+                <strong className="text-[#2C2825]">边结点：</strong>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">ArcNode(adjvex, weight, nextarc)</code>
+                {' '}三字段，按链挂在头结点后。
+              </li>
+              <li>
+                <strong className="text-[#2C2825]">weight 约定：</strong>
+                不带权图统一置 <strong>1</strong>，带权图存真实权值。
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
+            <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              卡片 2 · 无向图 vs 有向图与求度
+            </div>
+            <div className="space-y-3 text-[15px] leading-7 text-[#4A443F]">
+              <div>
+                <div className="font-semibold text-[#2C2825]">无向图</div>
+                <p className="mt-1">每条边正反各插一次，边结点共 <strong>2e</strong> 个；顶点 i 的链长就是度，直接数，O(deg i)。</p>
+              </div>
+              <div className="border-t border-[#EFEAE1] pt-3">
+                <div className="font-semibold text-[#2C2825]">有向图</div>
+                <p className="mt-1">只存出边，边结点共 <strong>e</strong> 个；链长 = 出度 od。求入度 id 必须扫全部顶点的链，<strong>O(n+e)</strong>。</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
+            <div className="mb-3 text-sm font-bold tracking-wider text-amber-800 uppercase">
+              卡片 3 · 复杂度与唯一性速查
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {LIST_METRICS.map((item) => (
+                <div key={item.k} className="rounded-lg border border-[#EFEAE1] bg-white px-3 py-2.5">
+                  <div className="text-xs font-semibold text-[#8C837A]">{item.k}</div>
+                  <div className="mt-0.5 font-mono text-base font-bold text-[#3D5C4A]">{item.v}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-[#78716C]">{item.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-[#B8D0C1] bg-[#EFF5F1] px-4 py-3 font-mono text-sm leading-relaxed text-[#3D5C4A]">
+        无向图：n 个头结点 + 2e 个边结点 &nbsp;·&nbsp; 有向图：n + e &nbsp;·&nbsp;
+        链长 = 出度，入度需扫全表 O(n+e)
       </div>
     </div>
   );
@@ -2786,35 +2937,7 @@ const GraphStorageBasics: React.FC = () => (
   <div className="space-y-6">
     <MatrixStructurePanel />
 
-    <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <List className="h-4 w-4 text-amber-700" />
-        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
-          ② 邻接表：adjlist 头结点数组 + ArcNode 链表
-        </span>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#EFF5F1] px-2.5 py-1 text-xs font-semibold text-[#3D5C4A]">
-          <Zap className="h-3 w-3" />
-          枚举邻居 O(deg u) · 空间 O(|V|+|E|)
-        </span>
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CodeBlock lines={LIST_STRUCT_CODE} lang="PYTHON · 邻接表存储" />
-        <ul className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
-          {LIST_RULES.map((rule) => (
-            <li key={rule.k} className="flex gap-2">
-              <span className="mt-0.5 shrink-0 rounded bg-[#F3EFE8] px-1.5 py-0.5 text-xs font-bold text-[#57534E]">
-                {rule.k}
-              </span>
-              <span>{rule.v}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="mt-4 rounded-xl border border-[#B8D0C1] bg-[#EFF5F1] px-4 py-3 font-mono text-sm leading-relaxed text-[#3D5C4A]">
-        无向图：|V| 个头结点 + 2|E| 个边结点 &nbsp;·&nbsp; 有向图：|V| + |E| &nbsp;·&nbsp;
-        链长 = 出度，入度需逆向统计
-      </div>
-    </div>
+    <ListStructurePanel />
 
     <div className="rounded-2xl border border-[#E8E2D9] bg-[#FDFBF7] p-5 shadow-sm sm:p-6">
       <div className="mb-3 flex flex-wrap items-center gap-2">
