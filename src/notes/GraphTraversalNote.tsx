@@ -907,7 +907,7 @@ const CodePanel: React.FC<{ algorithm: Algorithm; activeLine: number }> = ({
         <Code2 className="h-4 w-4 text-amber-700" />
         课堂 Python 代码同步高亮
       </div>
-      <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-2 font-mono text-sm leading-relaxed text-slate-200">
+      <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] p-4 font-mono text-sm leading-6 text-slate-200">
         {code.map((line, index) => {
           const lineNumber = index + 1;
           const isActive = lineNumber === activeLine;
@@ -918,7 +918,7 @@ const CodePanel: React.FC<{ algorithm: Algorithm; activeLine: number }> = ({
                 isActive ? 'border-sky-400 bg-sky-500/25 text-white' : 'border-transparent'
               }`}
             >
-              <span className="w-5 shrink-0 select-none text-right text-xs text-slate-500">
+              <span className="w-6 shrink-0 select-none text-right text-sm text-slate-500">
                 {lineNumber}
               </span>
               <span>{line || ' '}</span>
@@ -1829,7 +1829,7 @@ export const GraphTraversalSimulator: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm xl:col-span-5">
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm xl:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEAE1] pb-2">
             <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
               <Network className="h-4 w-4 text-amber-700" />
@@ -1870,7 +1870,7 @@ export const GraphTraversalSimulator: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm xl:col-span-3">
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm xl:col-span-5">
           <div className="flex flex-col gap-2 border-b border-[#EFEAE1] pb-2">
             <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
               <Table2 className="h-4 w-4 text-amber-700" />
@@ -1911,6 +1911,10 @@ export const GraphTraversalSimulator: React.FC = () => {
           )}
         </div>
 
+        <div className="flex min-w-0 flex-col gap-3 xl:col-span-8">
+          <CodePanel algorithm={algorithm} activeLine={step.line} />
+        </div>
+
         <div className="flex min-w-0 flex-col gap-3 xl:col-span-4">
           <div className="rounded-2xl border border-[#E6DFD3] bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-sm font-bold text-[#2C2825]">
@@ -1921,8 +1925,6 @@ export const GraphTraversalSimulator: React.FC = () => {
               <TrackerPanel graph={graph} step={step} algorithm={algorithm} />
             </div>
           </div>
-
-          <CodePanel algorithm={algorithm} activeLine={step.line} />
         </div>
       </div>
     </div>
@@ -2407,7 +2409,7 @@ const PITFALLS = [
 ];
 
 const CodeBlock: React.FC<{ lines: string[]; lang?: string }> = ({ lines, lang }) => (
-  <div className="w-full overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[15px] leading-relaxed text-slate-200">
+  <div className="w-full overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-sm leading-6 text-slate-200">
     {lang && (
       <div className="mb-2 text-sm font-semibold text-slate-400 uppercase tracking-wider">{lang}</div>
     )}
@@ -2605,7 +2607,7 @@ const MatrixStructurePanel: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-8">
           <div className="mb-3 flex flex-wrap gap-2">
             <button
               type="button"
@@ -2638,20 +2640,20 @@ const MatrixStructurePanel: React.FC = () => {
           </p>
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
+        <div className="space-y-4 lg:col-span-4">
           <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               卡片 A · 存储字段映射
             </div>
             <div className="space-y-2.5 text-[15px] leading-relaxed text-[#4A443F]">
               <p>
-                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">G.vexs[i].adjvex</code>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-sm">G.vexs[i].adjvex</code>
                 {' '}记录顶点下标，
-                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">G.vexs[i].data</code>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-sm">G.vexs[i].data</code>
                 {' '}记录顶点信息（A / v0）。
               </p>
               <p>
-                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">G.edges[i][j]</code>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-sm">G.edges[i][j]</code>
                 {' '}是边矩阵：无权图用 <strong>0 / 1</strong>；带权网用 <strong>0</strong>（自身）、<strong>w</strong>（有边）、
                 <strong>∞</strong>（无边）。
               </p>
@@ -2665,11 +2667,11 @@ const MatrixStructurePanel: React.FC = () => {
             <div className="space-y-3 text-[15px] leading-relaxed text-[#4A443F]">
               <div>
                 <div className="font-semibold text-[#2C2825]">无向图（Degree_Undirected）</div>
-                <p className="mt-1">矩阵对称，第 i 行（或第 i 列）元素之和就是度：<span className="font-mono text-[13px]">d += G.edges[i][j]</span>，全图 Σ度 = 2e。</p>
+                <p className="mt-1">矩阵对称，第 i 行（或第 i 列）元素之和就是度：<span className="font-mono text-sm">d += G.edges[i][j]</span>，全图 Σ度 = 2e。</p>
               </div>
               <div className="border-t border-[#EFEAE1] pt-3">
                 <div className="font-semibold text-[#2C2825]">有向图（Degree_Directed）</div>
-                <p className="mt-1">第 i 行和 = 出度 <span className="font-mono text-[13px]">od</span>；第 i 列和 = 入度 <span className="font-mono text-[13px]">id</span>；总度 = id + od，Σ出度 = Σ入度 = e。</p>
+                <p className="mt-1">第 i 行和 = 出度 <span className="font-mono text-sm">od</span>；第 i 列和 = 入度 <span className="font-mono text-sm">id</span>；总度 = id + od，Σ出度 = Σ入度 = e。</p>
               </div>
             </div>
           </div>
@@ -2716,7 +2718,7 @@ const ListStructurePanel: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-8">
           <div className="mb-3 flex flex-wrap gap-2">
             <button
               type="button"
@@ -2749,7 +2751,7 @@ const ListStructurePanel: React.FC = () => {
           </p>
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
+        <div className="space-y-4 lg:col-span-4">
           <div className="rounded-xl border border-[#E8E2D9] bg-[#FDFBF7] p-4">
             <div className="mb-2 text-sm font-bold tracking-wider text-amber-800 uppercase">
               卡片 1 · 内存结构拆解
@@ -2757,13 +2759,13 @@ const ListStructurePanel: React.FC = () => {
             <ul className="space-y-2.5 text-[15px] leading-7 text-[#4A443F]">
               <li>
                 <strong className="text-[#2C2825]">顶点表：</strong>
-                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">adjlist[i]</code>
-                {' '}是头结点 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">VNode</code>，
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-sm">adjlist[i]</code>
+                {' '}是头结点 <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-sm">VNode</code>，
                 存 <strong>data</strong> 与 <strong>firstarc</strong>。
               </li>
               <li>
                 <strong className="text-[#2C2825]">边结点：</strong>
-                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-[13px]">ArcNode(adjvex, weight, nextarc)</code>
+                <code className="rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono text-sm">ArcNode(adjvex, weight, nextarc)</code>
                 {' '}三字段，按链挂在头结点后。
               </li>
               <li>
