@@ -1948,32 +1948,57 @@ const LAB_POS = [
 ];
 const LAB_RADIUS = 17;
 
-const LAB_LIST_UNDIRECTED = [
-  '# 课堂结构：ArcNode(adjvex, weight=1, nextarc) + VNode(data, firstarc) + AdjGraph(n)',
-  '# 1. 建图：5 个头结点，firstarc 全为空',
-  'n = 5',
-  'G = AdjGraph(n)',
+const formatLabEdges = (edges: Array<[number, number]>) =>
+  `edges = [${edges.map(([u, v]) => `(${u}, ${v})`).join(', ')}]`;
+
+const buildLabListCode = (method: 'head' | 'tail', directed: boolean): string[] => [
+  '# ===== 课堂结构：ArcNode / VNode / AdjGraph =====',
+  'class ArcNode:',
+  '    def __init__(self, adjvex, weight=1, nextarc=None):',
+  '        self.adjvex = adjvex',
+  '        self.weight = weight          # 不带权图统一为 1',
+  '        self.nextarc = nextarc',
   '',
-  '# 2. 头插法加边：新边结点插到链首，O(1)',
+  'class VNode:',
+  '    def __init__(self, data=""):',
+  '        self.data = data',
+  '        self.firstarc = None',
+  '',
+  'class AdjGraph:',
+  '    def __init__(self, n=0):',
+  '        self.n = n',
+  '        self.e = 0',
+  '        self.adjlist = [VNode() for _ in range(n)]',
+  '',
+  method === 'head'
+    ? '# ===== 头插法：先挂旧链头，再改 firstarc，O(1) ====='
+    : '# ===== 尾插法：沿链走到表尾，再改 p.nextarc，O(deg) =====',
   'def add_arc(G, u, v, weight=1):',
   '    node = ArcNode(adjvex=v, weight=weight)',
-  '    node.nextarc = G.adjlist[u].firstarc',
-  '    G.adjlist[u].firstarc = node',
+  ...(method === 'head'
+    ? ['    node.nextarc = G.adjlist[u].firstarc', '    G.adjlist[u].firstarc = node']
+    : [
+        '    if G.adjlist[u].firstarc is None:',
+        '        G.adjlist[u].firstarc = node',
+        '    else:',
+        '        p = G.adjlist[u].firstarc',
+        '        while p.nextarc is not None:',
+        '            p = p.nextarc',
+        '        p.nextarc = node',
+      ]),
   '',
-  '# 3. 依次加入 6 条边',
+  'n = 5',
+  'G = AdjGraph(n)',
+  'for i in range(n):',
+  '    G.adjlist[i].data = str(i)',
   'edges = [(0, 1), (0, 3), (1, 2), (2, 3), (2, 4), (3, 4)]',
   'for u, v in edges:',
   '    add_arc(G, u, v)',
-  '    add_arc(G, v, u)      # 无向图：反向再存一次',
-  '',
-  '# 4. 遍历 u 的邻居：沿 firstarc 链逐个走',
+  directed ? '    # 有向图：只存 u → v 这一条出边' : '    add_arc(G, v, u)      # 无向图：反向再存一次',
 ];
-const LAB_LIST_DIRECTED = LAB_LIST_UNDIRECTED.map((line) =>
-  line.includes('add_arc(G, v, u)') ? '    # 有向图：只存 u → v 这一条出边' : line
-);
 
 const LAB_MATRIX_UNDIRECTED = [
-  '# 课堂结构：MatGraph(n, e, vexs, edges) + VType(adjvex, data)',
+  '# ===== 课堂结构：MatGraph / VType =====',
   '# 1. 初始化 MatGraph：顶点表 + 5×5 边矩阵清零',
   'MAXVEX = 100',
   'G = MatGraph()',
@@ -2027,52 +2052,85 @@ const labGeometry = (u: number, v: number) => {
   };
 };
 
+const PtrArrow: React.FC<{ active?: boolean }> = ({ active }) => (
+  <svg width="16" height="10" viewBox="0 0 16 10" className="shrink-0" aria-hidden="true">
+    <line
+      x1="0"
+      y1="5"
+      x2="11"
+      y2="5"
+      stroke={active ? '#C2410C' : '#C8BFB2'}
+      strokeWidth={active ? 2 : 1.5}
+    />
+    <path d="M11 2 L15 5 L11 8 Z" fill={active ? '#C2410C' : '#C8BFB2'} />
+  </svg>
+);
+
 const BuildGraphLab: React.FC = () => {
   const [mode, setMode] = useState<'list' | 'matrix'>('list');
   const [directed, setDirected] = useState(false);
+  const [method, setMethod] = useState<'head' | 'tail'>('head');
+  const [edges, setEdges] = useState<Array<[number, number]>>(LAB_EDGES);
   const [added, setAdded] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [pendingFrom, setPendingFrom] = useState<number | null>(null);
+  const [hoverVertex, setHoverVertex] = useState<number | null>(null);
   const runRef = useRef(0);
 
-  const total = LAB_EDGES.length;
-  const code =
+  const total = edges.length;
+  const baseCode =
     mode === 'list'
-      ? directed
-        ? LAB_LIST_DIRECTED
-        : LAB_LIST_UNDIRECTED
+      ? buildLabListCode(method, directed)
       : directed
         ? LAB_MATRIX_DIRECTED
         : LAB_MATRIX_UNDIRECTED;
+  const code = baseCode.map((line) => (line.startsWith('edges = [') ? formatLabEdges(edges) : line));
 
-  const initLine = code.findIndex((line) =>
-    line.includes(mode === 'list' ? 'G = AdjGraph(n)' : 'G = MatGraph()')
-  );
-  const addLine = code.findIndex(
-    (line) => line.trim() === (mode === 'list' ? 'add_arc(G, u, v)' : 'add_edge(G, u, v)')
-  );
-  const doneLine = code.findIndex((line) => line.startsWith('# 4.'));
-  const activeLine = (added === 0 ? initLine : added < total ? addLine : doneLine) + 1;
+  const highlightTokens =
+    added === 0
+      ? ['G = AdjGraph(n)', 'G = MatGraph()']
+      : added >= total
+        ? ['# 4.', '# 有向图：只存', '# 无向图：反向再存']
+        : mode === 'list'
+          ? method === 'head'
+            ? [
+                'node = ArcNode',
+                'node.nextarc = G.adjlist[u].firstarc',
+                'G.adjlist[u].firstarc = node',
+              ]
+            : ['node = ArcNode', 'firstarc is None', 'p.nextarc = node', 'firstarc = node']
+          : ['G.edges[u][v] = weight', 'G.edges[v][u] = weight'];
 
-  const focusEdge = added > 0 ? LAB_EDGES[added - 1] : null;
+  const activeLines = new Set<number>();
+  code.forEach((line, index) => {
+    if (highlightTokens.some((token) => line.includes(token))) activeLines.add(index + 1);
+  });
+
+  const focusEdge = added > 0 ? edges[added - 1] : null;
 
   const chains = useMemo(() => {
     const result: number[][] = LAB_VERTICES.map(() => []);
-    for (const [u, v] of LAB_EDGES.slice(0, added)) {
-      result[u].unshift(v);
-      if (!directed) result[v].unshift(u);
+    for (const [u, v] of edges.slice(0, added)) {
+      if (method === 'head') {
+        result[u].unshift(v);
+        if (!directed) result[v].unshift(u);
+      } else {
+        result[u].push(v);
+        if (!directed) result[v].push(u);
+      }
     }
     return result;
-  }, [added, directed]);
+  }, [edges, added, directed, method]);
 
   const matrix = useMemo(() => {
     const n = LAB_VERTICES.length;
     const result = Array.from({ length: n }, () => Array<number>(n).fill(0));
-    for (const [u, v] of LAB_EDGES.slice(0, added)) {
+    for (const [u, v] of edges.slice(0, added)) {
       result[u][v] = 1;
       if (!directed) result[v][u] = 1;
     }
     return result;
-  }, [added, directed]);
+  }, [edges, added, directed]);
 
   const stop = useCallback(() => {
     runRef.current += 1;
@@ -2107,14 +2165,77 @@ const BuildGraphLab: React.FC = () => {
     stop();
     setDirected(next);
     setAdded(0);
+    setPendingFrom(null);
+    setHoverVertex(null);
   };
 
+  const switchMethod = (next: 'head' | 'tail') => {
+    stop();
+    setMethod(next);
+    setPendingFrom(null);
+  };
+
+  const stepBack = () => {
+    stop();
+    setAdded((previous) => Math.max(previous - 1, 0));
+    setPendingFrom(null);
+  };
+
+  const handleVertexClick = (index: number) => {
+    if (pendingFrom === null) {
+      setPendingFrom(index);
+      return;
+    }
+    if (pendingFrom === index) {
+      setPendingFrom(null);
+      return;
+    }
+    stop();
+    const next = [...edges.slice(0, added), [pendingFrom, index] as [number, number]];
+    setEdges(next);
+    setAdded(next.length);
+    setPendingFrom(null);
+  };
+
+  const inDegree = (index: number) =>
+    edges.slice(0, added).filter(([, v]) => v === index).length;
+
   const touched = new Set<number>();
-  for (const [u, v] of LAB_EDGES.slice(0, added)) {
+  for (const [u, v] of edges.slice(0, added)) {
     touched.add(u);
     touched.add(v);
   }
   const focusVertices = focusEdge ? [focusEdge[0], focusEdge[1]] : [];
+
+  const narration = (() => {
+    if (added === 0) {
+      return '还没有加边：adjlist[0..4] 的 firstarc 全是 None（^），拓扑图上所有边都是虚线。点击图上任意两个顶点，可以自己加一条边。';
+    }
+    if (added >= total) {
+      return `本组 ${total} 条边全部加完：${directed ? '有向图每条弧只存 1 次。' : '无向图每条边存 2 次。'}${
+        mode === 'list'
+          ? method === 'head'
+            ? '头插法链中顺序与加边顺序相反，这正是“邻接表表示不唯一”的来源。'
+            : '尾插法链中顺序与加边顺序一致，代价是每次都要沿链走到表尾。'
+          : ''
+      }`;
+    }
+    const [u, v] = edges[added - 1];
+    if (mode === 'matrix') {
+      return directed
+        ? `正在写有向边 <${u}, ${v}>：G.edges[${u}][${v}] = 1，只占一个格子。`
+        : `正在写无向边 (${u}, ${v})：G.edges[${u}][${v}] 与 G.edges[${v}][${u}] 同时置 1，沿对角线对称。`;
+    }
+    const where = method === 'head' ? '最前面' : '末尾';
+    if (directed) {
+      return `正在加有向边 <${u}, ${v}>：新建 [${v} | 1]，${
+        method === 'head'
+          ? 'node.nextarc 先勾住旧链头，再让 firstarc 指向新结点'
+          : '沿链走到表尾，让 p.nextarc 指向新结点'
+      }，挂到 v${u} 链表${where}（只存出边）。`;
+    }
+    return `正在加无向边 (${u}, ${v})：新建 [${v} | 1] 挂到 v${u} 链表${where}，同时新建 [${u} | 1] 挂到 v${v} 链表${where}。`;
+  })();
 
   return (
     <section className="space-y-4">
@@ -2125,10 +2246,10 @@ const BuildGraphLab: React.FC = () => {
         </h2>
       </div>
       <p className="text-[15px] leading-relaxed text-[#57534E]">
-        把“代码怎么写”和“内存长什么样”绑在同一帧里：每点一次<strong>单步加边</strong>，左侧代码高亮到对应的
-        <code className="mx-1 rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">add_arc / add_edge</code>
-        调用，右上拓扑图点亮这条边，右下存储结构同步生长。切换<strong>邻接表 / 邻接矩阵</strong>、<strong>无向 / 有向</strong>，
-        可以直观看到同一条边在两种结构里被写了几次。
+        把“代码怎么写”和“内存长什么样”绑在同一帧里：每点一次<strong>下一步</strong>，左侧高亮
+        <code className="mx-1 rounded bg-[#EFEAE1] px-1.5 py-0.5 font-mono">add_arc</code>
+        的三行指针操作，右上拓扑图点亮这条边，右下邻接表同步生长。切换<strong>头插法 / 尾插法</strong>可实时对比链表顺序，
+        也可以<strong>直接点图上两个顶点</strong>添加自定义边。
       </p>
 
       <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 shadow-sm">
@@ -2167,7 +2288,8 @@ const BuildGraphLab: React.FC = () => {
                 !directed ? 'bg-[#6B8E78] text-white shadow-sm' : 'text-[#57534E] hover:bg-[#F3EFE8]'
               }`}
             >
-              无向图
+              无向图 G1
+              <span className="ml-1 text-[10px] font-normal opacity-80">每边存 2 次</span>
             </button>
             <button
               type="button"
@@ -2176,9 +2298,34 @@ const BuildGraphLab: React.FC = () => {
                 directed ? 'bg-[#6B8E78] text-white shadow-sm' : 'text-[#57534E] hover:bg-[#F3EFE8]'
               }`}
             >
-              有向图
+              有向图 G2
+              <span className="ml-1 text-[10px] font-normal opacity-80">只存出边</span>
             </button>
           </div>
+          {mode === 'list' && (
+            <div className="inline-flex rounded-lg border border-[#D8D0C5] bg-white p-0.5">
+              <button
+                type="button"
+                onClick={() => switchMethod('head')}
+                className={`rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${
+                  method === 'head' ? 'bg-[#B77932] text-white shadow-sm' : 'text-[#57534E] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                头插法 O(1)
+                <span className="ml-1 text-[10px] font-normal opacity-80">逆序</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMethod('tail')}
+                className={`rounded-md px-2.5 py-1.5 text-sm font-semibold transition ${
+                  method === 'tail' ? 'bg-[#B77932] text-white shadow-sm' : 'text-[#57534E] hover:bg-[#F3EFE8]'
+                }`}
+              >
+                尾插法 O(deg)
+                <span className="ml-1 text-[10px] font-normal opacity-80">顺序</span>
+              </button>
+            </div>
+          )}
           <span className="ml-auto rounded-md bg-[#F3EFE8] px-2.5 py-1 font-mono text-sm font-semibold text-[#57534E]">
             已加入 {added} / {total} 条边
           </span>
@@ -2193,13 +2340,17 @@ const BuildGraphLab: React.FC = () => {
                   {mode === 'list' ? '邻接表建图代码' : '邻接矩阵建图代码'}
                 </span>
                 <span className="font-mono text-xs text-[#8C837A]">
-                  {directed ? '有向图 · 只存出边' : '无向图 · 双向写入'}
+                  {mode === 'list'
+                    ? `${method === 'head' ? '头插法 · 逆序' : '尾插法 · 顺序'} · ${directed ? '只存出边' : '双向写入'}`
+                    : directed
+                      ? '有向图 · 只存出边'
+                      : '无向图 · 双向写入'}
                 </span>
               </div>
-              <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-1.5 font-mono text-xs leading-5 text-slate-200">
+              <div className="w-full overflow-x-auto rounded-lg bg-[#0F172A] py-1.5 font-mono text-[10px] leading-4 text-slate-200">
                 {code.map((line, index) => {
                   const lineNumber = index + 1;
-                  const isActive = lineNumber === activeLine;
+                  const isActive = activeLines.has(lineNumber);
                   return (
                     <div
                       key={lineNumber}
@@ -2217,14 +2368,22 @@ const BuildGraphLab: React.FC = () => {
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-xs leading-5 text-[#78716C]">
-                {mode === 'list'
-                  ? '头插法 O(1)：新结点始终插在链首，所以链中顺序与加边顺序相反——这正是“邻接表不唯一”的来源。'
-                  : '写格子 O(1)：矩阵只能按行列写死，顶点编号一旦确定，矩阵表示就唯一。'}
-              </p>
+              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs leading-5 text-[#7A4E1D]">
+                <strong className="text-[#8A4B12]">人话解说：</strong>
+                {narration}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] p-3">
+              <button
+                type="button"
+                onClick={stepBack}
+                disabled={added === 0}
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-[#3F3A36] transition hover:bg-[#F3EFE8] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                上一步
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -2235,7 +2394,7 @@ const BuildGraphLab: React.FC = () => {
                 className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <ChevronRight className="h-4 w-4" />
-                单步加边
+                下一步 · 单步加边
               </button>
               <button
                 type="button"
@@ -2267,7 +2426,11 @@ const BuildGraphLab: React.FC = () => {
                   拓扑图 · 已加入的边
                 </span>
                 <span className="font-mono text-xs text-[#8C837A]">
-                  {focusEdge ? `当前 (${focusEdge[0]}, ${focusEdge[1]})` : '等待第一条边'}
+                  {pendingFrom === null
+                    ? focusEdge
+                      ? `当前 (${focusEdge[0]}, ${focusEdge[1]})`
+                      : '点击两个顶点加自定义边'
+                    : `已选 v${pendingFrom}，再点一个顶点`}
                 </span>
               </div>
               <div className="overflow-x-auto rounded-lg border border-[#EFEAE1] bg-[#FAF8F5] p-1.5">
@@ -2275,7 +2438,7 @@ const BuildGraphLab: React.FC = () => {
                   viewBox="0 0 420 190"
                   role="img"
                   aria-label="建图过程拓扑图"
-                  className="h-[200px] w-full min-w-[300px] select-none"
+                  className="h-[190px] w-full min-w-[300px] select-none"
                 >
                   <defs>
                     <marker
@@ -2289,21 +2452,29 @@ const BuildGraphLab: React.FC = () => {
                       <path d="M 0 0 L 8 4 L 0 8 z" fill="#6B8E78" />
                     </marker>
                   </defs>
-                  {LAB_EDGES.map(([u, v], index) => {
+                  {edges.map(([u, v], index) => {
                     const geometry = labGeometry(u, v);
                     const isAdded = index < added;
                     const isFocus =
                       focusEdge !== null && focusEdge[0] === u && focusEdge[1] === v;
-                    const color = isFocus ? '#B77932' : isAdded ? '#6B8E78' : '#D8D0C5';
+                    const isHoverEdge =
+                      isAdded && hoverVertex !== null && (u === hoverVertex || v === hoverVertex);
+                    const color = isFocus
+                      ? '#B77932'
+                      : isHoverEdge
+                        ? '#C2410C'
+                        : isAdded
+                          ? '#6B8E78'
+                          : '#D8D0C5';
                     return (
                       <line
-                        key={`lab-edge-${u}-${v}`}
+                        key={`lab-edge-${index}-${u}-${v}`}
                         x1={geometry.x1}
                         y1={geometry.y1}
                         x2={geometry.x2}
                         y2={geometry.y2}
                         stroke={color}
-                        strokeWidth={isFocus ? 3.4 : isAdded ? 2.6 : 1.6}
+                        strokeWidth={isFocus ? 3.4 : isHoverEdge ? 3 : isAdded ? 2.6 : 1.6}
                         strokeDasharray={isAdded ? undefined : '5 4'}
                         strokeLinecap="round"
                         markerEnd={directed ? 'url(#lab-arrow)' : undefined}
@@ -2315,15 +2486,43 @@ const BuildGraphLab: React.FC = () => {
                     const position = LAB_POS[index];
                     const isFocus = focusVertices.includes(index);
                     const isTouched = touched.has(index);
+                    const isPending = pendingFrom === index;
+                    const isHovered = hoverVertex === index;
+                    const badge = directed
+                      ? `出${chains[index].length} 入${inDegree(index)}`
+                      : `度${chains[index].length}`;
                     return (
-                      <g key={`lab-node-${label}`}>
+                      <g
+                        key={`lab-node-${label}`}
+                        onClick={() => handleVertexClick(index)}
+                        className="cursor-pointer"
+                      >
                         <circle
                           cx={position.x}
                           cy={position.y}
                           r={LAB_RADIUS}
-                          fill={isFocus ? '#F7E6C8' : isTouched ? '#EFF5F1' : '#F3EFE8'}
-                          stroke={isFocus ? '#B77932' : isTouched ? '#7FA38D' : '#CFC5B8'}
-                          strokeWidth={isFocus ? 3 : 2}
+                          fill={
+                            isPending
+                              ? '#FBE7C6'
+                              : isFocus
+                                ? '#F7E6C8'
+                                : isHovered
+                                  ? '#FDEBD8'
+                                  : isTouched
+                                    ? '#EFF5F1'
+                                    : '#F3EFE8'
+                          }
+                          stroke={
+                            isPending || isFocus
+                              ? '#B77932'
+                              : isHovered
+                                ? '#C2410C'
+                                : isTouched
+                                  ? '#7FA38D'
+                                  : '#CFC5B8'
+                          }
+                          strokeWidth={isPending || isFocus ? 3 : 2}
+                          strokeDasharray={isPending ? '4 3' : undefined}
                         />
                         <text
                           x={position.x}
@@ -2335,17 +2534,25 @@ const BuildGraphLab: React.FC = () => {
                         >
                           {label}
                         </text>
+                        <text
+                          x={position.x}
+                          y={position.y + LAB_RADIUS + 11}
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontWeight="600"
+                          fill="#8C837A"
+                        >
+                          {badge}
+                        </text>
                       </g>
                     );
                   })}
                 </svg>
               </div>
               <p className="mt-1.5 text-xs leading-5 text-[#78716C]">
-                {added === 0
-                  ? '还没有边：所有边都还是虚线。'
-                  : `第 ${added} 条边加入后，${
-                      directed ? '只点亮 u → v 一个方向。' : '正反两个方向都能走，所以邻接表里会写两次。'
-                    }`}
+                {pendingFrom !== null
+                  ? `已选中顶点 v${pendingFrom}：再点任意另一个顶点，就会立刻添加一条自定义边并同步生长链表。`
+                  : '直接点击图上两个顶点可添加自定义边；把鼠标移到下方某一行 adjlist[i]，这张图会同步点亮顶点 i 及其所有邻接边。'}
               </p>
             </div>
 
@@ -2367,35 +2574,86 @@ const BuildGraphLab: React.FC = () => {
               </div>
               {mode === 'list' ? (
                 <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2 px-1 text-[10px] text-[#8C837A]">
+                    <span className="font-mono">头结点 [data | firstarc]</span>
+                    <span className="font-mono">边结点 [adjvex | weight:1 | next]</span>
+                    <span className="ml-auto font-mono">^ = None</span>
+                  </div>
                   {LAB_VERTICES.map((label, index) => {
                     const chain = chains[index];
+                    const isNewRow =
+                      focusEdge !== null &&
+                      added > 0 &&
+                      (focusEdge[0] === index || (!directed && focusEdge[1] === index));
+                    const newIndex = method === 'head' ? 0 : chain.length - 1;
                     return (
                       <div
                         key={`chain-${label}`}
-                        className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E8E2D9] bg-[#FDFBF7] px-3 py-1.5"
+                        onMouseEnter={() => setHoverVertex(index)}
+                        onMouseLeave={() => setHoverVertex(null)}
+                        className={`flex items-center gap-1 overflow-x-auto rounded-lg border px-2.5 py-1.5 transition-colors ${
+                          hoverVertex === index
+                            ? 'border-[#C2410C] bg-[#FDF3E7]'
+                            : 'border-[#E8E2D9] bg-[#FDFBF7]'
+                        }`}
                       >
-                        <span className="inline-flex h-6 items-center gap-1 rounded-md border border-[#B8D0C1] bg-[#EFF5F1] px-1.5 font-mono text-xs font-bold text-[#3D5C4A]">
-                          {label}
-                          <span className="text-[#8C837A]">●</span>
-                        </span>
-                        <ArrowRight className="h-3 w-3 text-[#B8AFA4]" />
+                        <div className="inline-flex h-6 shrink-0 overflow-hidden rounded-md border border-[#B8D0C1] font-mono text-[11px]">
+                          <span className="flex items-center bg-[#EFF5F1] px-1.5 font-bold text-[#3D5C4A]">
+                            {label}
+                          </span>
+                          <span className="flex items-center border-l border-[#B8D0C1] bg-white px-1 text-[#8C837A]">
+                            ●
+                          </span>
+                        </div>
+                        <PtrArrow active={isNewRow && method === 'head' && chain.length > 0} />
                         {chain.length === 0 ? (
-                          <span className="font-mono text-xs text-[#B8AFA4]">^</span>
+                          <span className="font-mono text-[11px] text-[#B8AFA4]">^ (None)</span>
                         ) : (
-                          chain.map((neighbor, chainIndex) => (
-                            <Fragment key={`chain-${label}-${chainIndex}-${neighbor}`}>
-                              <span className="inline-flex h-6 items-center rounded-md border border-[#E6DFD3] bg-white px-1.5 font-mono text-xs font-semibold text-[#4A443F]">
-                                [{neighbor} | w:1]
-                              </span>
-                              <ArrowRight className="h-3 w-3 text-[#C8BFB2]" />
-                            </Fragment>
-                          ))
+                          <>
+                            {chain.map((neighbor, chainIndex) => {
+                              const isNew = isNewRow && chainIndex === newIndex;
+                              const arrowActive =
+                                isNewRow &&
+                                (method === 'head'
+                                  ? chainIndex === 0
+                                  : chainIndex >= chain.length - 2);
+                              return (
+                                <Fragment key={`chain-${label}-${chainIndex}-${neighbor}`}>
+                                  <div
+                                    className={`inline-flex h-6 shrink-0 overflow-hidden rounded-md border font-mono text-[11px] ${
+                                      isNew
+                                        ? 'border-orange-400 ring-1 ring-orange-300'
+                                        : 'border-[#E6DFD3]'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`flex items-center px-1.5 font-semibold ${
+                                        isNew ? 'bg-orange-50 text-orange-800' : 'bg-white text-[#4A443F]'
+                                      }`}
+                                    >
+                                      {neighbor}
+                                    </span>
+                                    <span className="flex items-center border-l border-[#EFEAE1] bg-white px-1 text-[#8C837A]">
+                                      1
+                                    </span>
+                                    <span className="flex items-center border-l border-[#EFEAE1] bg-white px-1 text-[#8C837A]">
+                                      ●
+                                    </span>
+                                  </div>
+                                  {isNew && (
+                                    <span className="rounded bg-orange-100 px-1 text-[9px] font-bold text-orange-700">
+                                      NEW
+                                    </span>
+                                  )}
+                                  <PtrArrow active={arrowActive} />
+                                </Fragment>
+                              );
+                            })}
+                            <span className="font-mono text-[11px] text-[#B8AFA4]">^ (None)</span>
+                          </>
                         )}
-                        {chain.length > 0 && (
-                          <span className="font-mono text-xs text-[#B8AFA4]">^</span>
-                        )}
-                        <span className="ml-auto rounded bg-[#F3EFE8] px-1.5 py-0.5 text-[11px] text-[#78716C]">
-                          {directed ? '出度' : '度'} {chain.length}
+                        <span className="ml-auto shrink-0 rounded bg-[#F3EFE8] px-1.5 py-0.5 font-mono text-[10px] text-[#78716C]">
+                          {directed ? `出${chain.length} 入${inDegree(index)}` : `度 ${chain.length}`}
                         </span>
                       </div>
                     );
