@@ -2700,6 +2700,330 @@ const MatrixStructurePanel: React.FC = () => {
   );
 };
 
+const MATRIX_CASE_LABELS: Record<AdjAnatomyCaseId, string> = {
+  G1: '1. 无向图 G1（对称 0/1 矩阵）',
+  G2: '2. 有向图 G2（行出列入 0/1 矩阵）',
+  G5: '3. 带权有向网 G5（0 / 权值 / ∞ 矩阵）',
+};
+
+const MATRIX_CASE_NOTES: Record<AdjAnatomyCaseId, string> = {
+  G1: '无向图：A[i][j] 与 A[j][i] 必须成对相等；主对角线全是 0，行和（或列和）就是该顶点的度。',
+  G2: '有向图：A[i][j] 只表示 i → j 一条弧；第 i 行和 = 出度 od，第 j 列和 = 入度 id，Σod = Σid = e。',
+  G5: '带权有向网：主对角线 0 表示自身，w 是有效边权，∞ 表示不可达；初始化最短路时别把 ∞ 写成 0。',
+};
+
+const MATRIX_TOPO: Array<{ x: number; y: number }> = [
+  { x: 62, y: 66 },
+  { x: 170, y: 38 },
+  { x: 278, y: 88 },
+  { x: 244, y: 198 },
+  { x: 104, y: 206 },
+];
+
+const MATRIX_VERTEX_R = 18;
+
+const matrixEdgeGeometry = (u: number, v: number) => {
+  const from = MATRIX_TOPO[u];
+  const to = MATRIX_TOPO[v];
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    x1: from.x + (dx / length) * (MATRIX_VERTEX_R + 3),
+    y1: from.y + (dy / length) * (MATRIX_VERTEX_R + 3),
+    x2: to.x - (dx / length) * (MATRIX_VERTEX_R + 7),
+    y2: to.y - (dy / length) * (MATRIX_VERTEX_R + 7),
+  };
+};
+
+const MatrixComparePanel: React.FC = () => {
+  const [caseId, setCaseId] = useState<AdjAnatomyCaseId>('G1');
+  const current = ADJ_ANATOMY_CASES.find((item) => item.id === caseId) ?? ADJ_ANATOMY_CASES[0];
+  const n = MATRIX_TOPO.length;
+
+  const matrix = useMemo(() => {
+    const empty: number | string = current.weighted ? '∞' : 0;
+    const result: Array<Array<number | string>> = Array.from({ length: n }, () =>
+      Array<number | string>(n).fill(empty)
+    );
+    for (let i = 0; i < n; i += 1) result[i][i] = 0;
+    for (const [u, v, weight] of current.edges) {
+      result[u][v] = weight;
+      if (!current.directed) result[v][u] = weight;
+    }
+    return result;
+  }, [current, n]);
+
+  const isEdge = (value: number | string) => value !== 0 && value !== '∞';
+  const rowSum = (row: Array<number | string>) =>
+    row.reduce<number>((sum, value) => (isEdge(value) ? sum + 1 : sum), 0);
+  const colSum = (column: number) =>
+    matrix.reduce<number>((sum, row) => (isEdge(row[column]) ? sum + 1 : sum), 0);
+
+  const cellClass = (row: number, column: number) => {
+    if (row === column) return 'bg-[#F3EFE8] font-semibold text-[#A8A29E]';
+    const value = matrix[row][column];
+    if (current.weighted) {
+      return value === '∞' ? 'text-[#C8BFB2]' : 'bg-[#FDF3E7] font-bold text-[#8A4B12]';
+    }
+    if (!value) return 'text-[#C8BFB2]';
+    if (current.directed) return 'bg-amber-50 font-bold text-amber-800';
+    return row < column
+      ? 'bg-[#DCEBE2] font-bold text-[#2F4A3A]'
+      : 'bg-[#EFF5F1] font-bold text-[#2F4A3A]';
+  };
+
+  const rowHeadClass =
+    current.directed && !current.weighted
+      ? 'bg-amber-50 text-amber-800'
+      : 'bg-[#F3EFE8] text-[#57534E]';
+
+  const legendItems = current.weighted
+    ? [
+        { swatch: 'bg-[#F3EFE8]', label: '主对角线 0（自身）' },
+        { swatch: 'border border-amber-200 bg-[#FDF3E7]', label: '权值 w（有边）' },
+        { swatch: 'border border-[#E6DFD3] bg-white', label: '∞（不可达）' },
+      ]
+    : current.directed
+      ? [
+          { swatch: 'border border-amber-200 bg-amber-50', label: '1 = 有向弧 i → j' },
+          { swatch: 'bg-[#F3EFE8]', label: '0 = 无弧 / 对角线' },
+          { swatch: 'border border-[#B8D0C1] bg-[#EFF5F1]', label: '列和 = 入度 id' },
+        ]
+      : [
+          { swatch: 'border border-[#B8D0C1] bg-[#DCEBE2]', label: '1（右上三角）' },
+          { swatch: 'border border-[#B8D0C1] bg-[#EFF5F1]', label: '1（左下对称复制）' },
+          { swatch: 'bg-[#F3EFE8]', label: '0 = 无边 / 对角线' },
+        ];
+
+  return (
+    <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Table2 className="h-4 w-4 text-amber-700" />
+        <span className="text-sm font-bold tracking-wider text-amber-800 uppercase">
+          ① 扩展 · 三种图的邻接矩阵实战对照
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#F3EFE8] px-2.5 py-1 text-xs font-semibold text-[#57534E]">
+          A[i][j]：行 i = 起点 · 列 j = 终点
+        </span>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {(Object.keys(MATRIX_CASE_LABELS) as AdjAnatomyCaseId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setCaseId(id)}
+            className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+              caseId === id
+                ? 'border-[#B77932] bg-amber-50 text-amber-900'
+                : 'border-[#D8D0C5] bg-[#FDFBF7] text-[#57534E] hover:bg-[#F3EFE8]'
+            }`}
+          >
+            {MATRIX_CASE_LABELS[id]}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#8C837A]">
+            <span>拓扑图 · {current.directed ? '有向' : '无向'}{current.weighted ? ' · 带权' : ''}</span>
+            <span>{current.edges.length} 条{current.directed ? '弧' : '边'}</span>
+          </div>
+          <div className="rounded-xl border border-[#EFEAE1] bg-[#FAF8F5] p-2">
+            <svg
+              viewBox="0 0 340 246"
+              role="img"
+              aria-label={`${MATRIX_CASE_LABELS[current.id]}拓扑图`}
+              className="h-auto w-full select-none"
+              fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+            >
+              <defs>
+                <marker
+                  id="matrix-topo-arrow"
+                  markerWidth="8"
+                  markerHeight="8"
+                  refX="6"
+                  refY="4"
+                  orient="auto"
+                >
+                  <path d="M 0 0 L 8 4 L 0 8 z" fill="#6B8E78" />
+                </marker>
+              </defs>
+              {current.edges.map(([u, v, weight], edgeIndex) => {
+                const geometry = matrixEdgeGeometry(u, v);
+                const midX = (geometry.x1 + geometry.x2) / 2;
+                const midY = (geometry.y1 + geometry.y2) / 2;
+                return (
+                  <g key={`matrix-topo-edge-${edgeIndex}`}>
+                    <line
+                      x1={geometry.x1}
+                      y1={geometry.y1}
+                      x2={geometry.x2}
+                      y2={geometry.y2}
+                      stroke="#6B8E78"
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                      markerEnd={current.directed ? 'url(#matrix-topo-arrow)' : undefined}
+                    />
+                    {current.weighted && (
+                      <g>
+                        <rect x={midX - 11} y={midY - 9} width={22} height={16} rx={4} fill="#FDFBF7" stroke="#E6DFD3" />
+                        <text x={midX} y={midY + 3} textAnchor="middle" fontSize="10" fontWeight="700" fill="#8A4B12">
+                          {weight}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+              {MATRIX_TOPO.map((position, index) => (
+                <g key={`matrix-topo-vertex-${index}`}>
+                  <circle
+                    cx={position.x}
+                    cy={position.y}
+                    r={MATRIX_VERTEX_R}
+                    fill="#EFF5F1"
+                    stroke="#7FA38D"
+                    strokeWidth={2}
+                  />
+                  <text
+                    x={position.x}
+                    y={position.y + 5}
+                    textAnchor="middle"
+                    fontSize="13"
+                    fontWeight="700"
+                    fill="#2C2825"
+                  >
+                    {index}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+
+        <div className="lg:col-span-8">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#8C837A]">
+            <span>邻接矩阵 · 5 × 5</span>
+            <span>
+              {current.weighted
+                ? '0 自身 · w 有边 · ∞ 不可达'
+                : current.directed
+                  ? '行和 = 出度 od · 列和 = 入度 id'
+                  : 'A[i][j] = A[j][i] · 行和 = 度'}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="border-collapse text-center font-mono text-sm">
+              <thead>
+                <tr>
+                  <th className="h-9 w-16 border border-[#EFEAE1] bg-[#F8F7F4] text-xs font-semibold text-[#8C837A]">
+                    行↓ 列→
+                  </th>
+                  {Array.from({ length: n }, (_, column) => (
+                    <th
+                      key={`matrix-col-${column}`}
+                      className={`h-9 w-11 border border-[#EFEAE1] text-sm font-bold ${
+                        current.directed && !current.weighted
+                          ? 'bg-[#EFF5F1] text-[#3D5C4A]'
+                          : 'bg-[#F3EFE8] text-[#57534E]'
+                      }`}
+                    >
+                      {column}
+                    </th>
+                  ))}
+                  {!current.weighted && (
+                    <th className="h-9 w-20 border border-[#EFEAE1] bg-[#F8F7F4] text-xs font-semibold text-[#8C837A]">
+                      {current.directed ? '行和 = od' : '行和 = 度'}
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.map((row, rowIndex) => (
+                  <tr key={`matrix-row-${rowIndex}`}>
+                    <th className={`h-10 w-16 border border-[#EFEAE1] text-sm font-bold ${rowHeadClass}`}>
+                      {rowIndex}
+                    </th>
+                    {row.map((value, columnIndex) => (
+                      <td
+                        key={`matrix-cell-${rowIndex}-${columnIndex}`}
+                        className={`h-10 w-11 border border-[#EFEAE1] ${cellClass(rowIndex, columnIndex)}`}
+                      >
+                        {value}
+                      </td>
+                    ))}
+                    {!current.weighted && (
+                      <td className="h-10 w-20 border border-[#EFEAE1] bg-[#F8F7F4] text-sm font-bold text-[#3D5C4A]">
+                        {rowSum(row)}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+                {current.directed && !current.weighted && (
+                  <tr>
+                    <th className="h-9 w-16 border border-[#EFEAE1] bg-[#EFF5F1] text-xs font-semibold text-[#3D5C4A]">
+                      列和（入度）
+                    </th>
+                    {Array.from({ length: n }, (_, column) => (
+                      <td
+                        key={`matrix-colsum-${column}`}
+                        className="h-9 w-11 border border-[#EFEAE1] bg-[#EFF5F1] text-sm font-bold text-[#3D5C4A]"
+                      >
+                        {colSum(column)}
+                      </td>
+                    ))}
+                    <td className="h-9 w-20 border border-[#EFEAE1] bg-[#F8F7F4]" />
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#57534E]">
+            {legendItems.map((item) => (
+              <span
+                key={item.label}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#EFEAE1] bg-white px-2 py-1"
+              >
+                <span className={`h-3 w-3 rounded-sm ${item.swatch}`} />
+                {item.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-4 rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] px-4 py-3 text-sm leading-6 text-[#57534E]">
+        {MATRIX_CASE_NOTES[current.id]}
+      </p>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-3">
+          <div className="text-sm font-bold text-amber-800">第 1 步 · 定行列</div>
+          <p className="mt-1 text-sm leading-6 text-[#57534E]">
+            先写表头 0 ~ n−1：<strong>行 = 起点 u</strong>，<strong>列 = 终点 v</strong>；A[u][v] 只描述一条 u → v 的关系。
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-3">
+          <div className="text-sm font-bold text-amber-800">第 2 步 · 填对角</div>
+          <p className="mt-1 text-sm leading-6 text-[#57534E]">
+            主对角线 A[i][i] <strong>一律填 0</strong>：自己到自己距离为 0；带权网也不要写 ∞。
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-3">
+          <div className="text-sm font-bold text-amber-800">第 3 步 · 填边值</div>
+          <p className="mt-1 text-sm leading-6 text-[#57534E]">
+            无向图对称填 <strong>1</strong>；有向图只填 <strong>A[u][v] = 1</strong>；带权网填 <strong>w</strong>，其余（除对角线）填 <strong>∞</strong>。
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const ListStructurePanel: React.FC = () => {
   const [tab, setTab] = useState<'create' | 'output'>('create');
   const code = tab === 'create' ? LIST_CREATE_CODE : LIST_OUTPUT_CODE;
@@ -2819,6 +3143,8 @@ const ListStructurePanel: React.FC = () => {
 const GraphStorageBasics: React.FC = () => (
   <div className="space-y-6">
     <MatrixStructurePanel />
+
+    <MatrixComparePanel />
 
     <ListStructurePanel />
 
