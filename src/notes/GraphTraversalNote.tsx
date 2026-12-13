@@ -2700,16 +2700,33 @@ const MatrixStructurePanel: React.FC = () => {
   );
 };
 
+const CodeChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-800">{children}</code>
+);
+
 const MATRIX_CASE_LABELS: Record<AdjAnatomyCaseId, string> = {
   G1: '1. 无向图 G1（对称 0/1 矩阵）',
   G2: '2. 有向图 G2（行出列入 0/1 矩阵）',
   G5: '3. 带权有向网 G5（0 / 权值 / ∞ 矩阵）',
 };
 
-const MATRIX_CASE_NOTES: Record<AdjAnatomyCaseId, string> = {
-  G1: '无向图：A[i][j] 与 A[j][i] 必须成对相等；主对角线全是 0，行和（或列和）就是该顶点的度。',
-  G2: '有向图：A[i][j] 只表示 i → j 一条弧；第 i 行和 = 出度 od，第 j 列和 = 入度 id，Σod = Σid = e。',
-  G5: '带权有向网：主对角线 0 表示自身，w 是有效边权，∞ 表示不可达；初始化最短路时别把 ∞ 写成 0。',
+const MATRIX_CASE_NOTES: Record<AdjAnatomyCaseId, React.ReactNode> = {
+  G1: (
+    <>
+      无向图：<CodeChip>A[i][j]</CodeChip> 与 <CodeChip>A[j][i]</CodeChip> 必须成对相等；主对角线全是 0，行和（或列和）就是该顶点的度。
+    </>
+  ),
+  G2: (
+    <>
+      有向图：<CodeChip>A[i][j]</CodeChip> 只表示 i → j 一条弧；第 i 行和 = 出度 od，第 j 列和 = 入度 id，Σod = Σid = e。
+    </>
+  ),
+  G5: (
+    <>
+      带权有向网：主对角线 0 表示自身，w 是有效边权，其余 <CodeChip>A[i][j]</CodeChip> = ∞ 表示不可达；代码里读到的就是{' '}
+      <CodeChip>G.edges[i][j]</CodeChip>，初始化最短路时别把 ∞ 写成 0。
+    </>
+  ),
 };
 
 const MATRIX_TOPO: Array<{ x: number; y: number }> = [
@@ -2761,40 +2778,32 @@ const MatrixComparePanel: React.FC = () => {
     matrix.reduce<number>((sum, row) => (isEdge(row[column]) ? sum + 1 : sum), 0);
 
   const cellClass = (row: number, column: number) => {
-    if (row === column) return 'bg-[#F3EFE8] font-semibold text-[#A8A29E]';
+    if (row === column) return 'bg-stone-200/70 text-stone-600';
     const value = matrix[row][column];
     if (current.weighted) {
-      return value === '∞' ? 'text-[#C8BFB2]' : 'bg-[#FDF3E7] font-bold text-[#8A4B12]';
+      return value === '∞'
+        ? 'bg-white text-slate-400'
+        : 'border-amber-300 bg-amber-100 text-amber-900';
     }
-    if (!value) return 'text-[#C8BFB2]';
-    if (current.directed) return 'bg-amber-50 font-bold text-amber-800';
-    return row < column
-      ? 'bg-[#DCEBE2] font-bold text-[#2F4A3A]'
-      : 'bg-[#EFF5F1] font-bold text-[#2F4A3A]';
+    if (!value) return 'bg-white text-stone-400';
+    return 'border-amber-300 bg-amber-100 text-amber-900';
   };
 
   const rowHeadClass =
     current.directed && !current.weighted
-      ? 'bg-amber-50 text-amber-800'
+      ? 'bg-amber-50 text-amber-900'
       : 'bg-[#F3EFE8] text-[#57534E]';
 
   const legendItems = current.weighted
     ? [
-        { swatch: 'bg-[#F3EFE8]', label: '主对角线 0（自身）' },
-        { swatch: 'border border-amber-200 bg-[#FDF3E7]', label: '权值 w（有边）' },
-        { swatch: 'border border-[#E6DFD3] bg-white', label: '∞（不可达）' },
+        { swatch: 'border border-amber-300 bg-amber-100', label: '权值 w（有边）' },
+        { swatch: 'border border-stone-300 bg-stone-200/70', label: '主对角线 0' },
+        { swatch: 'border border-slate-200 bg-white', label: '∞（不可达）' },
       ]
-    : current.directed
-      ? [
-          { swatch: 'border border-amber-200 bg-amber-50', label: '1 = 有向弧 i → j' },
-          { swatch: 'bg-[#F3EFE8]', label: '0 = 无弧 / 对角线' },
-          { swatch: 'border border-[#B8D0C1] bg-[#EFF5F1]', label: '列和 = 入度 id' },
-        ]
-      : [
-          { swatch: 'border border-[#B8D0C1] bg-[#DCEBE2]', label: '1（右上三角）' },
-          { swatch: 'border border-[#B8D0C1] bg-[#EFF5F1]', label: '1（左下对称复制）' },
-          { swatch: 'bg-[#F3EFE8]', label: '0 = 无边 / 对角线' },
-        ];
+    : [
+        { swatch: 'border border-amber-300 bg-amber-100', label: '有边 1' },
+        { swatch: 'border border-stone-300 bg-stone-200/70', label: '0 · 对角线浅灰 / 无边纯白' },
+      ];
 
   return (
     <div className="rounded-2xl border border-[#E8E2D9] bg-white p-5 shadow-sm sm:p-6">
@@ -2804,7 +2813,7 @@ const MatrixComparePanel: React.FC = () => {
           ① 扩展 · 三种图的邻接矩阵实战对照
         </span>
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#F3EFE8] px-2.5 py-1 text-xs font-semibold text-[#57534E]">
-          A[i][j]：行 i = 起点 · 列 j = 终点
+          <CodeChip>A[i][j]</CodeChip>：行 i = 起点 · 列 j = 终点
         </span>
       </div>
 
@@ -2908,15 +2917,19 @@ const MatrixComparePanel: React.FC = () => {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#8C837A]">
             <span>邻接矩阵 · 5 × 5</span>
             <span>
-              {current.weighted
-                ? '0 自身 · w 有边 · ∞ 不可达'
-                : current.directed
-                  ? '行和 = 出度 od · 列和 = 入度 id'
-                  : 'A[i][j] = A[j][i] · 行和 = 度'}
+              {current.weighted ? (
+                '0 自身 · w 有边 · ∞ 不可达'
+              ) : current.directed ? (
+                '行和 = 出度 od · 列和 = 入度 id'
+              ) : (
+                <>
+                  <CodeChip>A[i][j]</CodeChip> = <CodeChip>A[j][i]</CodeChip> · 行和 = 度
+                </>
+              )}
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="border-collapse text-center font-mono text-sm">
+            <table className="border-collapse text-center font-mono text-sm font-semibold">
               <thead>
                 <tr>
                   <th className="h-9 w-16 border border-[#EFEAE1] bg-[#F8F7F4] text-xs font-semibold text-[#8C837A]">
@@ -2925,7 +2938,7 @@ const MatrixComparePanel: React.FC = () => {
                   {Array.from({ length: n }, (_, column) => (
                     <th
                       key={`matrix-col-${column}`}
-                      className={`h-9 w-11 border border-[#EFEAE1] text-sm font-bold ${
+                      className={`h-9 w-11 border border-[#EFEAE1] text-sm font-semibold ${
                         current.directed && !current.weighted
                           ? 'bg-[#EFF5F1] text-[#3D5C4A]'
                           : 'bg-[#F3EFE8] text-[#57534E]'
@@ -2944,7 +2957,7 @@ const MatrixComparePanel: React.FC = () => {
               <tbody>
                 {matrix.map((row, rowIndex) => (
                   <tr key={`matrix-row-${rowIndex}`}>
-                    <th className={`h-10 w-16 border border-[#EFEAE1] text-sm font-bold ${rowHeadClass}`}>
+                    <th className={`h-10 w-16 border border-[#EFEAE1] text-sm font-semibold ${rowHeadClass}`}>
                       {rowIndex}
                     </th>
                     {row.map((value, columnIndex) => (
@@ -2956,7 +2969,7 @@ const MatrixComparePanel: React.FC = () => {
                       </td>
                     ))}
                     {!current.weighted && (
-                      <td className="h-10 w-20 border border-[#EFEAE1] bg-[#F8F7F4] text-sm font-bold text-[#3D5C4A]">
+                      <td className="h-10 w-20 border border-[#EFEAE1] bg-[#F8F7F4] text-sm font-semibold text-[#3D5C4A]">
                         {rowSum(row)}
                       </td>
                     )}
@@ -2970,7 +2983,7 @@ const MatrixComparePanel: React.FC = () => {
                     {Array.from({ length: n }, (_, column) => (
                       <td
                         key={`matrix-colsum-${column}`}
-                        className="h-9 w-11 border border-[#EFEAE1] bg-[#EFF5F1] text-sm font-bold text-[#3D5C4A]"
+                        className="h-9 w-11 border border-[#EFEAE1] bg-[#EFF5F1] text-sm font-semibold text-[#3D5C4A]"
                       >
                         {colSum(column)}
                       </td>
@@ -3004,19 +3017,21 @@ const MatrixComparePanel: React.FC = () => {
         <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-3">
           <div className="text-sm font-bold text-amber-800">第 1 步 · 定行列</div>
           <p className="mt-1 text-sm leading-6 text-[#57534E]">
-            先写表头 0 ~ n−1：<strong>行 = 起点 u</strong>，<strong>列 = 终点 v</strong>；A[u][v] 只描述一条 u → v 的关系。
+            先写表头 0 ~ n−1：<strong>行 = 起点 u</strong>，<strong>列 = 终点 v</strong>；<CodeChip>A[u][v]</CodeChip>{' '}
+            只描述一条 u → v 的关系。
           </p>
         </div>
         <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-3">
           <div className="text-sm font-bold text-amber-800">第 2 步 · 填对角</div>
           <p className="mt-1 text-sm leading-6 text-[#57534E]">
-            主对角线 A[i][i] <strong>一律填 0</strong>：自己到自己距离为 0；带权网也不要写 ∞。
+            主对角线 <CodeChip>A[i][i]</CodeChip> <strong>一律填 0</strong>：自己到自己距离为 0；带权网也不要写 ∞。
           </p>
         </div>
         <div className="rounded-xl border border-[#EFEAE1] bg-[#FDFBF7] p-3">
           <div className="text-sm font-bold text-amber-800">第 3 步 · 填边值</div>
           <p className="mt-1 text-sm leading-6 text-[#57534E]">
-            无向图对称填 <strong>1</strong>；有向图只填 <strong>A[u][v] = 1</strong>；带权网填 <strong>w</strong>，其余（除对角线）填 <strong>∞</strong>。
+            无向图对称填 <strong>1</strong>；有向图只填 <CodeChip>A[u][v]</CodeChip> = <strong>1</strong>；带权网填{' '}
+            <strong>w</strong>，其余（除对角线）填 <strong>∞</strong>。
           </p>
         </div>
       </div>
